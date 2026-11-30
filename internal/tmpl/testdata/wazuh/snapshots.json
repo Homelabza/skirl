@@ -1,0 +1,256 @@
+{
+  "dpkg-package-installed.json": {
+    "tool": "Wazuh",
+    "kind": "dpkg-package-installed",
+    "event": "other",
+    "title": "New dpkg (Debian Package) installed.",
+    "message": "Agent: wazuh-research\nRule 2902, level 7 · syslog, dpkg, config_changed\nWhere: /var/log/dpkg.log\n\n2026-11-27 18:23:33 status installed unzip:arm64 6.0-28ubuntu4.1",
+    "priority": "3",
+    "tags": [
+      "warning"
+    ]
+  },
+  "fim-file-added.json": {
+    "tool": "Wazuh",
+    "kind": "fim-file-added",
+    "event": "file",
+    "title": "File added to the system.",
+    "message": "Agent: wazuh-research\nRule 554, level 5 · ossec, syscheck, syscheck_entry_added, syscheck_file\nWhere: syscheck\nFile: /srv/skirl-fim/site.conf (added)\nOwner: root",
+    "priority": "2",
+    "tags": [
+      "file"
+    ]
+  },
+  "fim-file-deleted.json": {
+    "tool": "Wazuh",
+    "kind": "fim-file-deleted",
+    "event": "file",
+    "title": "File deleted.",
+    "message": "Agent: wazuh-research\nRule 553, level 7 · ossec, syscheck, syscheck_entry_deleted, syscheck_file\nWhere: syscheck\nFile: /srv/skirl-fim/site.conf (deleted)\nOwner: root",
+    "priority": "3",
+    "tags": [
+      "warning",
+      "file"
+    ]
+  },
+  "fim-file-modified.json": {
+    "tool": "Wazuh",
+    "kind": "fim-file-modified",
+    "event": "file",
+    "title": "Integrity checksum changed.",
+    "message": "Agent: wazuh-research\nRule 550, level 7 · ossec, syscheck, syscheck_entry_modified, syscheck_file\nWhere: syscheck\nFile: /srv/skirl-fim/site.conf (modified)\nChanged: size, permission, mtime, md5, sha1, sha256\nSize: 36 → 58\nOwner: root\n\n1c1\n\u003c listen 80;\n---\n\u003e listen 8080;\n2a3\n\u003e root /var/www/evil;",
+    "priority": "3",
+    "tags": [
+      "warning",
+      "file"
+    ]
+  },
+  "group-added.json": {
+    "tool": "Wazuh",
+    "kind": "group-added",
+    "event": "other",
+    "title": "New group added to the system.",
+    "message": "Agent: wazuh-research\nRule 5901, level 8 · syslog, adduser\nWhere: /var/log/skirl-test.log\nUser: mallory\n\nNov 27 18:15:17 web01 groupadd[4502]: new group: name=mallory, GID=1002",
+    "priority": "3",
+    "tags": [
+      "warning"
+    ]
+  },
+  "manager-started.json": {
+    "tool": "Wazuh",
+    "kind": "manager-started",
+    "event": "other",
+    "title": "Wazuh server started.",
+    "message": "Agent: wazuh-research\nRule 502, level 3 · ossec\nWhere: wazuh-monitord\n\nossec: Manager started.",
+    "priority": "1"
+  },
+  "rootcheck-hidden-file-dev.json": {
+    "tool": "Wazuh",
+    "kind": "rootcheck-hidden-file-dev",
+    "event": "malware",
+    "title": "Host-based anomaly detection event (rootcheck).",
+    "message": "Agent: wazuh-research\nRule 510, level 7 · ossec, rootcheck\nWhere: rootcheck\n\nFile '/dev/.skirl-hidden' present on /dev. Possible hidden file.",
+    "priority": "3",
+    "tags": [
+      "warning",
+      "malware"
+    ]
+  },
+  "rootcheck-rootkit-file.json": {
+    "tool": "Wazuh",
+    "kind": "rootcheck-rootkit-file",
+    "event": "malware",
+    "title": "Host-based anomaly detection event (rootcheck).",
+    "message": "Agent: wazuh-research\nRule 510, level 7 · ossec, rootcheck\nWhere: rootcheck\n\nRootkit 'Bash' detected by the presence of file '/tmp/mcliZokhb'.",
+    "priority": "3",
+    "tags": [
+      "warning",
+      "malware"
+    ]
+  },
+  "sca-check-failed.json": {
+    "tool": "Wazuh",
+    "kind": "sca-check-failed",
+    "event": "sca",
+    "title": "CIS Ubuntu Linux 24.04 LTS Benchmark v1.0.0.: Ensure /tmp is a separate partition.",
+    "message": "Agent: wazuh-research\nRule 19007, level 7 · sca\nWhere: sca\nResult: failed\nFix: First ensure that systemd is correctly configured to ensure that /tmp will be mounted at boot time. # systemctl unmask tmp.mount For specific configuration requirements of the /tmp mount for your environment, modify /etc/fstab. Example of using tmpfs with specific mount options: tmpfs /tmp 0 tmpfs…",
+    "priority": "3",
+    "tags": [
+      "warning",
+      "sca"
+    ]
+  },
+  "sca-scan-summary.json": {
+    "tool": "Wazuh",
+    "kind": "sca-scan-summary",
+    "event": "sca",
+    "title": "SCA summary: CIS Ubuntu Linux 24.04 LTS Benchmark v1.0.0.: Score less than 50% (46)",
+    "message": "Agent: wazuh-research\nRule 19004, level 7 · sca\nWhere: sca\nScore 46%: 74 passed, 84 failed of 279",
+    "priority": "3",
+    "tags": [
+      "warning",
+      "sca"
+    ]
+  },
+  "ssh-auth-failed.json": {
+    "tool": "Wazuh",
+    "kind": "ssh-auth-failed",
+    "event": "signin",
+    "title": "sshd: authentication failed.",
+    "message": "Agent: wazuh-research\nRule 5760, level 5 · syslog, sshd, authentication_failed\nWhere: /var/log/skirl-test.log\nUser: root\nFrom: 203.0.113.5 port 52113\n\nNov 27 18:14:58 web01 sshd[4101]: Failed password for root from 203.0.113.5 port 52113 ssh2",
+    "priority": "2",
+    "tags": [
+      "signin"
+    ]
+  },
+  "ssh-brute-force.json": {
+    "tool": "Wazuh",
+    "kind": "ssh-brute-force",
+    "event": "signin",
+    "title": "sshd: brute force trying to get access to the system. Authentication failed.",
+    "message": "Agent: wazuh-research\nRule 5763, level 10 · syslog, sshd, authentication_failures\nWhere: /var/log/skirl-test.log\nUser: root\nFrom: 192.0.2.88 port 51009\n\nNov 27 18:16:11 web01 sshd[4609]: Failed password for root from 192.0.2.88 port 51009 ssh2",
+    "priority": "4",
+    "tags": [
+      "warning",
+      "signin"
+    ]
+  },
+  "ssh-invalid-user.json": {
+    "tool": "Wazuh",
+    "kind": "ssh-invalid-user",
+    "event": "signin",
+    "title": "sshd: Attempt to login using a non-existent user",
+    "message": "Agent: wazuh-research\nRule 5710, level 5 · syslog, sshd, authentication_failed, invalid_login\nWhere: /var/log/skirl-test.log\nUser: oracle\nFrom: 198.51.100.23 port 40022\n\nNov 27 18:15:01 web01 sshd[4102]: Invalid user oracle from 198.51.100.23 port 40022",
+    "priority": "2",
+    "tags": [
+      "signin"
+    ]
+  },
+  "su-auth-failure.json": {
+    "tool": "Wazuh",
+    "kind": "su-auth-failure",
+    "event": "signin",
+    "title": "PAM: User login failed.",
+    "message": "Agent: wazuh-research\nRule 5503, level 5 · pam, syslog, authentication_failed\nWhere: /var/log/skirl-test.log\nUser: root\n\nNov 27 18:15:08 web01 su[4302]: pam_unix(su:auth): authentication failure; logname=alice uid=1000 euid=0 tty=pts/0 ruser=alice rhost=  user=root",
+    "priority": "2",
+    "tags": [
+      "signin"
+    ]
+  },
+  "su-root-first-time.json": {
+    "tool": "Wazuh",
+    "kind": "su-root-first-time",
+    "event": "signin",
+    "title": "First time (su) is executed by user.",
+    "message": "Agent: wazuh-research\nRule 5305, level 4 · syslog, su\nWhere: /var/log/skirl-test.log\nUser: root\n\nNov 27 18:16:47 web01 su[4321]: + pts/0 alice:root",
+    "priority": "2",
+    "tags": [
+      "signin"
+    ]
+  },
+  "su-root-pam-session-opened.json": {
+    "tool": "Wazuh",
+    "kind": "su-root-pam-session-opened",
+    "event": "signin",
+    "title": "PAM: Login session opened.",
+    "message": "Agent: wazuh-research\nRule 5501, level 3 · pam, syslog, authentication_success\nWhere: /var/log/skirl-test.log\nUser: root\n\nNov 27 18:16:44 web01 su[4320]: pam_unix(su:session): session opened for user root(uid=0) by alice(uid=1000)",
+    "priority": "1",
+    "tags": [
+      "signin"
+    ]
+  },
+  "su-root.json": {
+    "tool": "Wazuh",
+    "kind": "su-root",
+    "event": "signin",
+    "title": "User successfully changed UID to root.",
+    "message": "Agent: wazuh-research\nRule 5303, level 3 · syslog, su, authentication_success\nWhere: /var/log/skirl-test.log\nUser: root\n\nNov 27 18:16:50 web01 su[4322]: + pts/1 alice:root",
+    "priority": "1",
+    "tags": [
+      "signin"
+    ]
+  },
+  "sudo-first-time.json": {
+    "tool": "Wazuh",
+    "kind": "sudo-first-time",
+    "event": "signin",
+    "title": "First time user executed sudo.",
+    "message": "Agent: wazuh-research\nRule 5403, level 4 · syslog, sudo\nWhere: /var/log/skirl-test.log\nUser: root\n\nNov 27 18:15:11 web01 sudo[4401]:    alice : TTY=pts/0 ; PWD=/home/alice ; USER=root ; COMMAND=/usr/bin/systemctl restart nginx",
+    "priority": "2",
+    "tags": [
+      "signin"
+    ]
+  },
+  "sudo-root.json": {
+    "tool": "Wazuh",
+    "kind": "sudo-root",
+    "event": "signin",
+    "title": "Successful sudo to ROOT executed.",
+    "message": "Agent: wazuh-research\nRule 5402, level 3 · syslog, sudo\nWhere: /var/log/skirl-test.log\nUser: root\n\nNov 27 18:16:03 web01 sudo[4402]:    alice : TTY=pts/0 ; PWD=/home/alice ; USER=root ; COMMAND=/usr/bin/apt-get update",
+    "priority": "1",
+    "tags": [
+      "signin"
+    ]
+  },
+  "test-trigger-active-responses-log.json": {
+    "tool": "Wazuh",
+    "kind": "test-trigger-active-responses-log",
+    "event": "other",
+    "title": "New user added to the system.",
+    "message": "Agent: wazuh-research\nRule 5902, level 8 · syslog, adduser\nWhere: /var/ossec/logs/active-responses.log\nUser: skirl-test\n\nNov 27 18:19:47 wazuh-research useradd[1]: new user: name=skirl-test, UID=9999, GID=9999, home=/nonexistent, shell=/usr/sbin/nologin",
+    "priority": "3",
+    "tags": [
+      "warning"
+    ]
+  },
+  "test-trigger-socket.json": {
+    "tool": "Wazuh",
+    "kind": "test-trigger-socket",
+    "event": "other",
+    "title": "New user added to the system.",
+    "message": "Agent: wazuh-research\nRule 5902, level 8 · syslog, adduser\nWhere: skirl-test\nUser: skirl-test\n\nNov 27 18:19:31 wazuh-research useradd[999]: new user: name=skirl-test, UID=9999, GID=9999, home=/nonexistent, shell=/usr/sbin/nologin",
+    "priority": "3",
+    "tags": [
+      "warning"
+    ]
+  },
+  "user-added.json": {
+    "tool": "Wazuh",
+    "kind": "user-added",
+    "event": "other",
+    "title": "New user added to the system.",
+    "message": "Agent: wazuh-research\nRule 5902, level 8 · syslog, adduser\nWhere: /var/log/skirl-test.log\nUser: mallory\n\nNov 27 18:15:14 web01 useradd[4501]: new user: name=mallory, UID=1002, GID=1002, home=/home/mallory, shell=/bin/bash, from=/dev/pts/0",
+    "priority": "3",
+    "tags": [
+      "warning"
+    ]
+  },
+  "web-attack-sqli.json": {
+    "tool": "Wazuh",
+    "kind": "web-attack-sqli",
+    "event": "other",
+    "title": "A web attack returned code 200 (success).",
+    "message": "Agent: wazuh-research\nRule 31106, level 6 · web, accesslog, attack\nWhere: /var/log/nginx/access.log\nFrom: 203.0.113.9\nAddress: /products.php?id=1%27%20UNION%20SELECT%20username,password%20FROM%20users--\n\n203.0.113.9 - - [27/Nov/2026:18:15:23 +0000] \"GET /products.php?id=1%27%20UNION%20SELECT%20username,password%20FROM%20users-- HTTP/1.1\" 200 512 \"-\" \"Mozilla/5.0\"",
+    "priority": "2"
+  }
+}

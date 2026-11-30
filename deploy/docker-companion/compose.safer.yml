@@ -1,0 +1,37 @@
+# Skirl's Docker companion (docs/help/docker.md), the safer form: a socket
+# proxy lets it read events and containers, and refuses everything else.
+services:
+  socket-proxy:
+    image: docker.io/wollomatic/socket-proxy:1.14.0@sha256:fead157c4de4092461267092be49c993c2e6dd296a54c89ed04b8c870016b045
+    restart: unless-stopped
+    # The socket is root's; the proxy has no capabilities and a read-only disk.
+    user: "0:0"
+    command:
+      - -listenip=0.0.0.0
+      - -allowfrom=skirl-docker
+      - '-allowGET=(/v1\.[0-9]+)?/(_ping|version|info|events|containers/json|containers/[a-zA-Z0-9][a-zA-Z0-9_.-]*/json)'
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    networks: [docker-proxy]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+  skirl-docker:
+    image: ghcr.io/homelabza/skirl-docker:1.0.0-rc.1
+    restart: unless-stopped
+    depends_on: [socket-proxy]
+    environment:
+      SKIRL_URL: https://notify.example.com/docker
+      SKIRL_TOKEN: tk_replace_with_your_token
+      DOCKER_HOST: tcp://socket-proxy:2375
+    networks: [docker-proxy, default]
+    # It never watches itself.
+    labels:
+      skirl.notify: "false"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+networks:
+  # Only the companion reaches the proxy, and the proxy reaches nothing.
+  docker-proxy:
+    internal: true

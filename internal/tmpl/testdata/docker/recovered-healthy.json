@@ -1,0 +1,19 @@
+{
+ "tool": "skirl-docker",
+ "kind": "recovered",
+ "source": "made by skirl-docker's rules (internal/dockerwatch/rules.go) from the events Docker Desktop 29.7.2 (Engine API 1.55) sent: internal/dockerwatch/testdata/events/cases-api1.55.jsonl",
+ "retrieved": "2026-11-27",
+ "note": "r-healthy: unhealthy for its first checks, then healthy",
+ "content_type": "application/json",
+ "events": "crash,oom,unhealthy,recovered,restart_loop",
+ "body": {
+  "event": "recovered",
+  "host": "pve01",
+  "container": "r-healthy",
+  "container_id": "cb6ef768033a",
+  "image": "nginx:1.30-alpine",
+  "time": "2026-11-27T21:46:48Z",
+  "was": "unhealthy",
+  "now": "healthy again"
+ }
+}

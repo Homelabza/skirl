@@ -1,0 +1,355 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* The signed-in frame: sidebar, page header, phone tab bar. */
+
+.app {
+  display: flex;
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+.sidebar {
+  flex: 0 0 248px;
+  width: 248px;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  height: 100dvh;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding: 22px 14px;
+  border-right: 1px solid var(--line);
+  background: var(--panel);
+}
+
+.sidebar-search {
+  padding: 0 2px;
+}
+
+.sidebar-search .field-label {
+  padding: 0 8px;
+}
+
+.nav-group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+/* One rhythm for every row (docs/specs/T1a-ui.md, section 3): the same
+   height, the text at the same indent, the same gap; the highlight of the
+   current one the same box whichever group it is in. */
+.nav-link,
+.nav-topic {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  height: 36px;
+  padding: 0 10px;
+  border-radius: 4px;
+  color: var(--muted);
+  text-decoration: none;
+}
+
+.nav-topic {
+  font-family: var(--font-mono);
+  font-variant-ligatures: none;
+  font-size: 13px;
+}
+
+.nav-link:hover,
+.nav-topic:hover {
+  color: var(--text);
+}
+
+.nav-link[aria-current='page'],
+.nav-topic[aria-current='page'] {
+  background: var(--raised);
+  color: var(--text);
+}
+
+.nav-link[aria-current='page'] {
+  font-weight: 600;
+}
+
+.nav-topic[aria-current='page'] {
+  font-weight: 500;
+}
+
+.nav-count {
+  font-family: var(--font-mono);
+  font-variant-ligatures: none;
+  font-size: 12px;
+}
+
+.nav-count.accent {
+  color: var(--accent-text);
+}
+
+.nav-count.urgent {
+  color: var(--urgent-text);
+}
+
+.nav-topic-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nav-topic-count {
+  color: var(--text);
+}
+
+.nav-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  height: 36px;
+  padding: 0 4px 0 10px;
+}
+
+.nav-heading-link {
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--dim);
+  text-decoration: none;
+}
+
+.nav-heading-link:hover,
+.nav-heading-link[aria-current='page'] {
+  color: var(--text);
+}
+
+/* "+ New topic" in words, and "Connect a system" under it (docs/specs/T1a.md,
+   section 5): a row like the others, outlined, its text at their indent. */
+.nav-new {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  padding: 0 6px;
+  border-radius: 4px;
+  font-size: 12px;
+  color: var(--muted);
+  text-decoration: none;
+}
+
+.nav-new:hover {
+  color: var(--text);
+  background: var(--raised);
+}
+
+.nav-connect {
+  padding-left: 9px;
+  border: 1px solid var(--line);
+  color: var(--text);
+  font-weight: 500;
+}
+
+.nav-connect:hover {
+  border-color: var(--outline);
+}
+
+.nav-empty {
+  display: flex;
+  align-items: center;
+  min-height: 36px;
+  margin: 0;
+  padding: 0 10px;
+  font-size: 13px;
+  color: var(--dim);
+}
+
+.sidebar-foot {
+  margin-top: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.account-trigger {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--control-line);
+  border-radius: 4px;
+  background: transparent;
+  text-align: left;
+}
+
+.account-trigger:hover,
+.account-trigger[data-popup-open] {
+  border-color: var(--control-hover);
+}
+
+.account-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+  font-size: 13px;
+}
+
+.account-role {
+  font-size: 12px;
+  color: var(--dim);
+}
+
+.main {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  outline: 0;
+}
+
+.page-header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  justify-content: space-between;
+  align-items: flex-end;
+  padding: 30px 36px 20px;
+  border-bottom: 1px solid var(--line);
+}
+
+.page-heading {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.page-title {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-weight: 700;
+  font-size: 34px;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+
+.page-sub {
+  margin: 0;
+  color: var(--dim);
+}
+
+.page-message {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 30px 36px;
+}
+
+.section-title {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-weight: 700;
+  font-size: 20px;
+  letter-spacing: -0.01em;
+}
+
+.section-label {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--dim);
+}
+
+.tabbar {
+  display: none;
+}
+
+@media (max-width: 719.98px) {
+  html {
+    font-size: 15px;
+    line-height: 1.4;
+  }
+
+  .sidebar {
+    display: none;
+  }
+
+  .app {
+    flex-direction: column;
+    padding-bottom: calc(57px + env(safe-area-inset-bottom));
+  }
+
+  .tabbar {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 20;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    padding-bottom: env(safe-area-inset-bottom);
+    border-top: 1px solid var(--line);
+    background: var(--panel);
+  }
+
+  .tabbar a {
+    height: 56px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-top: 2px solid transparent;
+    margin-top: -1px;
+    color: var(--muted);
+    text-decoration: none;
+    font-size: 14px;
+  }
+
+  .tabbar a[aria-current='page'] {
+    border-top-color: var(--accent-fill);
+    color: var(--text);
+    font-weight: 600;
+  }
+
+  .tabbar a:focus-visible {
+    outline-offset: -3px;
+  }
+
+  .page-header {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 14px;
+    padding: 24px 20px 14px;
+  }
+
+  .page-heading {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 4px 12px;
+  }
+
+  .page-title {
+    line-height: 1;
+  }
+
+  .page-sub {
+    color: var(--muted);
+    font-size: 14px;
+  }
+
+  .hide-phone {
+    display: none;
+  }
+
+  .page-message {
+    padding: 24px 20px;
+  }
+}

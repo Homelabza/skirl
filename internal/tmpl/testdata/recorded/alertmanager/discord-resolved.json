@@ -1,0 +1,17 @@
+{
+ "source": "captured from a real prom/alertmanager:v0.35.1@sha256:4e3d029e69c7f61dd53a2b31a3dc427a2b81736cffca185c0854075e07969e36 container on 2026-11-26T02:05:26Z (alertmanager/drive.sh with alertmanager/alertmanager.yml; capture 1795658726782-0017-POST-discord_am_alerts.json). Secret and transport headers removed.",
+ "headers": {
+  "User-Agent": "Alertmanager/0.35.1",
+  "Content-Type": "application/json"
+ },
+ "body": {
+  "content": "",
+  "embeds": [
+   {
+    "title": "[RESOLVED] DiskAlmostFull discord (nas01:9100 node critical)",
+    "description": "\n\n\nAlerts Resolved:\nLabels:\n - alertname = DiskAlmostFull\n - instance = nas01:9100\n - job = node\n - severity = critical\n - via = discord\nAnnotations:\n - description = /volume2 on nas01 has 412 GB free of 4.6 TB.\n - summary = Volume 2 is at 91%\nSource: http://prometheus.example:9090/graph?g0.expr=node_filesystem_avail_bytes\n\n\n",
+    "color": 3066993
+   }
+  ]
+ }
+}

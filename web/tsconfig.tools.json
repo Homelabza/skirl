@@ -1,0 +1,12 @@
+{
+  // tools/appLinks.test.ts (with notificationLinks.ts), senderSetup.test.ts,
+  // helpCodeBlocks.test.ts and wording.test.ts render the app's components and read the repository's files: the app's
+  // settings, with Node's types.
+  "extends": "./tsconfig.app.json",
+  "compilerOptions": {
+    "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.tools.tsbuildinfo",
+    "types": ["node", "vite/client"]
+  },
+  "include": ["tools/appLinks.test.ts", "tools/notificationLinks.ts", "tools/senderSetup.test.ts", "tools/helpCodeBlocks.test.ts", "tools/wording.test.ts"],
+  "exclude": []
+}

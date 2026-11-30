@@ -1,0 +1,30 @@
+# /opt/docker/skirl/compose.yml: Skirl behind a Cloudflare Tunnel
+# (docs/install.md). The tunnel's route sends notify.example.com to
+# http://skirl:8080 on the network both containers join.
+# .env holds SKIRL_SETUP_TOKEN, which the setup wizard asks for before it
+# creates the first admin.
+services:
+  skirl:
+    image: ghcr.io/homelabza/skirl:1.0.0-rc.1
+    container_name: skirl
+    restart: unless-stopped
+    env_file:
+      - .env
+    volumes:
+      - data:/data
+    networks:
+      - proxy
+  cloudflared:
+    image: cloudflare/cloudflared:2026.11.2
+    container_name: cloudflared
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    env_file:
+      - tunnel.env
+    networks:
+      - proxy
+volumes:
+  data:
+networks:
+  proxy:
+    external: true

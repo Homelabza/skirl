@@ -1,0 +1,17 @@
+{
+  "_": "Where Help's example outputs say what a build of Skirl is: its version, its database's schema, the Go it was built with and the Wazuh files' revision (RC1, last pass, 6). Each pattern matches within one line and captures the value; in: output is inside a ```text block (what a command prints), page is anywhere on the page. is: the value's source: version is VERSION (a release build prints it as it is), schema the newest migration in internal/store/migrations (store.SchemaVersion), newer schema the one after it, go go.mod's toolchain (or its go line), files revision the REVISION line of deploy/wazuh/custom-skirl.py. go run ./scripts/release install-docs writes them into docs/help/*.md (helpfacts.go), outside the parts npm run help-senders writes; web/tools/helpVersions.test.ts reads this file and fails for any of them that is not the code's, and for any version, schema, Go, build or revision in Help's example outputs that no pattern here covers.",
+  "facts": [
+    { "in": "output", "is": "version", "pattern": "^skirl ([0-9]+\\.[0-9]+\\.[0-9]+(?:-(?:test|rc)\\.[0-9]+)?)$" },
+    { "in": "output", "is": "go", "pattern": "^go +(go[0-9]+\\.[0-9]+(?:\\.[0-9]+)?)$" },
+    { "in": "output", "is": "schema", "pattern": "^schema ([0-9]+)$" },
+    { "in": "page", "is": "schema", "pattern": "\\(schema ([0-9]+)\\)" },
+    { "in": "page", "is": "schema", "pattern": "migrations make at version ([0-9]+)" },
+    { "in": "page", "is": "newer schema", "pattern": "has schema version ([0-9]+), but this skirl" },
+    { "in": "page", "is": "schema", "pattern": "this skirl carries only up to ([0-9]+)" },
+    { "in": "page", "is": "version", "pattern": "`([0-9]+\\.[0-9]+\\.[0-9]+(?:-(?:test|rc)\\.[0-9]+)?)\\+[0-9a-f]{12}`" },
+    { "in": "page", "is": "files revision", "pattern": "Its files are revision ([0-9]+), the current one" },
+    { "in": "page", "is": "files revision", "pattern": "^ *files: revision ([0-9]+)$" },
+    { "in": "page", "is": "files revision", "pattern": "^ *REVISION = ([0-9]+)$" },
+    { "in": "page", "is": "files revision", "pattern": "the files above are revision ([0-9]+)\\." }
+  ]
+}

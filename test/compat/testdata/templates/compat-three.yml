@@ -1,0 +1,9 @@
+title: |
+  {{- if eq .status "firing" }}Firing: {{ .alert | default "unknown" }}
+  {{- else }}Resolved: {{ .alert | default "unknown" }}{{ end }}
+message: |
+  {{ .detail | default "" | trunc 40 }}
+  {{- range .hosts }}
+  - {{ . | upper }}
+  {{- end }}
+priority: '{{ if eq .status "firing" }}high{{ else }}low{{ end }}'

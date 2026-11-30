@@ -1,0 +1,36 @@
+{
+  "tool": "Sonarr",
+  "kind": "test (connection Test button)",
+  "source": "Captured by running ghcr.io/hotio/sonarr:release-4.0.20.3014 (Sonarr 4.0.20.3014, digest sha256:0717fe55c2d631692969b660dd5c164b1ae605b9072581184a276680a4ef0724) Webhook connection; payload classes in https://github.com/Sonarr/Sonarr/tree/v4.0.20.3014/src/NzbDrone.Core/Notifications/Webhook",
+  "retrieved": "2026-11-27",
+  "note": "",
+  "content_type": "application/json",
+  "body": {
+    "series": {
+      "id": 1,
+      "title": "Test Title",
+      "path": "C:\\testpath",
+      "tvdbId": 1234,
+      "tvMazeId": 0,
+      "tmdbId": 0,
+      "type": "standard",
+      "year": 0,
+      "tags": [
+        "test-tag"
+      ]
+    },
+    "episodes": [
+      {
+        "id": 123,
+        "episodeNumber": 1,
+        "seasonNumber": 1,
+        "title": "Test title",
+        "seriesId": 0,
+        "tvdbId": 0
+      }
+    ],
+    "eventType": "Test",
+    "instanceName": "Sonarr",
+    "applicationUrl": ""
+  }
+}

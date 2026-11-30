@@ -1,0 +1,73 @@
+# GitLab project or group webhooks. The kind of event is in the body (object_kind).
+events:
+  - {id: push,            label: "Pushes",                    default: true}
+  - {id: tag,             label: "Tags",                      default: true}
+  - {id: mr_opened,       label: "Merge request opened",      default: true}
+  - {id: mr_merged,       label: "Merge request merged",      default: true}
+  - {id: mr_closed,       label: "Merge request closed",      default: true}
+  - {id: issue_opened,    label: "Issue opened or reopened",  default: true}
+  - {id: issue_closed,    label: "Issue closed",              default: true}
+  - {id: comment,         label: "Comments",                  default: true}
+  - {id: pipeline_failed, label: "Pipeline failed",           default: true}
+  - {id: pipeline_passed, label: "Pipeline passed",           default: true}
+  - {id: release,         label: "Release created",           default: true}
+event: |
+  {{- $k := .object_kind | default "" -}}
+  {{- $a := dig "object_attributes" "action" "" . -}}
+  {{- if eq $k "push" }}{{ if gt (.total_commits_count | default 0.0) 0.0 }}push{{ end }}
+  {{- else if eq $k "tag_push" }}tag
+  {{- else if eq $k "merge_request" }}
+    {{- if or (eq $a "open") (eq $a "reopen") }}mr_opened{{ else if eq $a "merge" }}mr_merged{{ else if eq $a "close" }}mr_closed{{ end }}
+  {{- else if or (eq $k "issue") (eq $k "work_item") }}
+    {{- if or (eq $a "open") (eq $a "reopen") }}issue_opened{{ else if eq $a "close" }}issue_closed{{ end }}
+  {{- else if eq $k "note" }}comment
+  {{- else if eq $k "pipeline" }}
+    {{- $s := dig "object_attributes" "status" "" . -}}
+    {{- if eq $s "failed" }}pipeline_failed{{ else if eq $s "success" }}pipeline_passed{{ end }}
+  {{- else if eq $k "release" }}{{ if eq (.action | default "") "create" }}release{{ end }}{{ end }}
+priority: '{{ if eq event "pipeline_failed" }}4{{ else if eq event "pipeline_passed" }}2{{ else }}3{{ end }}'
+tags: |
+  {{- if or (eq event "push") (eq event "tag") }}arrow_up
+  {{- else if eq event "mr_merged" }}twisted_rightwards_arrows
+  {{- else if or (eq event "mr_opened") (eq event "mr_closed") }}arrow_heading_up
+  {{- else if eq event "issue_opened" }}bug
+  {{- else if or (eq event "issue_closed") (eq event "pipeline_passed") }}white_check_mark
+  {{- else if eq event "comment" }}speech_balloon
+  {{- else if eq event "pipeline_failed" }}x
+  {{- else }}package{{ end }},{{ dig "project" "name" "gitlab" . }}
+title: |
+  {{- $o := .object_attributes | default dict -}}
+  {{- if eq event "push" }}{{ $n := .total_commits_count }}{{ .user_username | default .user_name }} pushed {{ $n }} commit{{ if ne $n 1.0 }}s{{ end }} to {{ .ref | trimPrefix "refs/heads/" }}
+  {{- else if eq event "tag" }}{{ .user_username | default .user_name }} pushed tag {{ .ref | trimPrefix "refs/tags/" }}
+  {{- else if eq event "mr_opened" }}MR !{{ $o.iid }} opened: {{ $o.title }}
+  {{- else if eq event "mr_merged" }}MR !{{ $o.iid }} merged: {{ $o.title }}
+  {{- else if eq event "mr_closed" }}MR !{{ $o.iid }} closed: {{ $o.title }}
+  {{- else if eq event "issue_opened" }}Issue #{{ $o.iid }} opened: {{ $o.title }}
+  {{- else if eq event "issue_closed" }}Issue #{{ $o.iid }} closed: {{ $o.title }}
+  {{- else if eq event "comment" }}{{ dig "user" "username" "someone" . }} commented{{ with dig "merge_request" "title" "" . | default (dig "issue" "title" "" .) }} on {{ . }}{{ end }}
+  {{- else if eq event "pipeline_failed" }}Pipeline failed on {{ $o.ref }}
+  {{- else if eq event "pipeline_passed" }}Pipeline passed on {{ $o.ref }}
+  {{- else if eq event "release" }}Release {{ .name | default .tag }} created{{ end }} · {{ dig "project" "path_with_namespace" "GitLab" . }}
+message: |
+  {{- $o := .object_attributes | default dict -}}
+  {{- if eq event "push" }}
+    {{- range $i, $c := .commits }}{{ if lt $i 5 }}
+  {{ $c.id | trunc 7 }} {{ $c.title | default (splitList "\n" $c.message | first) | trunc 100 }}
+    {{- end }}{{ end }}
+    {{- if gt .total_commits_count 5.0 }}
+  …and more{{ end }}
+  {{- else if or (eq event "mr_opened") (eq event "mr_merged") (eq event "mr_closed") }}{{ $o.source_branch }} → {{ $o.target_branch }}, by {{ dig "user" "username" "someone" . }}
+  {{- else if or (eq event "issue_opened") (eq event "issue_closed") }}By {{ dig "user" "username" "someone" . }}
+    {{- if and (eq event "issue_opened") $o.description }}
+  {{ $o.description | trunc 400 }}{{ end }}
+  {{- else if eq event "comment" }}{{ $o.note | trunc 600 }}
+  {{- else if or (eq event "pipeline_failed") (eq event "pipeline_passed") }}Pipeline #{{ $o.id }}, by {{ dig "user" "username" "someone" . }}. {{ dig "commit" "title" "" . | trunc 100 }}
+  {{- else if eq event "release" }}{{ .description | default "No release notes." | trunc 600 }}{{ end }}
+click: |
+  {{- $o := .object_attributes | default dict -}}
+  {{- if or (eq event "push") (eq event "tag") }}{{ dig "project" "web_url" "" . }}
+  {{- else if or (eq event "pipeline_failed") (eq event "pipeline_passed") }}{{ $o.url | default (printf "%v/-/pipelines/%v" (dig "project" "web_url" "" .) $o.id) }}
+  {{- else if eq event "release" }}{{ .url }}
+  {{- else }}{{ $o.url }}{{ end }}
+sequence_id: |
+  {{- if or (eq event "pipeline_failed") (eq event "pipeline_passed") }}gl-{{ printf "%v-%v" (dig "project" "id" "" .) (dig "object_attributes" "ref" "" .) | sha256sum | trunc 20 }}{{ end }}

@@ -1,0 +1,118 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Connect a system (light)</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Static mockup, reference only (docs/specs/T1a-ui.md). Fonts fall back to system fonts here; the app uses the self-hosted files. -->
+<style>
+:root{--ground:#FFFFFF;--panel:#F6F6F4;--raised:#E9E9E5;--line:#E2E2DD;--line-soft:#EEEEEA;--outline:#C9C9C3;--text:#15171A;--text2:#3A3E45;--muted:#565B64;--dim:#646972;--accent:#FFB224;--accent-text:#9A5B00;--urgent-text:#C2331A;--ok:#0B6BCB;--ink:#15171A}
+body{margin:0;background:var(--ground)}
+a{color:var(--accent-text)}
+button{font:inherit;cursor:pointer}
+.frame{min-height:100vh;display:flex;flex-wrap:wrap;background:var(--ground);color:var(--text);font-family:Inter,system-ui,sans-serif;font-size:14px;line-height:1.45}
+.side{flex:1 1 248px;max-width:248px;box-sizing:border-box;background:var(--panel);border-right:1px solid var(--line);padding:22px 14px;display:flex;flex-direction:column;gap:24px}
+.brand{display:flex;align-items:center;gap:10px;padding:0 10px;font-family:'JetBrains Mono',ui-monospace,monospace;font-weight:500;font-size:15px}
+.brand i{width:10px;height:10px;background:var(--accent);display:inline-block}
+.chip{font-size:11px;color:var(--dim);border:1px solid var(--outline);padding:1px 6px;border-radius:2px}
+.group{display:flex;flex-direction:column;gap:2px}
+.row{display:flex;justify-content:space-between;align-items:center;height:36px;box-sizing:border-box;padding:0 10px;border-radius:4px;color:var(--muted);text-decoration:none}
+.row.topic{font-family:'JetBrains Mono',ui-monospace,monospace;font-size:13px}
+.row.on{background:var(--raised);color:var(--text);font-weight:600}
+.row.connect{padding-left:9px;border:1px solid var(--line);color:var(--text);font-weight:500}
+.count{font-family:'JetBrains Mono',ui-monospace,monospace;font-size:12px;color:var(--accent-text)}
+.head{display:flex;justify-content:space-between;align-items:center;height:36px;padding:0 4px 0 10px}
+.label{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--dim)}
+.new{font-size:12px;color:var(--muted);text-decoration:none;padding:0 6px}
+.foot{margin-top:auto;display:flex;flex-direction:column;gap:10px}
+.seg{display:flex;border:1px solid var(--line);border-radius:4px;overflow:hidden}
+.seg span{flex:1;height:34px;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:13px}
+.seg span.on{background:var(--raised);color:var(--text);font-weight:600}
+main{flex:999 1 560px;min-width:0;display:flex;flex-direction:column}
+header{display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between;align-items:flex-end;padding:30px 36px 20px;border-bottom:1px solid var(--line)}
+h1{margin:0;font-family:'Space Grotesk',system-ui,sans-serif;font-weight:700;font-size:34px;letter-spacing:-.02em;line-height:1.1}
+h2{margin:0;font-family:'Space Grotesk',system-ui,sans-serif;font-weight:700;font-size:20px}
+.sub{margin:4px 0 0;color:var(--dim)}
+.back{display:inline-flex;gap:6px;margin-bottom:8px;color:var(--muted);font-size:13px;text-decoration:none}
+.body{display:flex;flex-direction:column;gap:32px;padding:32px 36px 48px;max-width:760px}
+.list{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+.list a{display:flex;align-items:center;gap:16px;min-height:64px;padding:14px 10px;border-bottom:1px solid var(--line);color:var(--text);text-decoration:none}
+.list .t{display:flex;flex:1;flex-direction:column;gap:3px}
+.list b{font-size:15px}
+.list .w{color:var(--muted);font-size:13px}
+.list .n{color:var(--text2);font-size:13px}
+.list .go{color:var(--dim);font-size:20px}
+.field{display:flex;flex-direction:column;gap:6px;max-width:420px}
+.flabel{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--dim)}
+.hint{font-size:12px;color:var(--dim)}
+.input{height:38px;box-sizing:border-box;padding:0 12px;border:1px solid var(--line);border-radius:4px;background:var(--ground);color:var(--text);font:inherit;display:flex;align-items:center}
+.mono{font-family:'JetBrains Mono',ui-monospace,monospace;font-size:13px}
+.area{height:auto;min-height:84px;padding:8px 12px;align-items:flex-start;white-space:pre-wrap;line-height:1.45}
+.btn{height:38px;padding:0 16px;border-radius:4px;border:1px solid var(--line);background:transparent;color:var(--text);font-weight:600}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--ink)}
+.muted{color:var(--muted);margin:0}
+.grouptitle{font-family:'Space Grotesk',system-ui,sans-serif;font-weight:700;font-size:17px;margin:0}
+.form{display:flex;flex-direction:column;gap:18px;max-width:640px}
+.two{display:grid;grid-template-columns:minmax(520px,1fr) minmax(320px,420px);gap:32px;padding:32px 36px 48px;align-items:start}
+.col{display:flex;flex-direction:column;gap:16px;min-width:0}
+.panel{border:1px solid var(--line);border-radius:6px;background:var(--panel);padding:14px 16px;display:flex;flex-direction:column;gap:10px}
+.evrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.evrow .input:first-child{flex:1 1 170px}
+.evrow .input:nth-child(2){flex:3 1 290px}
+.steps{display:flex;flex-wrap:wrap;gap:8px 20px;margin:0;padding:0;list-style:none;color:var(--muted)}
+.steps li{display:flex;gap:8px;align-items:center}
+.steps .k{display:inline-grid;place-items:center;width:24px;height:24px;border:1px solid var(--outline);border-radius:4px;font-size:13px}
+.steps .cur{color:var(--text);font-weight:600}
+.steps .cur .k{background:var(--accent);border-color:var(--accent);color:var(--ink)}
+.step{display:flex;flex-direction:column;gap:16px;padding:20px;border:1px solid var(--line);border-radius:6px;background:var(--panel)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
+.tile{display:flex;flex-direction:column;gap:6px;padding:12px 14px;border:1px solid var(--line);border-radius:6px;background:var(--ground)}
+.tile span{color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="frame">
+<nav class="side" aria-label="Main">
+<div class="brand"><i aria-hidden="true"></i><span>skirl</span></div>
+<div class="group">
+<a class="row" href="#inbox"><span>Inbox</span><span class="count">3</span></a>
+<a class="row" href="#urgent"><span>Urgent</span></a>
+</div>
+<div class="group">
+<div class="head"><span class="label">Topics</span><a class="new" href="#new">+ New topic</a></div>
+<a class="row connect on" href="#connect"><span>Connect a system</span></a>
+<a class="row topic" href="#t"><span>alerts-uptime</span><span>1</span></a>
+<a class="row topic" href="#t"><span>backups</span></a>
+<a class="row topic" href="#t"><span>cameras</span><span>1</span></a>
+<a class="row topic" href="#t"><span>ci</span></a>
+<a class="row topic" href="#t"><span>nas</span><span>1</span></a>
+<a class="row topic" href="#t"><span>updates</span></a>
+</div>
+<div class="group">
+<a class="row" href="#help"><span>Help</span></a>
+<a class="row" href="#admin"><span>Admin</span><span class="count">1</span></a>
+</div>
+<div class="foot">
+<div class="seg" role="group" aria-label="Theme"><span class="">Dark</span><span class="on">Light</span><span class="">System</span></div>
+</div>
+</nav>
+<main>
+<header><div><h1>Connect a system</h1><p class="sub">From the thing that should notify you to its first message here.</p></div></header>
+<div class="body" style="max-width:960px;gap:24px">
+<ol class="steps" aria-label="Steps"><li class="cur"><span class="k mono">1</span>What is sending?</li><li><span class="k mono">2</span>Where should it go?</li><li><span class="k mono">3</span>Set it up</li><li><span class="k mono">4</span>Waiting for the first message</li></ol>
+<section class="step"><h2>What is sending?</h2>
+<div class="field"><span class="flabel">Search</span><span class="input"></span><span class="hint">By name or by what it sends: Grafana, backups, pull requests.</span></div>
+<b>Scripts and commands</b>
+<div class="tiles">
+<div class="tile"><b>curl</b><span>A message from one command: a quick try, or a script that has curl.</span></div>
+<div class="tile"><b>Shell</b><span>A function your scripts and cron jobs call when something is done or broken.</span></div>
+<div class="tile"><b>Python</b><span>A message from a Python script, with nothing to install.</span></div>
+<div class="tile"><b>Apprise</b><span>Messages from any tool that sends through Apprise.</span></div>
+</div>
+</section>
+</div>
+</main>
+</div>
+</body>
+</html>

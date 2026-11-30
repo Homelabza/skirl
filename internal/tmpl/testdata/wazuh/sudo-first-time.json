@@ -1,0 +1,61 @@
+{
+ "tool": "Wazuh",
+ "kind": "sudo-first-time",
+ "source": "captured from wazuh-manager 4.14.11-1 (arm64, the Ubuntu 24.04 package from packages.wazuh.com/4.x/apt) running alone in a disposable ubuntu:24.04 container on 2026-11-27: the alert as /var/ossec/logs/alerts/alerts.json held it, unchanged",
+ "retrieved": "2026-11-27",
+ "note": "How it was triggered: sudo[4401]: alice : TTY=pts/0 ; PWD=/home/alice ; USER=root ; COMMAND=/usr/bin/systemctl restart nginx",
+ "content_type": "application/json",
+ "body": {
+  "timestamp": "2026-11-27T18:15:11.844+0000",
+  "rule": {
+   "level": 4,
+   "description": "First time user executed sudo.",
+   "id": "5403",
+   "mitre": {
+    "id": [
+     "T1548.003"
+    ],
+    "tactic": [
+     "Privilege Escalation",
+     "Defense Evasion"
+    ],
+    "technique": [
+     "Sudo and Sudo Caching"
+    ]
+   },
+   "firedtimes": 1,
+   "mail": false,
+   "groups": [
+    "syslog",
+    "sudo"
+   ]
+  },
+  "agent": {
+   "id": "000",
+   "name": "wazuh-research"
+  },
+  "manager": {
+   "name": "wazuh-research"
+  },
+  "id": "1795803311.1189344",
+  "full_log": "Nov 27 18:15:11 web01 sudo[4401]:    alice : TTY=pts/0 ; PWD=/home/alice ; USER=root ; COMMAND=/usr/bin/systemctl restart nginx",
+  "predecoder": {
+   "program_name": "sudo",
+   "timestamp": "Nov 27 18:15:11",
+   "hostname": "web01"
+  },
+  "decoder": {
+   "parent": "sudo",
+   "name": "sudo",
+   "ftscomment": "First time user executed the sudo command"
+  },
+  "data": {
+   "srcuser": "alice",
+   "dstuser": "root",
+   "tty": "pts/0",
+   "pwd": "/home/alice",
+   "command": "/usr/bin/systemctl restart nginx"
+  },
+  "location": "/var/log/skirl-test.log"
+ }
+}

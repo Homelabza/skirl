@@ -1,0 +1,32 @@
+{
+  "tool": "Cloudflare Notifications (generic webhook)",
+  "kind": "origin health check unhealthy (ALERT_STATE_EVENT_START)",
+  "source": "https://developers.cloudflare.com/notifications/reference/webhook-payload-schema/ , section 'Example payloads' > 'Origin health check' (markdown at .../webhook-payload-schema/index.md)",
+  "retrieved": "2026-11-27",
+  "note": "The documented example uses type placeholders ('string', 0, false) inside data; replaced them with realistic values (names, codes, times invented), field set unchanged. Top-level ids are the docs' values. Header cf-webhook-auth carries the user's secret if one is configured. alert_event is the documented ALERT_STATE_EVENT_START.",
+  "content_type": "application/json",
+  "body": {
+    "account_id": "9035f53656c247e895c5a6939ae8a0e0",
+    "alert_correlation_id": "000eaa907ed24e78946d3a93adb2ae57",
+    "alert_event": "ALERT_STATE_EVENT_START",
+    "alert_type": "health_check_status_notification",
+    "data": {
+      "actual_code": 521,
+      "expected_codes": "200",
+      "health_check_id": "a3c5e7f9b1d34f6a8c0e2a4b6d8f0a1c",
+      "name": "nextcloud-origin",
+      "preview": false,
+      "reason": "Response code mismatch error",
+      "severity": "critical",
+      "state_correlation_id": "6f1b2c3d4e5f40718293a4b5c6d7e8f9",
+      "state_event": "UNHEALTHY",
+      "status": "Unhealthy",
+      "time": "2026-11-27 09:41:07 +0000 UTC"
+    },
+    "name": "Example Cloudflare Notification",
+    "policy_id": "749b911ea5d04344a58e45edd099b328",
+    "policy_name": "Example Cloudflare Notification",
+    "text": "The description of my Cloudflare notification.",
+    "ts": 1136214245
+  }
+}

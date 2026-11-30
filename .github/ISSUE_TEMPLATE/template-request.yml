@@ -1,0 +1,45 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# docs/specs/T1b.md, section 4: asking for a built-in template, with a sample.
+name: A template for a tool
+description: Ask for a built-in template for a tool that posts webhooks, with a sample of what it sends.
+title: "Template: "
+labels: ["template request"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Most tools already read well with **Any webhook** (`?template=generic`), and **Listen for a real message** under Any webhook builds a template from what your tool sends, by clicking. If that is not enough, tell us about the tool here.
+
+        **Remove secrets from the sample before you paste it**: tokens, passwords, API keys, webhook URLs with keys in them, cookies, email addresses, and private host names or addresses you would rather not publish. Replace them with obviously fake ones, such as `tk_fake` or `host.example.com`.
+  - type: input
+    id: tool
+    attributes:
+      label: The tool, and its version
+      placeholder: Uptime Kuma 2.0.2
+    validations:
+      required: true
+  - type: input
+    id: docs
+    attributes:
+      label: Where its webhooks are documented
+      placeholder: https://…
+  - type: textarea
+    id: sample
+    attributes:
+      label: A body it sent, with secrets removed
+      description: One or more, as the tool sent them (Listen for a real message shows them). Say which kind of event each is.
+      render: json
+    validations:
+      required: true
+  - type: textarea
+    id: message
+    attributes:
+      label: What the message should say
+      description: The title, the text, the priority, and anything a recovery should replace.
+  - type: checkboxes
+    id: secrets
+    attributes:
+      label: Before you send it
+      options:
+        - label: I removed tokens, passwords, keys and anything private from the sample.
+          required: true

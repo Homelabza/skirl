@@ -1,0 +1,10 @@
+# The tests in internal/push of what a push service's answers do to a
+# device, written while everything else is: CI's race job runs them 50
+# times (make race-streams), as it does the API's stream tests, so an
+# ordering fault that fails one run in hundreds shows before a review.
+# TestRepeatedTestsExist keeps every name here a test of this package.
+TestSEC3_E3_WhatEachAnswerDoes
+TestAStateChangeIsNeverLost
+TestARefusalOfTheOldSubscriptionLeavesTheNewOne
+TestOneDeviceUnderEverythingAtOnce
+TestRC1_11_MicrosoftsThrottleAtEveryTry

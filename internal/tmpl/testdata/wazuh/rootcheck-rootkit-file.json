@@ -1,0 +1,44 @@
+{
+ "tool": "Wazuh",
+ "kind": "rootcheck-rootkit-file",
+ "source": "captured from wazuh-manager 4.14.11-1 (arm64, the Ubuntu 24.04 package from packages.wazuh.com/4.x/apt) running alone in a disposable ubuntu:24.04 container on 2026-11-27: the alert as /var/ossec/logs/alerts/alerts.json held it, unchanged",
+ "retrieved": "2026-11-27",
+ "note": "How it was triggered: touch /tmp/mcliZokhb (an entry in rootkit_files.txt, \"Bash door\"), then a manager restart; rootcheck runs at start. Wazuh's title cuts the name to 'Bash'",
+ "content_type": "application/json",
+ "body": {
+  "timestamp": "2026-11-27T18:18:38.942+0000",
+  "rule": {
+   "level": 7,
+   "description": "Host-based anomaly detection event (rootcheck).",
+   "id": "510",
+   "firedtimes": 1,
+   "mail": false,
+   "groups": [
+    "ossec",
+    "rootcheck"
+   ],
+   "pci_dss": [
+    "10.6.1"
+   ],
+   "gdpr": [
+    "IV_35.7.d"
+   ]
+  },
+  "agent": {
+   "id": "000",
+   "name": "wazuh-research"
+  },
+  "manager": {
+   "name": "wazuh-research"
+  },
+  "id": "1795803518.1207206",
+  "full_log": "Rootkit 'Bash' detected by the presence of file '/tmp/mcliZokhb'.",
+  "decoder": {
+   "name": "rootcheck"
+  },
+  "data": {
+   "title": "Rootkit 'Bash' detected by the presence of file '/tmp/mcliZokhb'."
+  },
+  "location": "rootcheck"
+ }
+}

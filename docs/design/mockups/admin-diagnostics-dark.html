@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Admin: Diagnostics</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Static mockup, reference only. Fonts fall back to system fonts here; the app uses the self-hosted files. -->
+<style>
+body{margin:0;background:#0D0F12}
+a{color:#FFB224}a:hover{color:#FFC95C}
+button{font:inherit;cursor:pointer}
+</style>
+</head>
+<body>
+<div style="min-height: 100vh; display: flex; flex-wrap: wrap; background: #0D0F12; color: #ECE8E1; font-family: Inter, system-ui, sans-serif; font-size: 14px; line-height: 1.45">
+
+<nav aria-label="Admin" style="flex: 1 1 248px; box-sizing: border-box; background: #14171C; border-right: 1px solid #262B33; padding: 22px 14px; display: flex; flex-direction: column; gap: 24px">
+<div style="display: flex; align-items: center; gap: 10px; padding: 0 10px; font-family: 'JetBrains Mono', ui-monospace, monospace; font-weight: 500; font-size: 15px">
+<span aria-hidden="true" style="width: 10px; height: 10px; background: #FFB224; display: inline-block"></span>
+<span>skirl</span>
+<span style="font-size: 11px; color: #8A919C; border: 1px solid #3A414C; padding: 1px 6px; border-radius: 2px">admin</span>
+</div>
+<div style="display: flex; flex-direction: column; gap: 2px">
+<a href="#overview" style="display: flex; align-items: center; height: 38px; padding: 0 10px; color: #A7ADB7; text-decoration: none; border-radius: 4px">Overview</a>
+<a href="#people" style="display: flex; align-items: center; height: 38px; padding: 0 10px; color: #A7ADB7; text-decoration: none; border-radius: 4px">People</a>
+<a href="#topics" style="display: flex; align-items: center; height: 38px; padding: 0 10px; color: #A7ADB7; text-decoration: none; border-radius: 4px">Topics</a>
+<a href="#tokens" style="display: flex; align-items: center; height: 38px; padding: 0 10px; color: #A7ADB7; text-decoration: none; border-radius: 4px">Tokens</a>
+<a href="#log" style="display: flex; align-items: center; height: 38px; padding: 0 10px; color: #A7ADB7; text-decoration: none; border-radius: 4px">Delivery log</a>
+<a href="#diagnostics" aria-current="page" style="display: flex; justify-content: space-between; align-items: center; height: 38px; padding: 0 10px; background: #1B1F26; color: #ECE8E1; text-decoration: none; font-weight: 600; border-radius: 4px"><span>Diagnostics</span><span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12px; color: #FFB224">2</span></a>
+<a href="#settings" style="display: flex; align-items: center; height: 38px; padding: 0 10px; color: #A7ADB7; text-decoration: none; border-radius: 4px">Settings</a>
+</div>
+<div style="margin-top: auto; display: flex; flex-direction: column; gap: 10px">
+<div role="group" aria-label="Theme" style="display: flex; border: 1px solid #262B33; border-radius: 4px; overflow: hidden">
+<a href="Admin.dc.html" aria-current="true" style="flex: 1; height: 34px; display: flex; align-items: center; justify-content: center; background: #1B1F26; color: #ECE8E1; text-decoration: none; font-size: 13px; font-weight: 600">Dark</a>
+<a href="AdminLight.dc.html" style="flex: 1; height: 34px; display: flex; align-items: center; justify-content: center; color: #A7ADB7; text-decoration: none; font-size: 13px">Light</a>
+</div>
+<a href="Main.dc.html" style="display: flex; align-items: center; height: 38px; padding: 0 10px; color: #A7ADB7; text-decoration: none; border-radius: 4px">Back to inbox</a>
+</div>
+</nav>
+
+<main style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column">
+<header style="display: flex; flex-wrap: wrap; gap: 16px; justify-content: space-between; align-items: flex-end; padding: 30px 36px 24px; border-bottom: 1px solid #262B33">
+<div style="display: flex; flex-direction: column; gap: 4px">
+<h1 style="margin: 0; font-family: 'Space Grotesk', system-ui, sans-serif; font-weight: 700; font-size: 34px; letter-spacing: -0.02em; line-height: 1.1">Diagnostics</h1>
+<span style="color: #8A919C">The server is healthy. 2 devices are not receiving.</span>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center">
+<span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12px; color: #8A919C">checked 20 s ago</span>
+<button type="button" style="height: 38px; padding: 0 16px; background: transparent; color: #ECE8E1; border: 1px solid #262B33; border-radius: 4px">Run checks again</button>
+</div>
+</header>
+
+<section aria-label="Server checks" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr)); border-bottom: 1px solid #262B33">
+<div style="display: flex; flex-direction: column; gap: 8px; padding: 22px 24px 22px 36px; border-right: 1px solid #262B33">
+<div style="display: flex; align-items: center; gap: 8px">
+<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#7CC4FF" stroke-width="1.8" aria-hidden="true"><circle cx="8" cy="8" r="6.5"></circle><path d="M5 8.2l2 2 4-4.4"></path></svg>
+<span style="font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: #8A919C">Database</span>
+</div>
+<span style="font-family: 'Space Grotesk', system-ui, sans-serif; font-weight: 500; font-size: 18px">Writable</span>
+<span style="color: #A7ADB7; font-size: 13px">SQLite on local disk</span>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px; padding: 22px 24px; border-right: 1px solid #262B33">
+<div style="display: flex; align-items: center; gap: 8px">
+<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#7CC4FF" stroke-width="1.8" aria-hidden="true"><circle cx="8" cy="8" r="6.5"></circle><path d="M5 8.2l2 2 4-4.4"></path></svg>
+<span style="font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: #8A919C">HTTPS</span>
+</div>
+<span style="font-family: 'Space Grotesk', system-ui, sans-serif; font-weight: 500; font-size: 18px">Valid certificate</span>
+<span style="color: #A7ADB7; font-size: 13px">notify.example.com</span>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px; padding: 22px 24px; border-right: 1px solid #262B33">
+<div style="display: flex; align-items: center; gap: 8px">
+<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#7CC4FF" stroke-width="1.8" aria-hidden="true"><circle cx="8" cy="8" r="6.5"></circle><path d="M5 8.2l2 2 4-4.4"></path></svg>
+<span style="font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: #8A919C">Live connection</span>
+</div>
+<span style="font-family: 'Space Grotesk', system-ui, sans-serif; font-weight: 500; font-size: 18px">Passing through proxy</span>
+<span style="color: #A7ADB7; font-size: 13px">WebSocket via nginx</span>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px; padding: 22px 36px 22px 24px">
+<div style="display: flex; align-items: center; gap: 8px">
+<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#7CC4FF" stroke-width="1.8" aria-hidden="true"><circle cx="8" cy="8" r="6.5"></circle><path d="M5 8.2l2 2 4-4.4"></path></svg>
+<span style="font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: #8A919C">Push</span>
+</div>
+<span style="font-family: 'Space Grotesk', system-ui, sans-serif; font-weight: 500; font-size: 18px">Keys in place</span>
+<span style="color: #A7ADB7; font-size: 13px">Apple, Google and Mozilla reachable</span>
+</div>
+</section>
+
+<section aria-label="Devices" style="display: flex; flex-direction: column; gap: 14px; padding: 28px 36px 8px">
+<div style="display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; align-items: baseline">
+<h2 style="margin: 0; font-family: 'Space Grotesk', system-ui, sans-serif; font-weight: 700; font-size: 22px; letter-spacing: -0.01em">Devices</h2>
+<span style="color: #8A919C; font-size: 13px">4 devices, 3 people</span>
+</div>
+<div style="overflow-x: auto; border: 1px solid #262B33; border-radius: 6px">
+<table style="width: 100%; min-width: 760px; border-collapse: collapse; text-align: left">
+<thead>
+<tr style="background: #14171C">
+<th scope="col" style="padding: 12px 18px; font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: #8A919C">Person</th>
+<th scope="col" style="padding: 12px 18px; font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: #8A919C">Device</th>
+<th scope="col" style="padding: 12px 18px; font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: #8A919C">Last delivered</th>
+<th scope="col" style="padding: 12px 18px; font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: #8A919C">Status</th>
+<th scope="col" style="padding: 12px 18px"><span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%)">Action</span></th>
+</tr>
+</thead>
+<tbody>
+<tr style="border-top: 1px solid #262B33">
+<td style="padding: 16px 18px; font-weight: 600">admin</td>
+<td style="padding: 16px 18px; color: #C9C5BD">Chrome on macOS</td>
+<td style="padding: 16px 18px; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; color: #A7ADB7">today 21:52</td>
+<td style="padding: 16px 18px"><span style="display: flex; align-items: center; gap: 8px"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#7CC4FF" stroke-width="1.8" aria-hidden="true"><circle cx="8" cy="8" r="6.5"></circle><path d="M5 8.2l2 2 4-4.4"></path></svg><span>Receiving</span></span></td>
+<td style="padding: 16px 18px"></td>
+</tr>
+<tr style="border-top: 1px solid #262B33">
+<td style="padding: 16px 18px; font-weight: 600">admin</td>
+<td style="padding: 16px 18px; color: #C9C5BD">iPhone, Home Screen app</td>
+<td style="padding: 16px 18px; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; color: #A7ADB7">today 21:52</td>
+<td style="padding: 16px 18px"><span style="display: flex; align-items: center; gap: 8px"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#7CC4FF" stroke-width="1.8" aria-hidden="true"><circle cx="8" cy="8" r="6.5"></circle><path d="M5 8.2l2 2 4-4.4"></path></svg><span>Receiving</span></span></td>
+<td style="padding: 16px 18px"></td>
+</tr>
+<tr style="border-top: 1px solid #3A2A24; background: #1A1513">
+<td style="padding: 16px 18px; font-weight: 600; vertical-align: top">sam</td>
+<td style="padding: 16px 18px; color: #C9C5BD; vertical-align: top">iPhone, Safari tab</td>
+<td style="padding: 16px 18px; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; color: #A7ADB7; vertical-align: top">never</td>
+<td style="padding: 16px 18px; vertical-align: top"><span style="display: flex; align-items: flex-start; gap: 8px"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#FF6B4A" stroke-width="1.8" aria-hidden="true" style="flex: none; margin-top: 2px"><circle cx="8" cy="8" r="6.5"></circle><path d="M5.6 5.6l4.8 4.8M10.4 5.6l-4.8 4.8"></path></svg><span style="display: flex; flex-direction: column; gap: 2px"><span style="color: #FF6B4A; font-weight: 600">Not installed</span><span style="color: #C9C5BD; font-size: 13px; max-width: 34ch">iPhones only get push from the Home Screen app, not from a Safari tab.</span></span></span></td>
+<td style="padding: 16px 18px; vertical-align: top; text-align: right"><button type="button" style="height: 36px; padding: 0 14px; background: #FFB224; color: #0D0F12; border: 0; font-weight: 600; border-radius: 4px; white-space: nowrap">Send install guide</button></td>
+</tr>
+<tr style="border-top: 1px solid #262B33">
+<td style="padding: 16px 18px; font-weight: 600; vertical-align: top">priya</td>
+<td style="padding: 16px 18px; color: #C9C5BD; vertical-align: top">Firefox on Windows</td>
+<td style="padding: 16px 18px; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; color: #A7ADB7; vertical-align: top">2 days ago</td>
+<td style="padding: 16px 18px; vertical-align: top"><span style="display: flex; align-items: flex-start; gap: 8px"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#FFB224" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true" style="flex: none; margin-top: 2px"><path d="M8 2.2l6.3 11H1.7z"></path><path d="M8 6.6v3M8 11.4v.3"></path></svg><span style="display: flex; flex-direction: column; gap: 2px"><span style="color: #FFB224; font-weight: 600">Waiting for browser</span><span style="color: #A7ADB7; font-size: 13px; max-width: 34ch">3 messages are queued. They deliver when Firefox is running.</span></span></span></td>
+<td style="padding: 16px 18px"></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+
+<section aria-label="Recent deliveries" style="display: flex; flex-direction: column; gap: 4px; padding: 24px 36px 36px">
+<div style="display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; align-items: baseline; padding-bottom: 8px">
+<h2 style="margin: 0; font-family: 'Space Grotesk', system-ui, sans-serif; font-weight: 700; font-size: 22px; letter-spacing: -0.01em">Recent deliveries</h2>
+<a href="#log" style="font-size: 13px">Open delivery log</a>
+</div>
+<div style="display: grid; grid-template-columns: 64px minmax(0, 180px) minmax(0, 1fr); gap: 16px; padding: 12px 0; border-top: 1px solid #262B33">
+<time style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; color: #A7ADB7">21:52</time>
+<span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; color: #FF6B4A">alerts-uptime</span>
+<span style="color: #C9C5BD">Reached 2 of 4 devices. sam's iPhone skipped, priya's Firefox queued.</span>
+</div>
+<div style="display: grid; grid-template-columns: 64px minmax(0, 180px) minmax(0, 1fr); gap: 16px; padding: 12px 0; border-top: 1px solid #262B33">
+<time style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; color: #A7ADB7">21:40</time>
+<span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; color: #A7ADB7">nas</span>
+<span style="color: #A7ADB7">Reached 2 of 2 devices.</span>
+</div>
+<div style="display: grid; grid-template-columns: 64px minmax(0, 180px) minmax(0, 1fr); gap: 16px; padding: 12px 0; border-top: 1px solid #262B33; border-bottom: 1px solid #262B33">
+<time style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; color: #A7ADB7">20:15</time>
+<span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; color: #A7ADB7">backups</span>
+<span style="color: #A7ADB7">Reached 2 of 3 devices. priya's Firefox queued.</span>
+</div>
+</section>
+</main>
+</div>
+</body>
+</html>

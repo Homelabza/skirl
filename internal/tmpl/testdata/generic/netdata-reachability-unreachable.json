@@ -1,0 +1,18 @@
+{
+  "tool": "Netdata (Cloud webhook)",
+  "kind": "reachability: node unreachable",
+  "source": "https://learn.netdata.cloud/docs/alerts-&-notifications/notifications/centralized-cloud-notifications/webhook , section 'Netdata webhook integration' (field tables) - source file https://github.com/netdata/netdata/blob/602c0e135b66980a97962da36037bb3c8eb7b63b/integrations/cloud-notifications/integrations/webhook.md",
+  "retrieved": "2026-11-27",
+  "note": "Reconstructed: Netdata documents only a table of fields (no JSON example). Field names and types are exactly the documented ones; every value is invented but realistic. The message wording, duration format and alert_url shape are guesses. Content-Type application/json is documented (Extra headers).",
+  "content_type": "application/json",
+  "body": {
+    "message": "pve01 is unreachable",
+    "url": "https://app.netdata.cloud/spaces/homelab/rooms/all-nodes/nodes/4f3e2d1c-0b9a-4876-9543-210fedcba987",
+    "host": "pve01",
+    "severity": "critical",
+    "status": {
+      "reachable": false,
+      "text": "unreachable"
+    }
+  }
+}

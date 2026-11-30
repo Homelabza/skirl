@@ -1,0 +1,85 @@
+{
+ "tool": "Wazuh",
+ "kind": "ssh-auth-failed",
+ "source": "captured from wazuh-manager 4.14.11-1 (arm64, the Ubuntu 24.04 package from packages.wazuh.com/4.x/apt) running alone in a disposable ubuntu:24.04 container on 2026-11-27: the alert as /var/ossec/logs/alerts/alerts.json held it, unchanged",
+ "retrieved": "2026-11-27",
+ "note": "How it was triggered: sshd[4101]: Failed password for root from 203.0.113.5 port 52113 ssh2 appended to skirl-test.log",
+ "content_type": "application/json",
+ "body": {
+  "timestamp": "2026-11-27T18:14:59.821+0000",
+  "rule": {
+   "level": 5,
+   "description": "sshd: authentication failed.",
+   "id": "5760",
+   "mitre": {
+    "id": [
+     "T1110.001",
+     "T1021.004"
+    ],
+    "tactic": [
+     "Credential Access",
+     "Lateral Movement"
+    ],
+    "technique": [
+     "Password Guessing",
+     "SSH"
+    ]
+   },
+   "firedtimes": 1,
+   "mail": false,
+   "groups": [
+    "syslog",
+    "sshd",
+    "authentication_failed"
+   ],
+   "gdpr": [
+    "IV_35.7.d",
+    "IV_32.2"
+   ],
+   "gpg13": [
+    "7.1"
+   ],
+   "hipaa": [
+    "164.312.b"
+   ],
+   "nist_800_53": [
+    "AU.14",
+    "AC.7"
+   ],
+   "pci_dss": [
+    "10.2.4",
+    "10.2.5"
+   ],
+   "tsc": [
+    "CC6.1",
+    "CC6.8",
+    "CC7.2",
+    "CC7.3"
+   ]
+  },
+  "agent": {
+   "id": "000",
+   "name": "wazuh-research"
+  },
+  "manager": {
+   "name": "wazuh-research"
+  },
+  "id": "1795803299.1187824",
+  "full_log": "Nov 27 18:14:58 web01 sshd[4101]: Failed password for root from 203.0.113.5 port 52113 ssh2",
+  "predecoder": {
+   "program_name": "sshd",
+   "timestamp": "Nov 27 18:14:58",
+   "hostname": "web01"
+  },
+  "decoder": {
+   "parent": "sshd",
+   "name": "sshd"
+  },
+  "data": {
+   "srcip": "203.0.113.5",
+   "srcport": "52113",
+   "dstuser": "root"
+  },
+  "location": "/var/log/skirl-test.log"
+ }
+}

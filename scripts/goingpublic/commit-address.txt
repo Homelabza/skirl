@@ -1,0 +1,7 @@
+# The project's commit address: what the owner's own commits carry as author
+# and committer (docs/security/going-public.md, step 0). It is verified on the
+# owner's GitHub account. This is the one place it is written for the checks:
+# check 18 of scripts/check-going-public.sh accepts it and GitHub's no-reply
+# addresses, and nothing else, and web/tools/contact.test.ts reads it too.
+# One line that is not a comment: the address.
+no-reply@skirl.app

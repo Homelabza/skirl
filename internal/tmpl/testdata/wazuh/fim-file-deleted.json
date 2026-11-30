@@ -1,0 +1,91 @@
+{
+ "tool": "Wazuh",
+ "kind": "fim-file-deleted",
+ "source": "captured from wazuh-manager 4.14.11-1 (arm64, the Ubuntu 24.04 package from packages.wazuh.com/4.x/apt) running alone in a disposable ubuntu:24.04 container on 2026-11-27: the alert as /var/ossec/logs/alerts/alerts.json held it, unchanged",
+ "retrieved": "2026-11-27",
+ "note": "How it was triggered: rm /srv/skirl-fim/site.conf",
+ "content_type": "application/json",
+ "body": {
+  "timestamp": "2026-11-27T18:17:12.847+0000",
+  "rule": {
+   "level": 7,
+   "description": "File deleted.",
+   "id": "553",
+   "mitre": {
+    "id": [
+     "T1070.004",
+     "T1485"
+    ],
+    "tactic": [
+     "Defense Evasion",
+     "Impact"
+    ],
+    "technique": [
+     "File Deletion",
+     "Data Destruction"
+    ]
+   },
+   "firedtimes": 1,
+   "mail": false,
+   "groups": [
+    "ossec",
+    "syscheck",
+    "syscheck_entry_deleted",
+    "syscheck_file"
+   ],
+   "pci_dss": [
+    "11.5"
+   ],
+   "gpg13": [
+    "4.11"
+   ],
+   "gdpr": [
+    "II_5.1.f"
+   ],
+   "hipaa": [
+    "164.312.c.1",
+    "164.312.c.2"
+   ],
+   "nist_800_53": [
+    "SI.7"
+   ],
+   "tsc": [
+    "PI1.4",
+    "PI1.5",
+    "CC6.1",
+    "CC6.8",
+    "CC7.2",
+    "CC7.3"
+   ]
+  },
+  "agent": {
+   "id": "000",
+   "name": "wazuh-research"
+  },
+  "manager": {
+   "name": "wazuh-research"
+  },
+  "id": "1795803432.1206523",
+  "full_log": "File '/srv/skirl-fim/site.conf' deleted\nMode: realtime\n",
+  "syscheck": {
+   "path": "/srv/skirl-fim/site.conf",
+   "mode": "realtime",
+   "size_after": "58",
+   "perm_after": "rw-------",
+   "uid_after": "0",
+   "gid_after": "0",
+   "md5_after": "ab6db4720e2bd2c5af1b5c87c7e27c8f",
+   "sha1_after": "8f1cbeaab914129c66583e387a1165f5998f314c",
+   "sha256_after": "9b3617900baa03e10024e134ac95ec767adaf47f05c7d82f94e58902ba8d81c3",
+   "uname_after": "root",
+   "gname_after": "root",
+   "mtime_after": "2026-11-27T18:17:06",
+   "inode_after": 1244191,
+   "event": "deleted"
+  },
+  "decoder": {
+   "name": "syscheck_deleted"
+  },
+  "location": "syscheck"
+ }
+}

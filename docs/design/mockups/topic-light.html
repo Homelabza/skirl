@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Topic: backups (light)</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Static mockup, reference only. Fonts fall back to system fonts here; the app uses the self-hosted files. -->
+<style>
+body{margin:0;background:#FFFFFF}
+a{color:#9A5B00}a:hover{color:#7A4700}
+button{font:inherit;cursor:pointer}
+</style>
+</head>
+<body>
+<div style="min-height: 100vh; display: flex; flex-wrap: wrap; background: #FFFFFF; color: #15171A; font-family: Inter, system-ui, sans-serif; font-size: 14px; line-height: 1.45">
+
+<nav aria-label="Main" style="flex: 1 1 248px; box-sizing: border-box; background: #F6F6F4; border-right: 1px solid #E2E2DD; padding: 22px 14px; display: flex; flex-direction: column; gap: 24px">
+<div style="display: flex; align-items: center; gap: 10px; padding: 0 10px; font-family: 'JetBrains Mono', ui-monospace, monospace; font-weight: 500; font-size: 15px">
+<span aria-hidden="true" style="width: 10px; height: 10px; background: #FFB224; display: inline-block"></span>
+<span>skirl</span>
+</div>
+<div style="display: flex; flex-direction: column; gap: 2px">
+<a href="#Inbox" style="display: flex; justify-content: space-between; align-items: center; height: 36px; box-sizing: border-box; padding: 0 10px; color: #565B64; text-decoration: none; border-radius: 4px"><span>Inbox</span><span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12px; color: #9A5B00">3</span></a>
+<a href="#Urgent" style="display: flex; justify-content: space-between; align-items: center; height: 36px; box-sizing: border-box; padding: 0 10px; color: #565B64; text-decoration: none; border-radius: 4px"><span>Urgent</span><span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12px; color: #C2331A">1</span></a>
+</div>
+<div style="display: flex; flex-direction: column; gap: 2px">
+<div style="display: flex; justify-content: space-between; align-items: center; height: 36px; padding: 0 4px 0 10px">
+<span style="font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: #646972">Topics</span>
+<a href="#new" style="font-size: 12px; color: #565B64; text-decoration: none; padding: 0 6px">+ New topic</a>
+</div>
+<a href="#Connect a system" style="display: flex; justify-content: space-between; align-items: center; height: 36px; box-sizing: border-box; padding: 0 10px 0 9px; color: #565B64; text-decoration: none; border-radius: 4px; border: 1px solid #E2E2DD; color: #15171A; font-weight: 500"><span>Connect a system</span></a>
+<a href="#alerts-uptime" style="display: flex; justify-content: space-between; align-items: center; height: 36px; box-sizing: border-box; padding: 0 10px; color: #565B64; text-decoration: none; border-radius: 4px; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px"><span>alerts-uptime</span><span style="color: #15171A">1</span></a>
+<a href="#backups" aria-current="page" style="display: flex; justify-content: space-between; align-items: center; height: 36px; box-sizing: border-box; padding: 0 10px; color: #565B64; text-decoration: none; border-radius: 4px; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; background: #E9E9E5; color: #15171A; font-weight: 500"><span>backups</span></a>
+<a href="#cameras" style="display: flex; justify-content: space-between; align-items: center; height: 36px; box-sizing: border-box; padding: 0 10px; color: #565B64; text-decoration: none; border-radius: 4px; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px"><span>cameras</span><span style="color: #15171A">1</span></a>
+<a href="#ci" style="display: flex; justify-content: space-between; align-items: center; height: 36px; box-sizing: border-box; padding: 0 10px; color: #565B64; text-decoration: none; border-radius: 4px; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px"><span>ci</span></a>
+<a href="#nas" style="display: flex; justify-content: space-between; align-items: center; height: 36px; box-sizing: border-box; padding: 0 10px; color: #565B64; text-decoration: none; border-radius: 4px; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px"><span>nas</span><span style="color: #15171A">1</span></a>
+<a href="#updates" style="display: flex; justify-content: space-between; align-items: center; height: 36px; box-sizing: border-box; padding: 0 10px; color: #565B64; text-decoration: none; border-radius: 4px; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px"><span>updates</span></a>
+</div>
+<div style="display: flex; flex-direction: column; gap: 2px">
+<a href="#Help" style="display: flex; justify-content: space-between; align-items: center; height: 36px; box-sizing: border-box; padding: 0 10px; color: #565B64; text-decoration: none; border-radius: 4px"><span>Help</span></a>
+<a href="#Admin" style="display: flex; justify-content: space-between; align-items: center; height: 36px; box-sizing: border-box; padding: 0 10px; color: #565B64; text-decoration: none; border-radius: 4px"><span>Admin</span><span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12px; color: #9A5B00">1</span></a>
+</div>
+<div style="margin-top: auto; display: flex; flex-direction: column; gap: 10px">
+<div role="group" aria-label="Theme" style="display: flex; border: 1px solid #E2E2DD; border-radius: 4px; overflow: hidden">
+<a href="Topic.dc.html" style="flex: 1; height: 34px; display: flex; align-items: center; justify-content: center; color: #565B64; text-decoration: none; font-size: 13px">Dark</a>
+<a href="TopicLight.dc.html" aria-current="true" style="flex: 1; height: 34px; display: flex; align-items: center; justify-content: center; background: #E9E9E5; color: #15171A; text-decoration: none; font-size: 13px; font-weight: 600">Light</a>
+</div>
+</div>
+</nav>
+
+<main style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column">
+<header style="display: flex; flex-direction: column; gap: 18px; padding: 30px 36px 0; border-bottom: 1px solid #E2E2DD">
+<div style="display: flex; flex-wrap: wrap; gap: 16px; justify-content: space-between; align-items: flex-end">
+<div style="display: flex; flex-direction: column; gap: 8px">
+<h1 style="margin: 0; font-family: 'Space Grotesk', system-ui, sans-serif; font-weight: 700; font-size: 34px; letter-spacing: -0.02em; line-height: 1.1">backups</h1>
+<div style="display: flex; flex-wrap: wrap; gap: 8px 18px; color: #565B64; font-size: 13px">
+<span>Private</span>
+<span>3 devices subscribed</span>
+<span>Keeps messages 30 days</span>
+</div>
+</div>
+<button type="button" style="height: 38px; padding: 0 16px; background: transparent; color: #15171A; border: 1px solid #E2E2DD; border-radius: 4px">Mute topic</button>
+</div>
+<div role="tablist" aria-label="Topic sections" style="display: flex; flex-wrap: wrap; gap: 4px">
+<button type="button" role="tab" aria-selected="false" style="height: 42px; padding: 0 14px; background: transparent; border: 0; border-bottom: 2px solid transparent; color: #565B64">Messages</button>
+<button type="button" role="tab" aria-selected="true" style="height: 42px; padding: 0 14px; background: transparent; border: 0; border-bottom: 2px solid #C77A00; color: #15171A; font-weight: 600">Send to this topic</button>
+<button type="button" role="tab" aria-selected="false" style="height: 42px; padding: 0 14px; background: transparent; border: 0; border-bottom: 2px solid transparent; color: #565B64">Access</button>
+<button type="button" role="tab" aria-selected="false" style="height: 42px; padding: 0 14px; background: transparent; border: 0; border-bottom: 2px solid transparent; color: #565B64">Settings</button>
+</div>
+</header>
+
+<div style="display: flex; flex-wrap: wrap; gap: 40px; padding: 32px 36px">
+
+<section aria-label="Send to this topic" style="flex: 3 1 520px; min-width: 0; display: flex; flex-direction: column; gap: 20px">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<h2 style="margin: 0; font-family: 'Space Grotesk', system-ui, sans-serif; font-weight: 700; font-size: 22px; letter-spacing: -0.01em">Pick what's sending</h2>
+<p style="margin: 0; color: #565B64; max-width: 60ch">Anything that can send to ntfy can send here. Change the server address and keep the rest.</p>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<button type="button" aria-pressed="true" style="height: 38px; padding: 0 14px; background: #15171A; color: #FFFFFF; border: 1px solid #15171A; font-weight: 600; border-radius: 4px">curl</button>
+<button type="button" aria-pressed="false" style="height: 38px; padding: 0 14px; background: transparent; color: #15171A; border: 1px solid #E2E2DD; border-radius: 4px">Uptime Kuma</button>
+<button type="button" aria-pressed="false" style="height: 38px; padding: 0 14px; background: transparent; color: #15171A; border: 1px solid #E2E2DD; border-radius: 4px">Home Assistant</button>
+<button type="button" aria-pressed="false" style="height: 38px; padding: 0 14px; background: transparent; color: #15171A; border: 1px solid #E2E2DD; border-radius: 4px">Grafana</button>
+<button type="button" aria-pressed="false" style="height: 38px; padding: 0 14px; background: transparent; color: #15171A; border: 1px solid #E2E2DD; border-radius: 4px">Apprise</button>
+<button type="button" aria-pressed="false" style="height: 38px; padding: 0 14px; background: transparent; color: #15171A; border: 1px solid #E2E2DD; border-radius: 4px">Python</button>
+</div>
+
+<div style="background: #F6F6F4; border: 1px solid #E2E2DD; border-radius: 6px; display: flex; flex-direction: column">
+<div style="display: flex; justify-content: space-between; align-items: center; padding: 10px 10px 10px 18px; border-bottom: 1px solid #E2E2DD">
+<span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12px; color: #646972">shell</span>
+<button type="button" style="height: 32px; padding: 0 14px; background: transparent; color: #15171A; border: 1px solid #C9C9C3; border-radius: 4px; font-size: 13px">Copy</button>
+</div>
+<pre style="margin: 0; padding: 20px 18px; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13.5px; line-height: 1.75; color: #15171A; overflow-x: auto">curl <span style="color: #9A5B00">https://notify.example.com/backups</span> \
+  -H <span style="color: #0B6BCB">"Authorization: Bearer skl_••••••••4f2a"</span> \
+  -H <span style="color: #0B6BCB">"Title: Nightly backup finished"</span> \
+  -d <span style="color: #0B6BCB">"pve-01 → offsite. 14 VMs, no errors."</span></pre>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; gap: 16px; justify-content: space-between; align-items: center; border: 1px solid #E2E2DD; border-radius: 6px; padding: 16px 18px">
+<div style="display: flex; flex-direction: column; gap: 4px; min-width: 0">
+<span style="font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: #646972">Token in this example</span>
+<span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 14px">backups-publish</span>
+<span style="color: #565B64; font-size: 13px">Can publish to this topic only. Cannot read messages.</span>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<button type="button" style="height: 38px; padding: 0 14px; background: transparent; color: #15171A; border: 1px solid #E2E2DD; border-radius: 4px">Rotate</button>
+<button type="button" style="height: 38px; padding: 0 14px; background: transparent; color: #15171A; border: 1px solid #E2E2DD; border-radius: 4px">New token</button>
+</div>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center">
+<button type="button" style="height: 42px; padding: 0 20px; background: #FFB224; color: #15171A; border: 0; font-weight: 600; border-radius: 4px">Send a test message</button>
+<span style="color: #646972; font-size: 13px">Goes to your 3 subscribed devices.</span>
+</div>
+</section>
+
+<aside aria-label="Latest messages" style="flex: 2 1 320px; min-width: 0; display: flex; flex-direction: column; gap: 4px">
+<h2 style="margin: 0 0 8px; font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: #646972">Latest here</h2>
+<article style="display: grid; grid-template-columns: 88px minmax(0, 1fr); gap: 14px; padding: 14px 0; border-top: 1px solid #E2E2DD">
+<time style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12px; color: #565B64; padding-top: 2px">Today 20:15</time>
+<div style="display: flex; flex-direction: column; gap: 3px">
+<h3 style="margin: 0; font-weight: 600; font-size: 14px">Nightly backup finished</h3>
+<p style="margin: 0; color: #565B64; font-size: 13px">pve-01 → offsite. 14 VMs, no errors.</p>
+</div>
+</article>
+<article style="display: grid; grid-template-columns: 88px minmax(0, 1fr); gap: 14px; padding: 14px 0; border-top: 1px solid #E2E2DD">
+<time style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12px; color: #565B64; padding-top: 2px">Sat 20:14</time>
+<div style="display: flex; flex-direction: column; gap: 3px">
+<h3 style="margin: 0; font-weight: 600; font-size: 14px">Nightly backup finished</h3>
+<p style="margin: 0; color: #565B64; font-size: 13px">pve-01 → offsite. 14 VMs, no errors.</p>
+</div>
+</article>
+<article style="display: grid; grid-template-columns: 88px minmax(0, 1fr); gap: 14px; padding: 14px 0; border-top: 1px solid #E2E2DD; border-bottom: 1px solid #E2E2DD">
+<time style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12px; color: #565B64; padding-top: 2px">Fri 20:31</time>
+<div style="display: flex; flex-direction: column; gap: 3px">
+<h3 style="margin: 0; font-weight: 600; font-size: 14px; color: #9A5B00">Nightly backup finished with warnings</h3>
+<p style="margin: 0; color: #565B64; font-size: 13px">1 VM skipped: snapshot lock held.</p>
+</div>
+</article>
+<a href="#messages" style="padding-top: 12px; font-size: 13px">All messages in backups</a>
+</aside>
+</div>
+</main>
+</div>
+</body>
+</html>

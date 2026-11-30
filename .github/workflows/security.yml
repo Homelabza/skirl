@@ -1,0 +1,138 @@
+name: Security
+
+# docs/specs/R1.md, section 5: known vulnerabilities in what Skirl ships,
+# on every change and once a week, so a new advisory shows up without a
+# push; and the documentation's outside links once a week.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: '17 6 * * 1' # Mondays, 06:17 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: security-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NODE_VERSION: "26"
+  GOVULNCHECK_VERSION: v1.10.0
+
+# Actions are pinned to commit SHAs; the comment names the release.
+jobs:
+  govulncheck:
+    name: govulncheck (the Go module, as built for Linux, macOS and Windows)
+    runs-on: ${{ fromJSON(vars.RUNS_ON || '"ubuntu-latest"') }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Clear what an earlier run left
+        run: bash "$GITHUB_WORKSPACE/scripts/ci/cleanup.sh"
+      # The toolchain go.mod names, so the standard library's advisories are
+      # checked for the Go that builds the release.
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: ${{ runner.environment == 'github-hosted' }}
+      # package web embeds web/dist; its content does not change what Go
+      # code is called, so a stand-in will do.
+      - name: Stand-in web/dist
+        run: mkdir -p web/dist && echo '<!doctype html>' > web/dist/index.html
+      # Installed for the runner, so GOOS below changes only what it
+      # analyses. Symbol level (the default): fails, with exit 3, only for a
+      # vulnerable function Skirl's code can reach.
+      - run: go install golang.org/x/vuln/cmd/govulncheck@${GOVULNCHECK_VERSION}
+      - name: Linux and macOS
+        run: govulncheck ./...
+      - name: Windows (its own files)
+        run: GOOS=windows govulncheck ./...
+      - name: Leave nothing behind
+        if: always()
+        run: bash "$GITHUB_WORKSPACE/scripts/ci/cleanup.sh" --check
+
+  npm-audit:
+    name: npm audit (the web app's shipped dependencies)
+    runs-on: ${{ fromJSON(vars.RUNS_ON || '"ubuntu-latest"') }}
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Clear what an earlier run left
+        run: bash "$GITHUB_WORKSPACE/scripts/ci/cleanup.sh"
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      # Production dependencies only: those are bundled into the web app;
+      # build tools never reach a user. Any advisory fails it.
+      - run: npm audit --omit=dev --audit-level=low
+      - name: Leave nothing behind
+        if: always()
+        run: bash "$GITHUB_WORKSPACE/scripts/ci/cleanup.sh" --check
+
+  # docs/specs/SEC2.md (TMPL1-3): the template engine against its three
+  # promises, time, memory and output (internal/tmpl/templates_fuzz_test.go
+  # says how each is checked), and the bounded functions against the
+  # standard library's answers, for 32 minutes in all once a week. A
+  # failure keeps the input that broke it as an artifact; to run it again,
+  # copy it to the same place under internal/tmpl/ and run go test -tags fuzz.
+  fuzz-templates:
+    name: Fuzz the template engine (weekly, 32 minutes)
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ${{ fromJSON(vars.RUNS_ON || '"ubuntu-latest"') }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Clear what an earlier run left
+        run: bash "$GITHUB_WORKSPACE/scripts/ci/cleanup.sh"
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: ${{ runner.environment == 'github-hosted' }}
+      # Four minutes each; -parallel 2 leaves the runner's other cores to
+      # the renders the watchdog times.
+      - name: Fuzz
+        run: |
+          set -e
+          for target in FuzzGuard FuzzRender FuzzTemplateExecute FuzzTemplateRenderInput FuzzYAMLTemplate FuzzWazuhPayload; do
+            go test -tags fuzz -run '^$' -fuzz "^${target}\$" -fuzztime 4m -fuzzminimizetime 10s -parallel 2 ./internal/tmpl/
+          done
+          for target in FuzzRegexLikeGo FuzzDeepEqualLikeReflect; do
+            go test -run '^$' -fuzz "^${target}\$" -fuzztime 4m -fuzzminimizetime 10s -parallel 2 ./internal/tmpl/funcs/
+          done
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: fuzz-crashers
+          path: |
+            internal/tmpl/testdata/fuzz/
+            internal/tmpl/funcs/testdata/fuzz/
+          if-no-files-found: ignore
+      - name: Leave nothing behind
+        if: always()
+        run: bash "$GITHUB_WORKSPACE/scripts/ci/cleanup.sh" --check
+
+  links-external:
+    name: Outside links in the documentation (weekly)
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ${{ fromJSON(vars.RUNS_ON || '"ubuntu-latest"') }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Clear what an earlier run left
+        run: bash "$GITHUB_WORKSPACE/scripts/ci/cleanup.sh"
+      - uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8 # v2.9.0
+        with:
+          args: >-
+            --no-progress --max-retries 3 --accept 200,206,429
+            --exclude-path web/node_modules --exclude-path docs/specs --exclude-path docs/design
+            --exclude '^https?://(localhost|127\.0\.0\.1|notify\.example\.com|[a-z0-9.-]+\.example)'
+            './**/*.md'
+      - name: Leave nothing behind
+        if: always()
+        run: bash "$GITHUB_WORKSPACE/scripts/ci/cleanup.sh" --check

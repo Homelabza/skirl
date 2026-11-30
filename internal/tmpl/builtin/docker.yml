@@ -1,0 +1,73 @@
+# The Docker companion (docs/specs/T1c.md; cmd/skirl-docker,
+# docs/help/docker.md): one notice per thing worth knowing about a
+# container, as internal/dockerwatch/notice.go writes it. A crash, an
+# out-of-memory kill, a failing health check or a restart loop is one
+# message per container and host, which its recovery replaces (one sequence
+# id), marked resolved. The companion sends only the kinds EVENTS turns on;
+# ?events= can leave out more. The first five are the Problems, on by
+# default; the rest are Activity, off by default and sent at the lowest
+# priority: things you or your tools do on purpose (docs/specs/T2.md,
+# section 4; web/src/topic/dockerCompanion.ts groups the tick boxes so).
+events:
+  - {id: crash,        label: "Crashed",                   default: true}
+  - {id: oom,          label: "Out of memory",             default: true}
+  - {id: unhealthy,    label: "Unhealthy",                 default: true}
+  - {id: recovered,    label: "Recovered",                 default: true}
+  - {id: restart_loop, label: "Restart loop",              default: true}
+  - {id: stopped,      label: "Stopped",                   default: false}
+  - {id: started,      label: "Started",                   default: false}
+  - {id: restarted,    label: "Restarted",                 default: false}
+  - {id: updated,      label: "Recreated from a different image", default: false}
+event: '{{ .event }}'
+sequence_id: |
+  {{- if has .event (list "crash" "oom" "unhealthy" "restart_loop" "recovered") -}}
+  docker-{{ printf "%s/%s" .host .container | sha256sum | trunc 20 }}
+  {{- end -}}
+priority: '{{ if has .event (list "crash" "oom" "unhealthy" "restart_loop") }}4{{ else if eq .event "recovered" }}2{{ else }}1{{ end }}'
+tags: |
+  {{- if eq .event "recovered" }}white_check_mark
+  {{- else if eq .event "restart_loop" }}rotating_light
+  {{- else if has .event (list "crash" "oom" "unhealthy") }}warning
+  {{- else if eq .event "stopped" }}stop_sign
+  {{- else if eq .event "started" }}arrow_forward
+  {{- else if eq .event "restarted" }}repeat
+  {{- else if eq .event "updated" }}arrows_counterclockwise{{ end }},whale
+title: |
+  {{- $c := .container | default "A container" -}}
+  {{- if eq .event "crash" }}{{ $c }} crashed
+  {{- else if eq .event "oom" }}{{ $c }} ran out of memory
+  {{- else if eq .event "unhealthy" }}{{ $c }} is unhealthy
+  {{- else if eq .event "restart_loop" }}{{ $c }} keeps restarting
+  {{- else if eq .event "recovered" }}Resolved: {{ $c }} is {{ .now | default "running again" }}
+  {{- else if eq .event "stopped" }}{{ $c }} stopped
+  {{- else if eq .event "started" }}{{ $c }} started
+  {{- else if eq .event "restarted" }}{{ $c }} restarted
+  {{- else if eq .event "updated" }}{{ $c }} has a new image
+  {{- else }}{{ $c }}: {{ .event }}{{ end }}
+  {{- with .host }} · {{ . }}{{ end }}
+message: |
+  {{- if eq .event "crash" -}}
+  Exited with code {{ .exit_code }}{{ with .ran_for }} after {{ . }}{{ end }}, and nobody stopped it.
+  {{- else if eq .event "oom" -}}
+  The kernel killed it for memory{{ with .ran_for }} after {{ . }}{{ end }}{{ with .memory_limit }}: its limit is {{ . }}{{ else }}, with no limit of its own: the host ran short{{ end }}.
+  {{- else if eq .event "unhealthy" -}}
+  Its health check fails{{ with .health_output }}:
+  {{ . }}{{ else }}.{{ end }}
+  {{- else if eq .event "restart_loop" -}}
+  Crashed {{ .restarts }} times in {{ .window }}{{ with .exit_code }}, last with exit code {{ . }}{{ end }}. No more messages about it until it has run for 10 minutes without crashing.
+  {{- else if eq .event "recovered" -}}
+  {{- if eq .was "unhealthy" }}Its health check passes again.
+  {{- else if eq .was "restart_loop" }}It kept restarting, and has now run for 10 minutes without crashing.
+  {{- else if eq .was "oom" }}It had run out of memory, and is {{ .now | default "running again" }}.
+  {{- else }}It had crashed, and is {{ .now | default "running again" }}.{{ end }}
+  {{- else if eq .event "stopped" -}}
+  {{- if .on_purpose }}Stopped on purpose (docker stop, compose down, a restart or an update){{ else }}It finished by itself, with exit code {{ .exit_code }}{{ end }}{{ with .ran_for }}, after {{ . }}{{ end }}.
+  {{- else if eq .event "started" -}}
+  Started.
+  {{- else if eq .event "restarted" -}}
+  Stopped on purpose and started again within 30 seconds (docker restart, compose restart, or a stop and a start){{ with .ran_for }}, after running {{ . }}{{ end }}.
+  {{- else if eq .event "updated" -}}
+  Recreated from a different image{{ with .old_image_id }}: {{ . }}{{ end }}{{ with .new_image_id }} → {{ . }}{{ end }}.
+  {{- end }}
+  {{- with .image }}
+  Image: {{ . }}{{ end }}

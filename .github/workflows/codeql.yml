@@ -1,0 +1,97 @@
+name: CodeQL
+
+# Code scanning of the Go code and the web app's TypeScript, on every change
+# and once a week, so new queries run without a push.
+#
+# GitHub keeps the results only when the repository is public (or has GitHub
+# Code Security). While it is private, the analysis still runs and its
+# findings are printed in the job's log instead of uploaded.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: '41 5 * * 1' # Mondays, 05:41 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: codeql-${{ github.ref }}
+  cancel-in-progress: true
+
+# Actions are pinned to commit SHAs; the comment names the release.
+jobs:
+  analyze:
+    name: CodeQL (${{ matrix.language }})
+    runs-on: ${{ fromJSON(vars.RUNS_ON || '"ubuntu-latest"') }}
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      security-events: write # upload the results to code scanning
+      actions: read # the action reads its own workflow run, which a private repository's token needs leave for
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Go has no build-free mode; CodeQL reads what `go build` compiles.
+          - language: go
+            build-mode: manual
+          - language: javascript-typescript
+            build-mode: none
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Clear what an earlier run left
+        run: bash "$GITHUB_WORKSPACE/scripts/ci/cleanup.sh"
+
+      - name: Is the repository public?
+        id: repo
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          private=$(gh api "repos/${GITHUB_REPOSITORY}" --jq .private)
+          echo "private=${private}" >> "$GITHUB_OUTPUT"
+          if [ "$private" = true ]; then
+            echo "The repository is private: the results are printed, not uploaded."
+          fi
+
+      - if: matrix.language == 'go'
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false # a fresh build, so every package is compiled and read
+
+      - uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: ${{ matrix.build-mode }}
+
+      # package web embeds web/dist; its content is not Go code, so a
+      # stand-in will do.
+      - if: matrix.build-mode == 'manual'
+        name: Build the Go code
+        env:
+          CGO_ENABLED: "0"
+        run: |
+          mkdir -p web/dist && echo '<!doctype html>' > web/dist/index.html
+          go build ./...
+
+      - uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        id: analyze
+        with:
+          category: /language:${{ matrix.language }}
+          upload: ${{ steps.repo.outputs.private == 'false' && 'always' || 'never' }}
+          upload-database: ${{ steps.repo.outputs.private == 'false' }}
+
+      - if: steps.repo.outputs.private != 'false'
+        name: Findings (printed, as the repository is private)
+        env:
+          SARIF_DIR: ${{ steps.analyze.outputs.sarif-output }}
+        run: |
+          jq -r '.runs[].results[] | "\(.locations[0].physicalLocation.artifactLocation.uri):\(.locations[0].physicalLocation.region.startLine): \(.ruleId): \(.message.text | split("\n")[0])"' "$SARIF_DIR"/*.sarif | sort > findings.txt
+          echo "CodeQL (${{ matrix.language }}): $(wc -l < findings.txt) findings" | tee -a "$GITHUB_STEP_SUMMARY"
+          cat findings.txt
+      - name: Leave nothing behind
+        if: always()
+        run: bash "$GITHUB_WORKSPACE/scripts/ci/cleanup.sh" --check

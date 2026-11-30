@@ -1,0 +1,93 @@
+# Dependabot: the Go module, the web app's npm packages, the GitHub Actions
+# the workflows use, and every container image Skirl is built from, runs in
+# its workflows and tests, or tells people to run.
+#
+# Version updates: checked weekly, on Mondays. Minor and patch updates come
+# as one pull request per ecosystem, and a major update in a pull request of
+# its own. Dependabot waits until a release is 3 days old (its default
+# cooldown) before proposing it.
+#
+# Security updates: a pull request for each dependency with a Dependabot
+# alert, without the cooldown or the grouping. They are switched on in the
+# repository's settings (Settings > Advanced Security > Dependabot security
+# updates); this file only says where the manifests are.
+version: 2
+updates:
+  - package-ecosystem: gomod
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    groups:
+      go-minor-and-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: npm
+    directory: /web
+    schedule:
+      interval: weekly
+      day: monday
+    groups:
+      npm-minor-and-patch:
+        update-types: [minor, patch]
+
+  # Every workflow pins its actions to a commit SHA with the release in a
+  # comment; Dependabot updates both.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    groups:
+      actions-minor-and-patch:
+        update-types: [minor, patch]
+
+  # Every image is pinned by tag and digest in a FROM line, where this reads
+  # it (it reads no ARG; SEC1 CI5): the server's and the companion's base
+  # images (Node, Go, and distroless, whose CA bundle is the only one the
+  # images have), the install guide's test machine, the BuildKit and syft
+  # images the workflows run (.github/tools/Dockerfile) and the end-to-end
+  # tests' images (web/e2e/images.Dockerfile). A new digest for the same tag
+  # (distroless's nonroot) comes as an update too. The server's and the
+  # companion's images must stay equal (cmd/skirl-docker/dockerfile_test.go):
+  # one group, so they move in one pull request. Each tag moves to the newest
+  # of its own variant, so the two busybox images the companion's test needs
+  # to differ are two variants (busybox and its -musl build), never two
+  # versions, which this would make one (web/tools/e2eImages.test.ts).
+  - package-ecosystem: docker
+    directories:
+      - /
+      - /cmd/skirl-docker
+      - /test/installbox
+      - /.github/tools
+      - /web/e2e
+    schedule:
+      interval: weekly
+      day: monday
+    groups:
+      docker-minor-and-patch:
+        update-types: [minor, patch]
+    # The install guide is proven on the install box's Ubuntu, and says which
+    # (docs/install.md): an LTS release, never the interim ones between, so
+    # the next update proposed is 28.04, and the guide says so with it
+    # (TestInstallGuideNamesTheSystemCIProvesItOn).
+    ignore:
+      - dependency-name: ubuntu
+        versions: [">= 26.10, < 28.04"]
+
+  # The images the deploy examples run beside Skirl: the Docker socket proxy
+  # and cloudflared. The same files are shown in docs/install.md and the
+  # proxy's comes from web/src/topic/dockerCompanion.ts, so a pull request
+  # here fails web/tools/deployExamples.test.ts until the new version is put
+  # there too (CONTRIBUTING.md, generated documentation). Skirl's own images
+  # there follow their moving tag on purpose (docs/install.md, Images and
+  # tags).
+  - package-ecosystem: docker-compose
+    directories:
+      - /deploy/docker-companion
+      - /deploy/cloudflare-tunnel
+    schedule:
+      interval: weekly
+      day: monday
+    ignore:
+      - dependency-name: ghcr.io/homelabza/*

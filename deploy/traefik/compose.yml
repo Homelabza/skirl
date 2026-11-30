@@ -1,0 +1,33 @@
+# /opt/docker/skirl/compose.yml: Skirl behind a Traefik already running
+# in Docker (docs/install.md). Traefik finds it by its labels on the
+# network both share and sends notify.example.com to port 8080.
+# .env holds SKIRL_SETUP_TOKEN, which the setup wizard asks for before it
+# creates the first admin.
+services:
+  skirl:
+    image: ghcr.io/homelabza/skirl:1.0.0-rc.1
+    container_name: skirl
+    restart: unless-stopped
+    env_file:
+      - .env
+    volumes:
+      - data:/data
+    networks:
+      - proxy
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=proxy
+      - traefik.http.routers.skirl.rule=Host(`notify.example.com`)
+      - traefik.http.routers.skirl.entrypoints=websecure
+      - traefik.http.services.skirl.loadbalancer.server.port=8080
+      # Plain HTTP on the entry point web (port 80): to the same address on HTTPS.
+      - traefik.http.routers.skirl-http.rule=Host(`notify.example.com`)
+      - traefik.http.routers.skirl-http.entrypoints=web
+      - traefik.http.routers.skirl-http.middlewares=skirl-https
+      - traefik.http.middlewares.skirl-https.redirectscheme.scheme=https
+      - traefik.http.middlewares.skirl-https.redirectscheme.permanent=true
+volumes:
+  data:
+networks:
+  proxy:
+    external: true

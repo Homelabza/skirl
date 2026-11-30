@@ -1,0 +1,17 @@
+{
+  "_": "Every link a server check can produce: internal/diagnostics/links_test.go writes it (go test ./internal/diagnostics -run CheckLink -update-links). web/tools/appLinks.test.ts resolves each in the app.",
+  "links": [
+    {
+      "check": "deliveries",
+      "case": "one device failing",
+      "label": "Open the failed deliveries",
+      "to": "/admin/log?status=failed&device=2"
+    },
+    {
+      "check": "deliveries",
+      "case": "several devices failing",
+      "label": "Open the failed deliveries",
+      "to": "/admin/log?status=failed"
+    }
+  ]
+}

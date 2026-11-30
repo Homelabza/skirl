@@ -1,0 +1,315 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* Message rows, grouped by day (docs/design/mockups/inbox-*.html). */
+
+.day + .day {
+  border-top: 1px solid var(--line);
+}
+
+.day-heading {
+  margin: 0;
+  padding: 18px 36px 8px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--dim);
+}
+
+.row {
+  position: relative;
+  display: grid;
+  grid-template-columns: 52px 24px minmax(0, 1fr);
+  gap: 16px;
+  padding: 16px 36px;
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.row:last-child {
+  border-bottom-color: transparent;
+}
+
+@media (hover: hover) {
+  .row:not(.is-urgent):hover {
+    background: var(--panel);
+  }
+}
+
+.row.is-urgent {
+  padding-top: 18px;
+  padding-bottom: 18px;
+  border-top: 1px solid var(--urgent-border);
+  border-bottom: 1px solid var(--urgent-border);
+  margin-top: -1px;
+  background: var(--urgent-tint);
+}
+
+/* The whole row opens the message: one button under the content. Text
+   lets clicks through to it; links and buttons inside stay clickable. */
+.row-hit {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.row-hit:focus-visible {
+  outline-offset: -3px;
+}
+
+.row > :not(.row-hit) {
+  position: relative;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.row :is(a, button, select, input, textarea) {
+  pointer-events: auto;
+}
+
+/* Open, the text can be selected (clicks on it no longer close the row). */
+.row.is-expanded :is(.row-text, .row-title, .row-footer, .action-notes) {
+  pointer-events: auto;
+  user-select: text;
+}
+
+.row-time {
+  padding-top: 2px;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-variant-ligatures: none;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.row-body {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.row.is-urgent .row-body {
+  gap: 8px;
+}
+
+.row-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: baseline;
+}
+
+.row-topic {
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-variant-ligatures: none;
+  font-size: 12px;
+  text-decoration: none;
+}
+
+.row-topic:hover {
+  color: var(--text);
+  text-decoration: underline;
+}
+
+.row.is-urgent .row-topic {
+  color: var(--urgent-text);
+}
+
+.row-status {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.row-title {
+  margin: 0;
+  font-weight: 600;
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+
+.row.is-read .row-title {
+  font-weight: 500;
+  color: var(--text-2);
+}
+
+.row.is-urgent.is-unread .row-title {
+  font-family: var(--font-heading);
+  font-weight: 700;
+  font-size: 20px;
+  letter-spacing: -0.01em;
+}
+
+.row-title-link {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--outline);
+  text-underline-offset: 3px;
+}
+
+.row-title-link:hover {
+  color: inherit;
+  text-decoration-color: currentColor;
+}
+
+.row-text {
+  margin: 0;
+  max-width: 68ch;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.row.is-read .row-text {
+  color: var(--dim);
+}
+
+.row.is-urgent .row-text {
+  color: var(--text-2);
+}
+
+/* Closed rows show a few lines; open ones everything. */
+.row:not(.is-expanded) :is(.row-text, .row-title) {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  overflow: hidden;
+}
+
+.row-title a,
+.row-text a {
+  color: var(--accent-text);
+}
+
+.row-details {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 6px;
+}
+
+.row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.row.is-urgent .btn-outline {
+  border-color: var(--urgent-line);
+}
+
+.row-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  color: var(--dim);
+  font-size: 12px;
+}
+
+.row-menu-trigger {
+  margin-left: auto;
+}
+
+.load-more {
+  display: flex;
+  justify-content: center;
+  padding: 20px 36px 32px;
+}
+
+.list-status,
+.empty {
+  margin: 0;
+  padding: 24px 36px;
+  color: var(--muted);
+}
+
+/* In a body that has the page's margins already (docs/specs/T1a-ui.md, section 4). */
+.diag-body .empty,
+.settings .empty,
+.connect .empty {
+  padding-left: 0;
+  padding-right: 0;
+}
+
+@media (max-width: 719.98px) {
+  .day-heading {
+    padding: 16px 20px 8px;
+  }
+
+  .row {
+    grid-template-columns: 26px minmax(0, 1fr);
+    gap: 14px;
+    padding: 16px 20px;
+  }
+
+  .row.is-urgent {
+    padding-bottom: 18px;
+  }
+
+  /* The time moves to the end of the topic line. */
+  .row > .row-time {
+    position: absolute;
+    top: 16px;
+    right: 20px;
+    padding: 0;
+    font-size: 12px;
+  }
+
+  .row-body > :first-child {
+    padding-right: 64px;
+  }
+
+  .row .prio {
+    width: 24px;
+    height: 24px;
+    font-size: 14px;
+  }
+
+  .row .prio-5 {
+    width: 26px;
+    height: 26px;
+  }
+
+  .row-title {
+    font-size: 16px;
+    line-height: 1.25;
+  }
+
+  .row.is-urgent.is-unread .row-title {
+    font-size: 19px;
+    line-height: 1.2;
+  }
+
+  .row-text {
+    font-size: 14px;
+  }
+
+  .row-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  /* Two to a line: a long label wraps inside its button, not out of it. */
+  .row-actions .btn {
+    height: auto;
+    min-height: 46px;
+    white-space: normal;
+    text-align: center;
+    overflow-wrap: anywhere;
+  }
+
+  .list-status,
+  .empty {
+    padding: 20px;
+  }
+
+  .load-more {
+    padding: 20px;
+  }
+}

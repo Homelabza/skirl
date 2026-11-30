@@ -1,0 +1,153 @@
+{
+  "crash-short.json": {
+    "tool": "skirl-docker",
+    "kind": "crash",
+    "event": "crash",
+    "title": "r-exit1 crashed · pve01",
+    "message": "Exited with code 1 after 1 second, and nobody stopped it.\nImage: nginx:1.30-alpine",
+    "priority": "4",
+    "tags": [
+      "warning",
+      "whale"
+    ],
+    "sequence_id": "docker-4f19e2de1a2d4c472a65"
+  },
+  "crash.json": {
+    "tool": "skirl-docker",
+    "kind": "crash",
+    "event": "crash",
+    "title": "nextcloud crashed · pve01",
+    "message": "Exited with code 1 after 3 hours 12 minutes, and nobody stopped it.\nImage: nextcloud:29",
+    "priority": "4",
+    "tags": [
+      "warning",
+      "whale"
+    ],
+    "sequence_id": "docker-acddd2b292df81a85b09"
+  },
+  "oom.json": {
+    "tool": "skirl-docker",
+    "kind": "oom",
+    "event": "oom",
+    "title": "r-oom ran out of memory · pve01",
+    "message": "The kernel killed it for memory after 1 second: its limit is 16 MiB.\nImage: nginx:1.30-alpine",
+    "priority": "4",
+    "tags": [
+      "warning",
+      "whale"
+    ],
+    "sequence_id": "docker-81aa9d34a993eac59a15"
+  },
+  "recovered-crash.json": {
+    "tool": "skirl-docker",
+    "kind": "recovered",
+    "event": "recovered",
+    "title": "Resolved: nextcloud is running again · pve01",
+    "message": "It had crashed, and is running again.\nImage: nextcloud:29",
+    "priority": "2",
+    "tags": [
+      "white_check_mark",
+      "whale"
+    ],
+    "sequence_id": "docker-acddd2b292df81a85b09"
+  },
+  "recovered-healthy.json": {
+    "tool": "skirl-docker",
+    "kind": "recovered",
+    "event": "recovered",
+    "title": "Resolved: r-healthy is healthy again · pve01",
+    "message": "Its health check passes again.\nImage: nginx:1.30-alpine",
+    "priority": "2",
+    "tags": [
+      "white_check_mark",
+      "whale"
+    ],
+    "sequence_id": "docker-5a8fee0a017ada9df845"
+  },
+  "restart-loop.json": {
+    "tool": "skirl-docker",
+    "kind": "restart_loop",
+    "event": "restart_loop",
+    "title": "r-loop keeps restarting · pve01",
+    "message": "Crashed 3 times in 5 minutes, last with exit code 3. No more messages about it until it has run for 10 minutes without crashing.\nImage: nginx:1.30-alpine",
+    "priority": "4",
+    "tags": [
+      "rotating_light",
+      "whale"
+    ],
+    "sequence_id": "docker-dd96cdbf929464ce4ce1"
+  },
+  "restarted.json": {
+    "tool": "skirl-docker",
+    "kind": "restarted",
+    "event": "restarted",
+    "title": "r2-restart restarted · pve01",
+    "message": "Stopped on purpose and started again within 30 seconds (docker restart, compose restart, or a stop and a start), after running 2 seconds.\nImage: nginx:1.30-alpine",
+    "priority": "1",
+    "tags": [
+      "repeat",
+      "whale"
+    ]
+  },
+  "started.json": {
+    "tool": "skirl-docker",
+    "kind": "started",
+    "event": "started",
+    "title": "r-stop started · pve01",
+    "message": "Started.\nImage: nginx:1.30-alpine",
+    "priority": "1",
+    "tags": [
+      "arrow_forward",
+      "whale"
+    ]
+  },
+  "stopped-by-itself.json": {
+    "tool": "skirl-docker",
+    "kind": "stopped",
+    "event": "stopped",
+    "title": "r-exit0 stopped · pve01",
+    "message": "It finished by itself, with exit code 0, after 1 second.\nImage: nginx:1.30-alpine",
+    "priority": "1",
+    "tags": [
+      "stop_sign",
+      "whale"
+    ]
+  },
+  "stopped-on-purpose.json": {
+    "tool": "skirl-docker",
+    "kind": "stopped",
+    "event": "stopped",
+    "title": "r-stop stopped · pve01",
+    "message": "Stopped on purpose (docker stop, compose down, a restart or an update), after 4 seconds.\nImage: nginx:1.30-alpine",
+    "priority": "1",
+    "tags": [
+      "stop_sign",
+      "whale"
+    ]
+  },
+  "unhealthy.json": {
+    "tool": "skirl-docker",
+    "kind": "unhealthy",
+    "event": "unhealthy",
+    "title": "r-unhealthy is unhealthy · pve01",
+    "message": "Its health check fails:\nchecking\nImage: nginx:1.30-alpine",
+    "priority": "4",
+    "tags": [
+      "warning",
+      "whale"
+    ],
+    "sequence_id": "docker-e35291bcd29bde717086"
+  },
+  "updated.json": {
+    "tool": "skirl-docker",
+    "kind": "updated",
+    "event": "updated",
+    "title": "skirlres-web-1 has a new image · pve01",
+    "message": "Recreated from a different image: 4bd7abff67b3 → 9a1e0c2b7f3d.\nImage: nginx:1.30.8-alpine",
+    "priority": "1",
+    "tags": [
+      "arrows_counterclockwise",
+      "whale"
+    ]
+  }
+}

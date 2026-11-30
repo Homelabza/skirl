@@ -1,0 +1,41 @@
+{
+  "tool": "Healthchecks.io",
+  "kind": "check down",
+  "source": "Body template from https://github.com/healthchecks/healthchecks/blob/v5.0.3/hc/integrations/webhook/templates/webhook_form.html ('Supported Placeholders' modal, $JSON example: {\"now\": \"$NOW\", \"check\": $JSON}); the check object is the documented 'Get a Single Check' Example Response at https://healthchecks.io/docs/api/#get-check (templates/docs/api.md @ v5.0.3); placeholder filling per hc/integrations/webhook/transport.py @ v5.0.3",
+  "retrieved": "2026-11-27",
+  "note": "Healthchecks has no default webhook body (the Request Body field starts empty with the placeholder hint {\"status\": \"$STATUS\"}); this uses the documented $JSON example body {\"now\": \"$NOW\", \"check\": $JSON} configured for both the 'down' and 'up' sides. Filled placeholders: $NOW, SITE_ROOT -> https://healthchecks.io, PING_ENDPOINT -> https://hc-ping.com/. Content type: Healthchecks sends NO Content-Type header unless the user adds one under Request Headers (hc/lib/curl.py uploads raw bytes), hence content_type is empty. The v5.0.3 Check.to_dict() also emits \"subject\" and \"subject_fail\" (both \"\" unless filter_subject), which the docs example omits; kept the docs field set. $NOW set to schedule (05:15 UTC) + grace (1200 s); check object otherwise verbatim (its status is already 'down').",
+  "content_type": "",
+  "body": {
+    "now": "2026-11-27T05:35:00+00:00",
+    "check": {
+      "name": "Database Backup",
+      "slug": "database-backup",
+      "tags": "production db",
+      "desc": "Runs ~/db-backup.sh",
+      "grace": 1200,
+      "n_pings": 7,
+      "status": "down",
+      "started": false,
+      "last_ping": "2020-03-23T10:19:32+00:00",
+      "next_ping": null,
+      "manual_resume": false,
+      "methods": "",
+      "start_kw": "START",
+      "success_kw": "SUCCESS",
+      "failure_kw": "ERROR",
+      "filter_subject": true,
+      "filter_body": false,
+      "filter_http_body": false,
+      "filter_default_fail": false,
+      "badge_url": "https://healthchecks.io/b/2/7d3ab93d-836e-4505-bbda-fcbd5e07adf9.svg",
+      "uuid": "803f680d-e89b-492b-82ef-2be7b774a92d",
+      "ping_url": "https://hc-ping.com/803f680d-e89b-492b-82ef-2be7b774a92d",
+      "update_url": "https://healthchecks.io/api/v3/checks/803f680d-e89b-492b-82ef-2be7b774a92d",
+      "pause_url": "https://healthchecks.io/api/v3/checks/803f680d-e89b-492b-82ef-2be7b774a92d/pause",
+      "resume_url": "https://healthchecks.io/api/v3/checks/803f680d-e89b-492b-82ef-2be7b774a92d/resume",
+      "channels": "1bdea468-03bf-47b8-ab27-29a9dd0e4b94,51c6eb2b-2ae1-456b-99fe-6f1e0a36cd3c",
+      "schedule": "15 5 * * *",
+      "tz": "UTC"
+    }
+  }
+}

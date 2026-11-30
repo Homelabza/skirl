@@ -1,0 +1,385 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* M6b's message features: attachments, Markdown, actions, scheduled
+   messages and updates (docs/specs/M6b.md). */
+
+/* Attachments. */
+
+.attach-picture {
+  display: inline-block;
+  max-width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  overflow: hidden;
+  line-height: 0;
+}
+
+.attach-picture img {
+  display: block;
+  max-width: 100%;
+  max-height: 360px;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  background: var(--panel);
+}
+
+.attach-file {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  align-items: center;
+  max-width: 560px;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--panel);
+}
+
+.attach-file.is-expired {
+  color: var(--muted);
+}
+
+.attach-name {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.attach-meta {
+  flex: 1 1 auto;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.attach-gone {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+/* The composer's file. */
+
+.composer.is-dragging {
+  outline: 2px dashed var(--accent-line);
+  outline-offset: 4px;
+}
+
+.composer-file {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  align-items: center;
+}
+
+.composer-file-chip {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  align-items: center;
+  max-width: 100%;
+  padding: 4px 4px 4px 12px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--panel);
+}
+
+.composer-file-name {
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+/* Admin → Settings: a number and its unit. */
+
+.input-unit {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.input-unit .input {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Scheduled messages. */
+
+.composer-later {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.scheduled-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--line);
+}
+
+.scheduled-item {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  justify-content: space-between;
+  align-items: center;
+  padding: 14px 36px;
+  border-bottom: 1px solid var(--line);
+}
+
+.scheduled-main {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  flex: 1 1 300px;
+}
+
+.scheduled-due {
+  color: var(--accent-text);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.scheduled-heading {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 719.98px) {
+  .scheduled-item {
+    padding: 14px 20px;
+  }
+}
+
+/* "Updated N times". */
+
+.versions-list {
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  border-left: 2px solid var(--line);
+  padding-left: 12px;
+}
+
+.versions-item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.versions-title {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.versions-body {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* Markdown, in an opened message (docs/specs/M6b.md, section 4). Headings
+   step down from the body size: never larger than the message title. */
+
+.row-md {
+  white-space: normal;
+}
+
+.row-md.is-main {
+  color: var(--text);
+}
+
+.md > :first-child {
+  margin-top: 0;
+}
+
+.md > :last-child {
+  margin-bottom: 0;
+}
+
+.md :is(p, ul, ol, blockquote, pre, table, hr) {
+  margin: 0 0 0.6em;
+}
+
+.md :is(ul, ol) {
+  padding-left: 1.4em;
+}
+
+.md .md-h {
+  margin: 0.8em 0 0.3em;
+  color: var(--text);
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.md .md-h4 {
+  font-size: 15px;
+}
+
+.md .md-h5 {
+  font-size: 14px;
+}
+
+.md .md-h6 {
+  font-size: 13px;
+  color: var(--text-2);
+}
+
+.md blockquote {
+  padding-left: 12px;
+  border-left: 3px solid var(--line);
+}
+
+.md hr {
+  border: 0;
+  border-top: 1px solid var(--line);
+}
+
+.md code {
+  font-family: var(--font-mono);
+  font-variant-ligatures: none;
+  font-size: 0.9em;
+  padding: 0 3px;
+  border-radius: 3px;
+  background: var(--raised);
+}
+
+.md pre {
+  padding: 10px 12px;
+  border-radius: 6px;
+  background: var(--raised);
+  overflow-x: auto;
+  white-space: pre;
+}
+
+.md pre code {
+  padding: 0;
+  background: none;
+}
+
+.md table {
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
+  border-collapse: collapse;
+}
+
+.md :is(th, td) {
+  padding: 4px 8px;
+  border: 1px solid var(--line);
+  text-align: left;
+}
+
+.md-img {
+  display: block;
+  max-width: min(100%, 480px);
+  max-height: 360px;
+  height: auto;
+  border-radius: 6px;
+}
+
+.md-pending {
+  white-space: pre-wrap;
+}
+
+/* What an action did, or why it cannot run (section 5). */
+
+.action-notes {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.action-note-label {
+  color: var(--text-2);
+  font-weight: 500;
+}
+
+.action-note.is-error {
+  color: var(--urgent-text);
+}
+
+/* Emoji from tags, in front of the heading (section 6). */
+.row-emoji {
+  font-weight: 400;
+}
+
+/* Quiet hours (section 7). */
+
+.quiet-times {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 20px;
+}
+
+.quiet-times .field {
+  flex: 0 1 160px;
+}
+
+.quiet-days {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.quiet-day-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+/* The chip shows the state; its checkbox stays for keyboards and screen
+   readers, out of sight. */
+.quiet-day input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+.quiet-day {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border: 1px solid var(--control-line);
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+/* Checked: as a pressed chip. */
+.quiet-day:has(input:checked) {
+  border-color: var(--text);
+  background: var(--text);
+  color: var(--ground);
+  font-weight: 600;
+}
+
+.quiet-day:has(input:focus-visible) {
+  outline: 2px solid var(--accent-line);
+  outline-offset: 2px;
+}
+
+/* A publisher's icon (section 8). */
+.row-icon {
+  float: right;
+  width: 40px;
+  height: 40px;
+  margin: 0 0 6px 12px;
+  border-radius: 6px;
+  object-fit: cover;
+}
+
+.row-icon-link {
+  font-size: 13px;
+  color: var(--accent-text);
+}

@@ -1,0 +1,86 @@
+{
+ "tool": "Wazuh",
+ "kind": "sudo-root",
+ "source": "captured from wazuh-manager 4.14.11-1 (arm64, the Ubuntu 24.04 package from packages.wazuh.com/4.x/apt) running alone in a disposable ubuntu:24.04 container on 2026-11-27: the alert as /var/ossec/logs/alerts/alerts.json held it, unchanged",
+ "retrieved": "2026-11-27",
+ "note": "How it was triggered: the same kind of sudo line, second time",
+ "content_type": "application/json",
+ "body": {
+  "timestamp": "2026-11-27T18:16:03.961+0000",
+  "rule": {
+   "level": 3,
+   "description": "Successful sudo to ROOT executed.",
+   "id": "5402",
+   "mitre": {
+    "id": [
+     "T1548.003"
+    ],
+    "tactic": [
+     "Privilege Escalation",
+     "Defense Evasion"
+    ],
+    "technique": [
+     "Sudo and Sudo Caching"
+    ]
+   },
+   "firedtimes": 1,
+   "mail": false,
+   "groups": [
+    "syslog",
+    "sudo"
+   ],
+   "pci_dss": [
+    "10.2.5",
+    "10.2.2"
+   ],
+   "gpg13": [
+    "7.6",
+    "7.8",
+    "7.13"
+   ],
+   "gdpr": [
+    "IV_32.2"
+   ],
+   "hipaa": [
+    "164.312.b"
+   ],
+   "nist_800_53": [
+    "AU.14",
+    "AC.7",
+    "AC.6"
+   ],
+   "tsc": [
+    "CC6.8",
+    "CC7.2",
+    "CC7.3"
+   ]
+  },
+  "agent": {
+   "id": "000",
+   "name": "wazuh-research"
+  },
+  "manager": {
+   "name": "wazuh-research"
+  },
+  "id": "1795803363.1196538",
+  "full_log": "Nov 27 18:16:03 web01 sudo[4402]:    alice : TTY=pts/0 ; PWD=/home/alice ; USER=root ; COMMAND=/usr/bin/apt-get update",
+  "predecoder": {
+   "program_name": "sudo",
+   "timestamp": "Nov 27 18:16:03",
+   "hostname": "web01"
+  },
+  "decoder": {
+   "parent": "sudo",
+   "name": "sudo",
+   "ftscomment": "First time user executed the sudo command"
+  },
+  "data": {
+   "srcuser": "alice",
+   "dstuser": "root",
+   "tty": "pts/0",
+   "pwd": "/home/alice",
+   "command": "/usr/bin/apt-get update"
+  },
+  "location": "/var/log/skirl-test.log"
+ }
+}

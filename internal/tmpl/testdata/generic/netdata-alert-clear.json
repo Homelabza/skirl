@@ -1,0 +1,27 @@
+{
+  "tool": "Netdata (Cloud webhook)",
+  "kind": "alert clear (recovery)",
+  "source": "https://learn.netdata.cloud/docs/alerts-&-notifications/notifications/centralized-cloud-notifications/webhook , section 'Netdata webhook integration' (field tables) - source file https://github.com/netdata/netdata/blob/602c0e135b66980a97962da36037bb3c8eb7b63b/integrations/cloud-notifications/integrations/webhook.md",
+  "retrieved": "2026-11-27",
+  "note": "Reconstructed: Netdata documents only a table of fields (no JSON example). Field names and types are exactly the documented ones; every value is invented but realistic. 'Rooms' is documented as object[object(string,string)] 'with list of Rooms names and urls' - modelled as {room name: room URL}. The message wording, duration format and alert_url shape are guesses. Content-Type application/json is documented (Extra headers).",
+  "content_type": "application/json",
+  "body": {
+    "message": "Alert cleared on pve01: disk_space_usage = 71.4%",
+    "alert": "disk_space_usage",
+    "info": "Total space utilization of disk /",
+    "chart": "disk_space./",
+    "context": "disk.space",
+    "space": "Homelab",
+    "Rooms": {
+      "All nodes": "https://app.netdata.cloud/spaces/homelab/rooms/all-nodes"
+    },
+    "family": "/",
+    "class": "Utilization",
+    "severity": "clear",
+    "date": "2026-11-27T10:12:40Z",
+    "duration": "33 minutes",
+    "additional_active_critical_alerts": 0,
+    "additional_active_warning_alerts": 1,
+    "alert_url": "https://app.netdata.cloud/spaces/homelab/rooms/all-nodes/alerts/disk_space_usage"
+  }
+}

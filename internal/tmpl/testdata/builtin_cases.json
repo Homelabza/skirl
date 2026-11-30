@@ -1,0 +1,2293 @@
+[
+ {
+  "name": "AM firing, one critical alert",
+  "preset": "alertmanager",
+  "source": "drafted (docs/specs/m6c-presets/cases.json)",
+  "body": {
+   "version": "4",
+   "groupKey": "{}:{alertname=\"DiskAlmostFull\"}",
+   "truncatedAlerts": 0,
+   "status": "firing",
+   "receiver": "skirl",
+   "groupLabels": {
+    "alertname": "DiskAlmostFull"
+   },
+   "commonLabels": {
+    "alertname": "DiskAlmostFull",
+    "severity": "critical",
+    "instance": "nas01:9100"
+   },
+   "commonAnnotations": {},
+   "externalURL": "https://am.example.com",
+   "alerts": [
+    {
+     "status": "firing",
+     "labels": {
+      "alertname": "DiskAlmostFull",
+      "instance": "nas01:9100",
+      "severity": "critical"
+     },
+     "annotations": {
+      "summary": "Volume 2 is at 91%",
+      "description": "/volume2 on nas01 has 412 GB free of 4.6 TB. At the current rate it fills in 6 days."
+     },
+     "startsAt": "2026-11-25T21:52:00Z",
+     "endsAt": "0001-01-01T00:00:00Z",
+     "generatorURL": "https://prom.example.com/graph?g0.expr=disk",
+     "fingerprint": "a1b2"
+    }
+   ]
+  },
+  "want": {
+   "event": "firing",
+   "title": "DiskAlmostFull · nas01:9100",
+   "message": "Volume 2 is at 91%\n/volume2 on nas01 has 412 GB free of 4.6 TB. At the current rate it fills in 6 days.",
+   "priority": "5",
+   "tags": [
+    "rotating_light",
+    "critical"
+   ],
+   "click": "https://prom.example.com/graph?g0.expr=disk",
+   "sequence_id": "am-1ee9c0091a7b5e0b11ec",
+   "actions": [
+    {
+     "label": "Open in Alertmanager",
+     "url": "https://am.example.com"
+    }
+   ]
+  }
+ },
+ {
+  "name": "AM resolved, same group",
+  "preset": "alertmanager",
+  "source": "drafted (docs/specs/m6c-presets/cases.json)",
+  "body": {
+   "version": "4",
+   "groupKey": "{}:{alertname=\"DiskAlmostFull\"}",
+   "status": "resolved",
+   "receiver": "skirl",
+   "commonLabels": {
+    "alertname": "DiskAlmostFull",
+    "severity": "critical",
+    "instance": "nas01:9100"
+   },
+   "externalURL": "https://am.example.com",
+   "alerts": [
+    {
+     "status": "resolved",
+     "labels": {
+      "alertname": "DiskAlmostFull",
+      "instance": "nas01:9100",
+      "severity": "critical"
+     },
+     "annotations": {
+      "summary": "Volume 2 is at 91%"
+     },
+     "generatorURL": "https://prom.example.com/graph?g0.expr=disk"
+    }
+   ]
+  },
+  "want": {
+   "event": "resolved",
+   "title": "Resolved: DiskAlmostFull · nas01:9100",
+   "message": "Volume 2 is at 91%",
+   "priority": "2",
+   "tags": [
+    "white_check_mark",
+    "critical"
+   ],
+   "click": "https://prom.example.com/graph?g0.expr=disk",
+   "sequence_id": "am-1ee9c0091a7b5e0b11ec",
+   "actions": [
+    {
+     "label": "Open in Alertmanager",
+     "url": "https://am.example.com"
+    }
+   ]
+  }
+ },
+ {
+  "name": "AM firing, 10 warnings, no common instance",
+  "preset": "alertmanager",
+  "source": "drafted (docs/specs/m6c-presets/cases.json)",
+  "body": {
+   "groupKey": "{}:{alertname=\"HostDown\"}",
+   "status": "firing",
+   "commonLabels": {
+    "alertname": "HostDown",
+    "severity": "warning"
+   },
+   "externalURL": "https://am.example.com",
+   "alerts": [
+    {
+     "status": "firing",
+     "labels": {
+      "alertname": "HostDown",
+      "instance": "web1"
+     },
+     "annotations": {
+      "summary": "No scrape for 5 minutes"
+     },
+     "generatorURL": "https://prom/x"
+    },
+    {
+     "status": "firing",
+     "labels": {
+      "alertname": "HostDown",
+      "instance": "web2"
+     },
+     "annotations": {
+      "summary": "No scrape for 5 minutes"
+     }
+    },
+    {
+     "status": "resolved",
+     "labels": {
+      "alertname": "HostDown",
+      "instance": "web3"
+     },
+     "annotations": {}
+    },
+    {
+     "status": "firing",
+     "labels": {
+      "instance": "web4"
+     },
+     "annotations": {}
+    },
+    {
+     "status": "firing",
+     "labels": {
+      "instance": "web5"
+     },
+     "annotations": {}
+    },
+    {
+     "status": "firing",
+     "labels": {
+      "instance": "web6"
+     },
+     "annotations": {}
+    },
+    {
+     "status": "firing",
+     "labels": {
+      "instance": "web7"
+     },
+     "annotations": {}
+    },
+    {
+     "status": "firing",
+     "labels": {
+      "instance": "web8"
+     },
+     "annotations": {}
+    },
+    {
+     "status": "firing",
+     "labels": {
+      "instance": "web9"
+     },
+     "annotations": {}
+    },
+    {
+     "status": "firing",
+     "labels": {
+      "instance": "web10"
+     },
+     "annotations": {}
+    }
+   ]
+  },
+  "want": {
+   "event": "firing",
+   "title": "HostDown · 10 alerts",
+   "message": "• web1 — No scrape for 5 minutes\n• web2 — No scrape for 5 minutes\n✓ web3\n• web4\n• web5\n• web6\n• web7\n• web8\n…and 2 more",
+   "priority": "3",
+   "tags": [
+    "warning"
+   ],
+   "click": "https://prom/x",
+   "sequence_id": "am-1f016a4e0ffa3ecc7b3d",
+   "actions": [
+    {
+     "label": "Open in Alertmanager",
+     "url": "https://am.example.com"
+    }
+   ]
+  }
+ },
+ {
+  "name": "AM bare minimum (no labels at all)",
+  "preset": "alertmanager",
+  "source": "drafted (docs/specs/m6c-presets/cases.json)",
+  "body": {
+   "status": "firing",
+   "alerts": [
+    {
+     "status": "firing",
+     "labels": {},
+     "annotations": {}
+    }
+   ]
+  },
+  "want": {
+   "event": "firing",
+   "title": "Alert",
+   "message": "No summary given.",
+   "priority": "3",
+   "tags": [
+    "warning"
+   ],
+   "sequence_id": "am-a9dc16a7a3875d174c1a"
+  }
+ },
+ {
+  "name": "Grafana firing, no severity label",
+  "preset": "grafana",
+  "source": "drafted (docs/specs/m6c-presets/cases.json)",
+  "body": {
+   "receiver": "skirl",
+   "status": "firing",
+   "orgId": 1,
+   "groupKey": "{}/{}:{alertname=\"High CPU\"}",
+   "commonLabels": {
+    "alertname": "High CPU",
+    "grafana_folder": "Servers"
+   },
+   "title": "[FIRING:1] High CPU Servers",
+   "state": "alerting",
+   "message": "**Firing**\n\nValue: A=93\nLabels:\n - alertname = High CPU",
+   "externalURL": "https://grafana.example.com/",
+   "alerts": [
+    {
+     "status": "firing",
+     "labels": {
+      "alertname": "High CPU",
+      "grafana_folder": "Servers",
+      "instance": "pve-01"
+     },
+     "annotations": {
+      "summary": "CPU above 90% for 10 minutes"
+     },
+     "valueString": "[ var='A' labels={instance=pve-01} value=93.4 ]",
+     "generatorURL": "https://grafana.example.com/alerting/grafana/abc/view",
+     "silenceURL": "https://grafana.example.com/alerting/silence/new?matcher=x",
+     "dashboardURL": "https://grafana.example.com/d/xyz",
+     "panelURL": "https://grafana.example.com/d/xyz?viewPanel=4"
+    }
+   ]
+  },
+  "want": {
+   "event": "firing",
+   "title": "High CPU · pve-01",
+   "message": "CPU above 90% for 10 minutes\n[ var='A' labels={instance=pve-01} value=93.4 ]",
+   "priority": "4",
+   "tags": [
+    "warning"
+   ],
+   "click": "https://grafana.example.com/d/xyz?viewPanel=4",
+   "sequence_id": "gf-00d0ac5312e1943b68de",
+   "actions": [
+    {
+     "label": "Open in Grafana",
+     "url": "https://grafana.example.com/d/xyz?viewPanel=4"
+    },
+    {
+     "label": "Silence",
+     "url": "https://grafana.example.com/alerting/silence/new?matcher=x"
+    }
+   ]
+  }
+ },
+ {
+  "name": "Grafana resolved",
+  "preset": "grafana",
+  "source": "drafted (docs/specs/m6c-presets/cases.json)",
+  "body": {
+   "status": "resolved",
+   "groupKey": "{}/{}:{alertname=\"High CPU\"}",
+   "commonLabels": {
+    "alertname": "High CPU"
+   },
+   "alerts": [
+    {
+     "status": "resolved",
+     "labels": {
+      "alertname": "High CPU",
+      "instance": "pve-01"
+     },
+     "annotations": {
+      "summary": "CPU above 90% for 10 minutes"
+     },
+     "generatorURL": "https://grafana.example.com/alerting/grafana/abc/view",
+     "silenceURL": "https://grafana.example.com/alerting/silence/new?matcher=x"
+    }
+   ]
+  },
+  "want": {
+   "event": "resolved",
+   "title": "Resolved: High CPU · pve-01",
+   "message": "CPU above 90% for 10 minutes",
+   "priority": "2",
+   "tags": [
+    "white_check_mark"
+   ],
+   "click": "https://grafana.example.com/alerting/grafana/abc/view",
+   "sequence_id": "gf-00d0ac5312e1943b68de",
+   "actions": [
+    {
+     "label": "Open in Grafana",
+     "url": "https://grafana.example.com/alerting/grafana/abc/view"
+    }
+   ]
+  }
+ },
+ {
+  "name": "GitHub ping",
+  "preset": "github",
+  "source": "drafted (docs/specs/m6c-presets/cases.json)",
+  "headers": {
+   "X-GitHub-Event": "ping"
+  },
+  "body": {
+   "zen": "Keep it logically awesome.",
+   "hook_id": 1,
+   "repository": {
+    "name": "skirl",
+    "full_name": "Homelabza/skirl",
+    "html_url": "https://github.com/Homelabza/skirl"
+   }
+  },
+  "want": {
+   "event": "ping",
+   "title": "GitHub webhook connected · Homelabza/skirl",
+   "message": "Deliveries from GitHub will arrive in this topic.",
+   "priority": "2",
+   "tags": [
+    "link",
+    "skirl"
+   ],
+   "click": "https://github.com/Homelabza/skirl"
+  }
+ },
+ {
+  "name": "GitHub push, 7 commits",
+  "preset": "github",
+  "source": "drafted (docs/specs/m6c-presets/cases.json)",
+  "headers": {
+   "X-GitHub-Event": "push"
+  },
+  "body": {
+   "ref": "refs/heads/main",
+   "deleted": false,
+   "compare": "https://github.com/Homelabza/skirl/compare/a...b",
+   "pusher": {
+    "name": "octocat"
+   },
+   "repository": {
+    "name": "skirl",
+    "full_name": "Homelabza/skirl"
+   },
+   "commits": [
+    {
+     "id": "0358b9bfffff",
+     "message": "Make pushes mutable\n\nLong body here"
+    },
+    {
+     "id": "16909a6aaaaa",
+     "message": "Proxy tests: wait for the host network"
+    },
+    {
+     "id": "fdb5f5dbbbbb",
+     "message": "Only a password makes tokens"
+    },
+    {
+     "id": "d219819ccccc",
+     "message": "Screenshots"
+    },
+    {
+     "id": "aaaaaaa11111",
+     "message": "Five"
+    },
+    {
+     "id": "bbbbbbb22222",
+     "message": "Six"
+    },
+    {
+     "id": "ccccccc33333",
+     "message": "Seven"
+    }
+   ]
+  },
+  "want": {
+   "event": "push",
+   "title": "octocat pushed 7 commits to main · Homelabza/skirl",
+   "message": "0358b9b Make pushes mutable\n16909a6 Proxy tests: wait for the host network\nfdb5f5d Only a password makes tokens\nd219819 Screenshots\naaaaaaa Five\n…and 2 more",
+   "priority": "3",
+   "tags": [
+    "arrow_up",
+    "skirl"
+   ],
+   "click": "https://github.com/Homelabza/skirl/compare/a...b"
+  }
+ },
+ {
+  "name": "GitHub push that deletes a branch",
+  "preset": "github",
+  "source": "drafted (docs/specs/m6c-presets/cases.json)",
+  "headers": {
+   "X-GitHub-Event": "push"
+  },
+  "body": {
+   "ref": "refs/heads/old",
+   "deleted": true,
+   "commits": [],
+   "pusher": {
+    "name": "x"
+   },
+   "repository": {
+    "full_name": "Homelabza/skirl",
+    "name": "skirl"
+   }
+  },
+  "want": {
+   "dropped": true
+  }
+ },
+ {
+  "name": "GitHub PR merged",
+  "preset": "github",
+  "source": "drafted (docs/specs/m6c-presets/cases.json)",
+  "headers": {
+   "X-GitHub-Event": "pull_request"
+  },
+  "body": {
+   "action": "closed",
+   "number": 8,
+   "pull_request": {
+    "merged": true,
+    "title": "M6b message features",
+    "html_url": "https://github.com/Homelabza/skirl/pull/8",
+    "body": "Attachments, scheduled delivery…",
+    "user": {
+     "login": "octocat"
+    },
+    "head": {
+     "ref": "m6b-message-features"
+    },
+    "base": {
+     "ref": "main"
+    }
+   },
+   "repository": {
+    "name": "skirl",
+    "full_name": "Homelabza/skirl"
+   }
+  },
+  "want": {
+   "event": "pr_merged",
+   "title": "PR #8 merged: M6b message features · Homelabza/skirl",
+   "message": "m6b-message-features → main, by octocat",
+   "priority": "3",
+   "tags": [
+    "twisted_rightwards_arrows",
+    "skirl"
+   ],
+   "click": "https://github.com/Homelabza/skirl/pull/8"
+  }
+ },
+ {
+  "name": "GitHub PR synchronize (noise)",
+  "preset": "github",
+  "source": "drafted (docs/specs/m6c-presets/cases.json)",
+  "headers": {
+   "X-GitHub-Event": "pull_request"
+  },
+  "body": {
+   "action": "synchronize",
+   "number": 8,
+   "pull_request": {
+    "title": "x",
+    "user": {
+     "login": "a"
+    },
+    "head": {
+     "ref": "a"
+    },
+    "base": {
+     "ref": "b"
+    }
+   },
+   "repository": {
+    "name": "skirl",
+    "full_name": "Homelabza/skirl"
+   }
+  },
+  "want": {
+   "dropped": true
+  }
+ },
+ {
+  "name": "GitHub issue opened",
+  "preset": "github",
+  "source": "drafted (docs/specs/m6c-presets/cases.json)",
+  "headers": {
+   "X-GitHub-Event": "issues"
+  },
+  "body": {
+   "action": "opened",
+   "issue": {
+    "number": 12,
+    "title": "Push fails behind Cloudflare",
+    "html_url": "https://github.com/Homelabza/skirl/issues/12",
+    "body": "Steps to reproduce: …"
+   },
+   "sender": {
+    "login": "sam"
+   },
+   "repository": {
+    "name": "skirl",
+    "full_name": "Homelabza/skirl"
+   }
+  },
+  "want": {
+   "event": "issue_opened",
+   "title": "Issue #12 opened: Push fails behind Cloudflare · Homelabza/skirl",
+   "message": "By sam\nSteps to reproduce: …",
+   "priority": "3",
+   "tags": [
+    "bug",
+    "skirl"
+   ],
+   "click": "https://github.com/Homelabza/skirl/issues/12"
+  }
+ },
+ {
+  "name": "GitHub workflow failed",
+  "preset": "github",
+  "source": "drafted (docs/specs/m6c-presets/cases.json)",
+  "headers": {
+   "X-GitHub-Event": "workflow_run"
+  },
+  "body": {
+   "action": "completed",
+   "workflow_run": {
+    "name": "CI",
+    "conclusion": "failure",
+    "head_branch": "main",
+    "run_number": 214,
+    "workflow_id": 991,
+    "html_url": "https://github.com/Homelabza/skirl/actions/runs/1",
+    "actor": {
+     "login": "octocat"
+    },
+    "head_commit": {
+     "message": "Add M6c build spec\n\nbody"
+    }
+   },
+   "repository": {
+    "name": "skirl",
+    "full_name": "Homelabza/skirl"
+   }
+  },
+  "want": {
+   "event": "ci_failed",
+   "title": "CI failed on main · Homelabza/skirl",
+   "message": "Run #214, started by octocat. Add M6c build spec",
+   "priority": "4",
+   "tags": [
+    "x",
+    "skirl"
+   ],
+   "click": "https://github.com/Homelabza/skirl/actions/runs/1",
+   "sequence_id": "gh-7124d2e871f153d1b8d9"
+  }
+ },
+ {
+  "name": "GitHub workflow passed (replaces the failure)",
+  "preset": "github",
+  "source": "drafted (docs/specs/m6c-presets/cases.json)",
+  "headers": {
+   "X-GitHub-Event": "workflow_run"
+  },
+  "body": {
+   "action": "completed",
+   "workflow_run": {
+    "name": "CI",
+    "conclusion": "success",
+    "head_branch": "main",
+    "run_number": 215,
+    "workflow_id": 991,
+    "html_url": "https://github.com/Homelabza/skirl/actions/runs/2",
+    "actor": {
+     "login": "octocat"
+    },
+    "head_commit": {
+     "message": "Fix the flaky test"
+    }
+   },
+   "repository": {
+    "name": "skirl",
+    "full_name": "Homelabza/skirl"
+   }
+  },
+  "want": {
+   "event": "ci_passed",
+   "title": "CI passed on main · Homelabza/skirl",
+   "message": "Run #215, started by octocat. Fix the flaky test",
+   "priority": "2",
+   "tags": [
+    "white_check_mark",
+    "skirl"
+   ],
+   "click": "https://github.com/Homelabza/skirl/actions/runs/2",
+   "sequence_id": "gh-7124d2e871f153d1b8d9"
+  }
+ },
+ {
+  "name": "GitHub release",
+  "preset": "github",
+  "source": "drafted (docs/specs/m6c-presets/cases.json)",
+  "headers": {
+   "X-GitHub-Event": "release"
+  },
+  "body": {
+   "action": "published",
+   "release": {
+    "tag_name": "v1.0.0",
+    "name": "Skirl 1.0",
+    "html_url": "https://github.com/Homelabza/skirl/releases/tag/v1.0.0",
+    "body": "First release."
+   },
+   "repository": {
+    "name": "skirl",
+    "full_name": "Homelabza/skirl"
+   }
+  },
+  "want": {
+   "event": "release",
+   "title": "Release Skirl 1.0 published · Homelabza/skirl",
+   "message": "First release.",
+   "priority": "3",
+   "tags": [
+    "package",
+    "skirl"
+   ],
+   "click": "https://github.com/Homelabza/skirl/releases/tag/v1.0.0"
+  }
+ },
+ {
+  "name": "GitHub star",
+  "preset": "github",
+  "source": "drafted (docs/specs/m6c-presets/cases.json)",
+  "headers": {
+   "X-GitHub-Event": "star"
+  },
+  "body": {
+   "action": "created",
+   "sender": {
+    "login": "priya"
+   },
+   "repository": {
+    "name": "skirl",
+    "full_name": "Homelabza/skirl",
+    "stargazers_count": 128,
+    "html_url": "https://github.com/Homelabza/skirl"
+   }
+  },
+  "want": {
+   "dropped": true,
+   "event": "star"
+  }
+ },
+ {
+  "name": "GitHub unknown event (fork)",
+  "preset": "github",
+  "source": "drafted (docs/specs/m6c-presets/cases.json)",
+  "headers": {
+   "X-GitHub-Event": "fork"
+  },
+  "body": {
+   "forkee": {},
+   "repository": {
+    "name": "skirl",
+    "full_name": "Homelabza/skirl"
+   }
+  },
+  "want": {
+   "dropped": true
+  }
+ },
+ {
+  "name": "GitHub workflow passed, sender asked only for ci_failed",
+  "preset": "github",
+  "source": "drafted (docs/specs/m6c-presets/cases.json)",
+  "headers": {
+   "X-GitHub-Event": "workflow_run"
+  },
+  "events": "push,ci_failed",
+  "body": {
+   "action": "completed",
+   "workflow_run": {
+    "name": "CI",
+    "conclusion": "success",
+    "head_branch": "main",
+    "run_number": 215,
+    "workflow_id": 991
+   },
+   "repository": {
+    "name": "skirl",
+    "full_name": "Homelabza/skirl"
+   }
+  },
+  "want": {
+   "dropped": true,
+   "event": "ci_passed"
+  }
+ },
+ {
+  "name": "AM resolved, sender asked only for firing",
+  "preset": "alertmanager",
+  "source": "drafted (docs/specs/m6c-presets/cases.json)",
+  "events": "firing",
+  "body": {
+   "status": "resolved",
+   "groupKey": "k",
+   "alerts": [
+    {
+     "status": "resolved",
+     "labels": {},
+     "annotations": {}
+    }
+   ]
+  },
+  "want": {
+   "dropped": true,
+   "event": "resolved"
+  }
+ },
+ {
+  "name": "Forgejo push",
+  "preset": "gitea",
+  "source": "drafted (docs/specs/m6c-presets/cases.json)",
+  "headers": {
+   "X-Forgejo-Event": "push"
+  },
+  "body": {
+   "ref": "refs/heads/main",
+   "compare_url": "https://git.example.com/ops/infra/compare/a...b",
+   "commits": [
+    {
+     "id": "9f2c1d7aaaaa",
+     "message": "Rotate the backup key\n"
+    },
+    {
+     "id": "1b2c3d4eeeee",
+     "message": "Bump Traefik"
+    }
+   ],
+   "pusher": {
+    "login": "ops",
+    "username": "ops"
+   },
+   "repository": {
+    "name": "infra",
+    "full_name": "ops/infra",
+    "html_url": "https://git.example.com/ops/infra"
+   }
+  },
+  "want": {
+   "event": "push",
+   "title": "ops pushed 2 commits to main · ops/infra",
+   "message": "9f2c1d7 Rotate the backup key\n1b2c3d4 Bump Traefik",
+   "priority": "3",
+   "tags": [
+    "arrow_up",
+    "infra"
+   ],
+   "click": "https://git.example.com/ops/infra/compare/a...b"
+  }
+ },
+ {
+  "name": "Gitea PR merged",
+  "preset": "gitea",
+  "source": "drafted (docs/specs/m6c-presets/cases.json)",
+  "headers": {
+   "X-Gitea-Event": "pull_request"
+  },
+  "body": {
+   "action": "closed",
+   "number": 4,
+   "pull_request": {
+    "merged": true,
+    "title": "Add nas02",
+    "html_url": "https://git.example.com/ops/infra/pulls/4",
+    "user": {
+     "login": "sam"
+    },
+    "head": {
+     "ref": "nas02"
+    },
+    "base": {
+     "ref": "main"
+    }
+   },
+   "repository": {
+    "name": "infra",
+    "full_name": "ops/infra"
+   }
+  },
+  "want": {
+   "event": "pr_merged",
+   "title": "PR #4 merged: Add nas02 · ops/infra",
+   "message": "nas02 → main, by sam",
+   "priority": "3",
+   "tags": [
+    "twisted_rightwards_arrows",
+    "infra"
+   ],
+   "click": "https://git.example.com/ops/infra/pulls/4"
+  }
+ },
+ {
+  "name": "Gitea event not covered (fork)",
+  "preset": "gitea",
+  "source": "drafted (docs/specs/m6c-presets/cases.json)",
+  "headers": {
+   "X-Gitea-Event": "fork"
+  },
+  "body": {
+   "repository": {
+    "name": "infra",
+    "full_name": "ops/infra"
+   }
+  },
+  "want": {
+   "dropped": true
+  }
+ },
+ {
+  "name": "GitLab push",
+  "preset": "gitlab",
+  "source": "drafted (docs/specs/m6c-presets/cases.json)",
+  "body": {
+   "object_kind": "push",
+   "ref": "refs/heads/main",
+   "user_username": "jsmith",
+   "total_commits_count": 2,
+   "project": {
+    "id": 15,
+    "name": "Diaspora",
+    "path_with_namespace": "mike/diaspora",
+    "web_url": "https://gitlab.example.com/mike/diaspora"
+   },
+   "commits": [
+    {
+     "id": "b6568db1bc1dcd7f8b4d5a946b0b91f9dacd7327",
+     "title": "Update Catalan translation to e38cb41.",
+     "message": "Update Catalan translation to e38cb41.\n\nSee https://…"
+    },
+    {
+     "id": "da1560886d4f094c3e6c9ef40349f7d38b5d27d7",
+     "title": "fixed readme",
+     "message": "fixed readme"
+    }
+   ]
+  },
+  "want": {
+   "event": "push",
+   "title": "jsmith pushed 2 commits to main · mike/diaspora",
+   "message": "b6568db Update Catalan translation to e38cb41.\nda15608 fixed readme",
+   "priority": "3",
+   "tags": [
+    "arrow_up",
+    "Diaspora"
+   ],
+   "click": "https://gitlab.example.com/mike/diaspora"
+  }
+ },
+ {
+  "name": "GitLab pipeline failed",
+  "preset": "gitlab",
+  "source": "drafted (docs/specs/m6c-presets/cases.json)",
+  "body": {
+   "object_kind": "pipeline",
+   "object_attributes": {
+    "id": 31,
+    "ref": "main",
+    "status": "failed",
+    "url": "https://gitlab.example.com/mike/diaspora/-/pipelines/31"
+   },
+   "user": {
+    "username": "jsmith"
+   },
+   "project": {
+    "id": 15,
+    "name": "Diaspora",
+    "path_with_namespace": "mike/diaspora",
+    "web_url": "https://gitlab.example.com/mike/diaspora"
+   },
+   "commit": {
+    "title": "test"
+   }
+  },
+  "want": {
+   "event": "pipeline_failed",
+   "title": "Pipeline failed on main · mike/diaspora",
+   "message": "Pipeline #31, by jsmith. test",
+   "priority": "4",
+   "tags": [
+    "x",
+    "Diaspora"
+   ],
+   "click": "https://gitlab.example.com/mike/diaspora/-/pipelines/31",
+   "sequence_id": "gl-4a22a86676187a180d57"
+  }
+ },
+ {
+  "name": "GitLab pipeline passed (replaces the failure)",
+  "preset": "gitlab",
+  "source": "drafted (docs/specs/m6c-presets/cases.json)",
+  "body": {
+   "object_kind": "pipeline",
+   "object_attributes": {
+    "id": 32,
+    "ref": "main",
+    "status": "success"
+   },
+   "user": {
+    "username": "jsmith"
+   },
+   "project": {
+    "id": 15,
+    "name": "Diaspora",
+    "path_with_namespace": "mike/diaspora",
+    "web_url": "https://gitlab.example.com/mike/diaspora"
+   },
+   "commit": {
+    "title": "fix test"
+   }
+  },
+  "want": {
+   "event": "pipeline_passed",
+   "title": "Pipeline passed on main · mike/diaspora",
+   "message": "Pipeline #32, by jsmith. fix test",
+   "priority": "2",
+   "tags": [
+    "white_check_mark",
+    "Diaspora"
+   ],
+   "click": "https://gitlab.example.com/mike/diaspora/-/pipelines/32",
+   "sequence_id": "gl-4a22a86676187a180d57"
+  }
+ },
+ {
+  "name": "GitLab pipeline running (noise)",
+  "preset": "gitlab",
+  "source": "drafted (docs/specs/m6c-presets/cases.json)",
+  "body": {
+   "object_kind": "pipeline",
+   "object_attributes": {
+    "id": 33,
+    "ref": "main",
+    "status": "running"
+   },
+   "project": {
+    "id": 15,
+    "name": "Diaspora",
+    "path_with_namespace": "mike/diaspora"
+   }
+  },
+  "want": {
+   "dropped": true
+  }
+ },
+ {
+  "name": "GitLab merge request merged",
+  "preset": "gitlab",
+  "source": "drafted (docs/specs/m6c-presets/cases.json)",
+  "body": {
+   "object_kind": "merge_request",
+   "user": {
+    "username": "jsmith"
+   },
+   "project": {
+    "id": 15,
+    "name": "Diaspora",
+    "path_with_namespace": "mike/diaspora"
+   },
+   "object_attributes": {
+    "iid": 7,
+    "title": "Faster sync",
+    "action": "merge",
+    "source_branch": "sync",
+    "target_branch": "main",
+    "url": "https://gitlab.example.com/mike/diaspora/-/merge_requests/7"
+   }
+  },
+  "want": {
+   "event": "mr_merged",
+   "title": "MR !7 merged: Faster sync · mike/diaspora",
+   "message": "sync → main, by jsmith",
+   "priority": "3",
+   "tags": [
+    "twisted_rightwards_arrows",
+    "Diaspora"
+   ],
+   "click": "https://gitlab.example.com/mike/diaspora/-/merge_requests/7"
+  }
+ },
+ {
+  "name": "Slack-style: text only",
+  "preset": "slack",
+  "source": "drafted (docs/specs/m6c-presets/cases.json)",
+  "body": {
+   "text": "Backup of pve-01 finished: 14 VMs, no errors."
+  },
+  "want": {
+   "message": "Backup of pve-01 finished: 14 VMs, no errors.",
+   "priority": "3"
+  }
+ },
+ {
+  "name": "Slack-style: red attachment with fields",
+  "preset": "slack",
+  "source": "drafted (docs/specs/m6c-presets/cases.json)",
+  "body": {
+   "username": "Zabbix",
+   "attachments": [
+    {
+     "color": "danger",
+     "title": "Problem: High CPU on web1",
+     "title_link": "https://zabbix.example.com/tr_events.php?triggerid=1",
+     "text": "CPU load is above 5 for 10 minutes",
+     "fields": [
+      {
+       "title": "Host",
+       "value": "web1",
+       "short": true
+      },
+      {
+       "title": "Severity",
+       "value": "High",
+       "short": true
+      }
+     ]
+    }
+   ]
+  },
+  "want": {
+   "title": "Problem: High CPU on web1",
+   "message": "CPU load is above 5 for 10 minutes\nHost: web1\nSeverity: High",
+   "priority": "4",
+   "click": "https://zabbix.example.com/tr_events.php?triggerid=1"
+  }
+ },
+ {
+  "name": "Slack-style: blocks",
+  "preset": "slack",
+  "source": "drafted (docs/specs/m6c-presets/cases.json)",
+  "body": {
+   "blocks": [
+    {
+     "type": "section",
+     "text": {
+      "type": "mrkdwn",
+      "text": "*Deploy finished*"
+     }
+    },
+    {
+     "type": "divider"
+    },
+    {
+     "type": "section",
+     "text": {
+      "type": "mrkdwn",
+      "text": "Release 4.2.0 is live."
+     }
+    }
+   ]
+  },
+  "want": {
+   "message": "*Deploy finished*\nRelease 4.2.0 is live.",
+   "priority": "3"
+  }
+ },
+ {
+  "name": "Discord-style: content only",
+  "preset": "discord",
+  "source": "drafted (docs/specs/m6c-presets/cases.json)",
+  "body": {
+   "content": "Download complete: Dune (2021)"
+  },
+  "want": {
+   "message": "Download complete: Dune (2021)",
+   "priority": "3"
+  }
+ },
+ {
+  "name": "Discord-style: red embed with fields",
+  "preset": "discord",
+  "source": "drafted (docs/specs/m6c-presets/cases.json)",
+  "body": {
+   "username": "Sonarr",
+   "embeds": [
+    {
+     "title": "Health check failed",
+     "description": "Indexer Nyaa is unavailable due to failures",
+     "url": "https://sonarr.example.com/system/status",
+     "color": 15158332,
+     "fields": [
+      {
+       "name": "Since",
+       "value": "21:52"
+      },
+      {
+       "name": "Failures",
+       "value": 3
+      }
+     ],
+     "footer": {
+      "text": "Sonarr 4.0"
+     }
+    }
+   ]
+  },
+  "want": {
+   "title": "Health check failed",
+   "message": "Indexer Nyaa is unavailable due to failures\nSince: 21:52\nFailures: 3\nSonarr 4.0",
+   "priority": "4",
+   "click": "https://sonarr.example.com/system/status"
+  }
+ },
+ {
+  "name": "recorded: gitlab/tag_push-deleted",
+  "preset": "gitlab",
+  "request": "recorded/gitlab/tag_push-deleted.json",
+  "want": {
+   "dropped": true
+  }
+ },
+ {
+  "name": "recorded: alertmanager/discord-firing",
+  "preset": "discord",
+  "request": "recorded/alertmanager/discord-firing.json",
+  "want": {
+   "title": "[FIRING:1] DiskAlmostFull discord (nas01:9100 node critical)",
+   "message": "Alerts Firing:\nLabels:\n - alertname = DiskAlmostFull\n - instance = nas01:9100\n - job = node\n - severity = critical\n - via = discord\nAnnotations:\n - description = /volume2 on nas01 has 412 GB free of 4.6 TB.\n - summary = Volume 2 is at 91%\nSource: http://prometheus.example:9090/graph?g0.expr=node_filesystem_avail_bytes",
+   "priority": "4"
+  }
+ },
+ {
+  "name": "recorded: alertmanager/discord-group-firing",
+  "preset": "discord",
+  "request": "recorded/alertmanager/discord-group-firing.json",
+  "want": {
+   "title": "[FIRING:3] HostDown discord (node warning)",
+   "message": "Alerts Firing:\nLabels:\n - alertname = HostDown\n - instance = web1\n - job = node\n - severity = warning\n - via = discord\nAnnotations:\n - summary = No scrape of web1 for 5 minutes\nSource: http://prometheus.example:9090/graph?g0.expr=up%3D%3D0\nLabels:\n - alertname = HostDown\n - instance = web2\n - job = node\n - severity = warning\n - via = discord\nAnnotations:\n - summary = No scrape of web2 for 5 minutes\nSource: http://prometheus.example:9090/graph?g0.expr=up%3D%3D0\nLabels:\n - alertname = HostDown\n - instance = web3\n - job = node\n - severity = warning\n - via = discord\nAnnotations:\n - summary = No scrape of web3 for 5 minutes\nSource: http://prometheus.example:9090/graph?g0.expr=up%3D%3D0",
+   "priority": "4"
+  }
+ },
+ {
+  "name": "recorded: alertmanager/discord-group-mixed",
+  "preset": "discord",
+  "request": "recorded/alertmanager/discord-group-mixed.json",
+  "want": {
+   "title": "[FIRING:2] HostDown discord (node warning)",
+   "message": "Alerts Firing:\nLabels:\n - alertname = HostDown\n - instance = web1\n - job = node\n - severity = warning\n - via = discord\nAnnotations:\n - summary = No scrape of web1 for 5 minutes\nSource: http://prometheus.example:9090/graph?g0.expr=up%3D%3D0\nLabels:\n - alertname = HostDown\n - instance = web2\n - job = node\n - severity = warning\n - via = discord\nAnnotations:\n - summary = No scrape of web2 for 5 minutes\nSource: http://prometheus.example:9090/graph?g0.expr=up%3D%3D0\n\n\n\nAlerts Resolved:\nLabels:\n - alertname = HostDown\n - instance = web3\n - job = node\n - severity = warning\n - via = discord\nAnnotations:\n - summary = No scrape of web3 for 5 minutes\nSource: http://prometheus.example:9090/graph?g0.expr=up%3D%3D0",
+   "priority": "4"
+  }
+ },
+ {
+  "name": "recorded: alertmanager/discord-group-resolved",
+  "preset": "discord",
+  "request": "recorded/alertmanager/discord-group-resolved.json",
+  "want": {
+   "title": "[RESOLVED] HostDown discord (node warning)",
+   "message": "Alerts Resolved:\nLabels:\n - alertname = HostDown\n - instance = web1\n - job = node\n - severity = warning\n - via = discord\nAnnotations:\n - summary = No scrape of web1 for 5 minutes\nSource: http://prometheus.example:9090/graph?g0.expr=up%3D%3D0\nLabels:\n - alertname = HostDown\n - instance = web2\n - job = node\n - severity = warning\n - via = discord\nAnnotations:\n - summary = No scrape of web2 for 5 minutes\nSource: http://prometheus.example:9090/graph?g0.expr=up%3D%3D0",
+   "priority": "2"
+  }
+ },
+ {
+  "name": "recorded: alertmanager/discord-resolved",
+  "preset": "discord",
+  "request": "recorded/alertmanager/discord-resolved.json",
+  "want": {
+   "title": "[RESOLVED] DiskAlmostFull discord (nas01:9100 node critical)",
+   "message": "Alerts Resolved:\nLabels:\n - alertname = DiskAlmostFull\n - instance = nas01:9100\n - job = node\n - severity = critical\n - via = discord\nAnnotations:\n - description = /volume2 on nas01 has 412 GB free of 4.6 TB.\n - summary = Volume 2 is at 91%\nSource: http://prometheus.example:9090/graph?g0.expr=node_filesystem_avail_bytes",
+   "priority": "2"
+  }
+ },
+ {
+  "name": "recorded: alertmanager/firing-basic-auth",
+  "preset": "alertmanager",
+  "request": "recorded/alertmanager/firing-basic-auth.json",
+  "want": {
+   "event": "firing",
+   "title": "DiskAlmostFull · nas01:9100",
+   "message": "Volume 2 is at 91%\n/volume2 on nas01 has 412 GB free of 4.6 TB.",
+   "priority": "5",
+   "tags": [
+    "rotating_light",
+    "critical"
+   ],
+   "click": "http://prometheus.example:9090/graph?g0.expr=node_filesystem_avail_bytes",
+   "sequence_id": "am-dc0b007661d0fa1910b7",
+   "actions": [
+    {
+     "label": "Open in Alertmanager",
+     "url": "http://localhost:18210"
+    }
+   ]
+  }
+ },
+ {
+  "name": "recorded: alertmanager/firing",
+  "preset": "alertmanager",
+  "request": "recorded/alertmanager/firing.json",
+  "want": {
+   "event": "firing",
+   "title": "DiskAlmostFull · nas01:9100",
+   "message": "Volume 2 is at 91%\n/volume2 on nas01 has 412 GB free of 4.6 TB.",
+   "priority": "5",
+   "tags": [
+    "rotating_light",
+    "critical"
+   ],
+   "click": "http://prometheus.example:9090/graph?g0.expr=node_filesystem_avail_bytes",
+   "sequence_id": "am-ccd41bd206370c02135a",
+   "actions": [
+    {
+     "label": "Open in Alertmanager",
+     "url": "http://localhost:18210"
+    }
+   ]
+  }
+ },
+ {
+  "name": "recorded: alertmanager/group-firing",
+  "preset": "alertmanager",
+  "request": "recorded/alertmanager/group-firing.json",
+  "want": {
+   "event": "firing",
+   "title": "HostDown · 3 alerts",
+   "message": "• web1 — No scrape of web1 for 5 minutes\n• web2 — No scrape of web2 for 5 minutes\n• web3 — No scrape of web3 for 5 minutes",
+   "priority": "3",
+   "tags": [
+    "warning"
+   ],
+   "click": "http://prometheus.example:9090/graph?g0.expr=up%3D%3D0",
+   "sequence_id": "am-a7c8f3dc9d06f9c0e9fd",
+   "actions": [
+    {
+     "label": "Open in Alertmanager",
+     "url": "http://localhost:18210"
+    }
+   ]
+  }
+ },
+ {
+  "name": "recorded: alertmanager/group-mixed",
+  "preset": "alertmanager",
+  "request": "recorded/alertmanager/group-mixed.json",
+  "want": {
+   "event": "firing",
+   "title": "HostDown · 3 alerts",
+   "message": "• web1 — No scrape of web1 for 5 minutes\n• web2 — No scrape of web2 for 5 minutes\n✓ web3 — No scrape of web3 for 5 minutes",
+   "priority": "3",
+   "tags": [
+    "warning"
+   ],
+   "click": "http://prometheus.example:9090/graph?g0.expr=up%3D%3D0",
+   "sequence_id": "am-a7c8f3dc9d06f9c0e9fd",
+   "actions": [
+    {
+     "label": "Open in Alertmanager",
+     "url": "http://localhost:18210"
+    }
+   ]
+  }
+ },
+ {
+  "name": "recorded: alertmanager/group-resolved",
+  "preset": "alertmanager",
+  "request": "recorded/alertmanager/group-resolved.json",
+  "want": {
+   "event": "resolved",
+   "title": "Resolved: HostDown · 2 alerts",
+   "message": "✓ web1 — No scrape of web1 for 5 minutes\n✓ web2 — No scrape of web2 for 5 minutes",
+   "priority": "2",
+   "tags": [
+    "white_check_mark"
+   ],
+   "click": "http://prometheus.example:9090/graph?g0.expr=up%3D%3D0",
+   "sequence_id": "am-a7c8f3dc9d06f9c0e9fd",
+   "actions": [
+    {
+     "label": "Open in Alertmanager",
+     "url": "http://localhost:18210"
+    }
+   ]
+  }
+ },
+ {
+  "name": "recorded: alertmanager/resolved",
+  "preset": "alertmanager",
+  "request": "recorded/alertmanager/resolved.json",
+  "want": {
+   "event": "resolved",
+   "title": "Resolved: DiskAlmostFull · nas01:9100",
+   "message": "Volume 2 is at 91%\n/volume2 on nas01 has 412 GB free of 4.6 TB.",
+   "priority": "2",
+   "tags": [
+    "white_check_mark",
+    "critical"
+   ],
+   "click": "http://prometheus.example:9090/graph?g0.expr=node_filesystem_avail_bytes",
+   "sequence_id": "am-ccd41bd206370c02135a",
+   "actions": [
+    {
+     "label": "Open in Alertmanager",
+     "url": "http://localhost:18210"
+    }
+   ]
+  }
+ },
+ {
+  "name": "recorded: alertmanager/slack-firing",
+  "preset": "slack",
+  "request": "recorded/alertmanager/slack-firing.json",
+  "want": {
+   "title": "[FIRING:1] DiskAlmostFull slack (nas01:9100 node critical)",
+   "message": "[FIRING:1] DiskAlmostFull slack (nas01:9100 node critical) | http://localhost:18210/#/alerts?receiver=skirl-slack",
+   "priority": "4",
+   "click": "http://localhost:18210/#/alerts?receiver=skirl-slack"
+  }
+ },
+ {
+  "name": "recorded: alertmanager/slack-group-firing",
+  "preset": "slack",
+  "request": "recorded/alertmanager/slack-group-firing.json",
+  "want": {
+   "title": "[FIRING:3] HostDown slack (node warning)",
+   "message": "[FIRING:3] HostDown slack (node warning) | http://localhost:18210/#/alerts?receiver=skirl-slack",
+   "priority": "4",
+   "click": "http://localhost:18210/#/alerts?receiver=skirl-slack"
+  }
+ },
+ {
+  "name": "recorded: alertmanager/slack-group-mixed",
+  "preset": "slack",
+  "request": "recorded/alertmanager/slack-group-mixed.json",
+  "want": {
+   "title": "[FIRING:2] HostDown slack (node warning)",
+   "message": "[FIRING:2] HostDown slack (node warning) | http://localhost:18210/#/alerts?receiver=skirl-slack",
+   "priority": "4",
+   "click": "http://localhost:18210/#/alerts?receiver=skirl-slack"
+  }
+ },
+ {
+  "name": "recorded: alertmanager/slack-group-resolved",
+  "preset": "slack",
+  "request": "recorded/alertmanager/slack-group-resolved.json",
+  "want": {
+   "title": "[RESOLVED] HostDown slack (node warning)",
+   "message": "[RESOLVED] HostDown slack (node warning) | http://localhost:18210/#/alerts?receiver=skirl-slack",
+   "priority": "2",
+   "click": "http://localhost:18210/#/alerts?receiver=skirl-slack"
+  }
+ },
+ {
+  "name": "recorded: alertmanager/slack-resolved",
+  "preset": "slack",
+  "request": "recorded/alertmanager/slack-resolved.json",
+  "want": {
+   "title": "[RESOLVED] DiskAlmostFull slack (nas01:9100 node critical)",
+   "message": "[RESOLVED] DiskAlmostFull slack (nas01:9100 node critical) | http://localhost:18210/#/alerts?receiver=skirl-slack",
+   "priority": "2",
+   "click": "http://localhost:18210/#/alerts?receiver=skirl-slack"
+  }
+ },
+ {
+  "name": "recorded: gitea/create-branch",
+  "preset": "gitea",
+  "request": "recorded/gitea/create-branch.json",
+  "want": {
+   "dropped": true
+  }
+ },
+ {
+  "name": "recorded: gitea/delete-branch",
+  "preset": "gitea",
+  "request": "recorded/gitea/delete-branch.json",
+  "want": {
+   "dropped": true
+  }
+ },
+ {
+  "name": "recorded: gitea/fork",
+  "preset": "gitea",
+  "request": "recorded/gitea/fork.json",
+  "want": {
+   "dropped": true
+  }
+ },
+ {
+  "name": "recorded: gitea/issue_comment-created",
+  "preset": "gitea",
+  "request": "recorded/gitea/issue_comment-created.json",
+  "want": {
+   "event": "comment",
+   "title": "ops commented on #3: Push fails behind Cloudflare · ops/infra",
+   "message": "Same here since Tuesday.",
+   "priority": "3",
+   "tags": [
+    "speech_balloon",
+    "infra"
+   ],
+   "click": "http://127.0.0.1:18230/ops/infra/issues/3#issuecomment-8"
+  }
+ },
+ {
+  "name": "recorded: gitea/issue_comment-on-pull-request",
+  "preset": "gitea",
+  "request": "recorded/gitea/issue_comment-on-pull-request.json",
+  "want": {
+   "event": "comment",
+   "title": "ops commented on #1: Add nas02 · ops/infra",
+   "message": "Looks good to me.",
+   "priority": "3",
+   "tags": [
+    "speech_balloon",
+    "infra"
+   ],
+   "click": "http://127.0.0.1:18230/ops/infra/pulls/1#issuecomment-2"
+  }
+ },
+ {
+  "name": "recorded: gitea/issues-closed",
+  "preset": "gitea",
+  "request": "recorded/gitea/issues-closed.json",
+  "want": {
+   "event": "issue_closed",
+   "title": "Issue #3 closed: Push fails behind Cloudflare · ops/infra",
+   "message": "By ops",
+   "priority": "3",
+   "tags": [
+    "white_check_mark",
+    "infra"
+   ],
+   "click": "http://127.0.0.1:18230/ops/infra/issues/3"
+  }
+ },
+ {
+  "name": "recorded: gitea/issues-opened",
+  "preset": "gitea",
+  "request": "recorded/gitea/issues-opened.json",
+  "want": {
+   "event": "issue_opened",
+   "title": "Issue #3 opened: Push fails behind Cloudflare · ops/infra",
+   "message": "By ops\nSteps to reproduce: put Skirl behind Cloudflare and publish.",
+   "priority": "3",
+   "tags": [
+    "bug",
+    "infra"
+   ],
+   "click": "http://127.0.0.1:18230/ops/infra/issues/3"
+  }
+ },
+ {
+  "name": "recorded: gitea/pull_request-closed",
+  "preset": "gitea",
+  "request": "recorded/gitea/pull_request-closed.json",
+  "want": {
+   "event": "pr_closed",
+   "title": "PR #2 closed: WIP experiment · ops/infra",
+   "message": "wip → main, by ops",
+   "priority": "3",
+   "tags": [
+    "arrow_heading_up",
+    "infra"
+   ],
+   "click": "http://127.0.0.1:18230/ops/infra/pulls/2"
+  }
+ },
+ {
+  "name": "recorded: gitea/pull_request-merged",
+  "preset": "gitea",
+  "request": "recorded/gitea/pull_request-merged.json",
+  "want": {
+   "event": "pr_merged",
+   "title": "PR #1 merged: Add nas02 · ops/infra",
+   "message": "nas02 → main, by ops",
+   "priority": "3",
+   "tags": [
+    "twisted_rightwards_arrows",
+    "infra"
+   ],
+   "click": "http://localhost:18230/ops/infra/pulls/1"
+  }
+ },
+ {
+  "name": "recorded: gitea/pull_request-opened",
+  "preset": "gitea",
+  "request": "recorded/gitea/pull_request-opened.json",
+  "want": {
+   "event": "pr_opened",
+   "title": "PR #1 opened: Add nas02 · ops/infra",
+   "message": "nas02 → main, by ops",
+   "priority": "3",
+   "tags": [
+    "arrow_heading_up",
+    "infra"
+   ],
+   "click": "http://127.0.0.1:18230/ops/infra/pulls/1"
+  }
+ },
+ {
+  "name": "recorded: gitea/pull_request-synchronized",
+  "preset": "gitea",
+  "request": "recorded/gitea/pull_request-synchronized.json",
+  "want": {
+   "dropped": true
+  }
+ },
+ {
+  "name": "recorded: gitea/push-3-commits",
+  "preset": "gitea",
+  "request": "recorded/gitea/push-3-commits.json",
+  "want": {
+   "event": "push",
+   "title": "ops pushed 3 commits to main · ops/infra",
+   "message": "8143eea Fix the backup schedule\n457e623 Add nas02 to the inventory\ndd58ca9 Bump Traefik",
+   "priority": "3",
+   "tags": [
+    "arrow_up",
+    "infra"
+   ],
+   "click": "http://localhost:18230/ops/infra/compare/a2f480befa266a8885906585b1f757d415261eb8...8143eea44d4f3cd5ba9d0d1bf1b4db3a9452b3a6"
+  }
+ },
+ {
+  "name": "recorded: gitea/push-merge",
+  "preset": "gitea",
+  "request": "recorded/gitea/push-merge.json",
+  "want": {
+   "event": "push",
+   "title": "ops pushed 2 commits to main · ops/infra",
+   "message": "910b2e0 Merge pull request 'Add nas02' (#1) from nas02 into main\nebb77da Add nas02",
+   "priority": "3",
+   "tags": [
+    "arrow_up",
+    "infra"
+   ],
+   "click": "http://localhost:18230/ops/infra/compare/8143eea44d4f3cd5ba9d0d1bf1b4db3a9452b3a6...910b2e07c5df83bae15649670c6aa4bb7e65d2ad"
+  }
+ },
+ {
+  "name": "recorded: gitea/push-new-branch-no-commits",
+  "preset": "gitea",
+  "request": "recorded/gitea/push-new-branch-no-commits.json",
+  "want": {
+   "dropped": true
+  }
+ },
+ {
+  "name": "recorded: gitea/push-tag",
+  "preset": "gitea",
+  "request": "recorded/gitea/push-tag.json",
+  "want": {
+   "dropped": true
+  }
+ },
+ {
+  "name": "recorded: gitea/push",
+  "preset": "gitea",
+  "request": "recorded/gitea/push.json",
+  "want": {
+   "event": "push",
+   "title": "ops pushed 1 commit to main · ops/infra",
+   "message": "a2f480b Rotate the backup key",
+   "priority": "3",
+   "tags": [
+    "arrow_up",
+    "infra"
+   ],
+   "click": "http://localhost:18230/ops/infra/compare/ed259887860481545adcf14af3660e49be73a819...a2f480befa266a8885906585b1f757d415261eb8"
+  }
+ },
+ {
+  "name": "recorded: gitea/release-published",
+  "preset": "gitea",
+  "request": "recorded/gitea/release-published.json",
+  "want": {
+   "event": "release",
+   "title": "Release Infra 1.0 published · ops/infra",
+   "message": "First release.",
+   "priority": "3",
+   "tags": [
+    "package",
+    "infra"
+   ],
+   "click": "http://localhost:18230/ops/infra/releases/tag/v1.0.0"
+  }
+ },
+ {
+  "name": "recorded: gitea/test-delivery",
+  "preset": "gitea",
+  "request": "recorded/gitea/test-delivery.json",
+  "want": {
+   "event": "push",
+   "title": "ops pushed 1 commit to main · ops/infra",
+   "message": "ed25988 Initial commit",
+   "priority": "3",
+   "tags": [
+    "arrow_up",
+    "infra"
+   ],
+   "click": "http://localhost:18230/ops/infra/compare/ed259887860481545adcf14af3660e49be73a819...ed259887860481545adcf14af3660e49be73a819"
+  }
+ },
+ {
+  "name": "recorded: github/fork",
+  "preset": "github",
+  "request": "recorded/github/fork.json",
+  "want": {
+   "dropped": true
+  }
+ },
+ {
+  "name": "recorded: github/issue_comment-created",
+  "preset": "github",
+  "request": "recorded/github/issue_comment-created.json",
+  "want": {
+   "event": "comment",
+   "title": "Codertocat commented on #1: Spelling error in the README file · Codertocat/Hello-World",
+   "message": "You are totally right! I'll get this fixed right away.",
+   "priority": "3",
+   "tags": [
+    "speech_balloon",
+    "Hello-World"
+   ],
+   "click": "https://github.com/Codertocat/Hello-World/issues/1#issuecomment-492700400"
+  }
+ },
+ {
+  "name": "recorded: github/issues-opened",
+  "preset": "github",
+  "request": "recorded/github/issues-opened.json",
+  "want": {
+   "event": "issue_opened",
+   "title": "Issue #1 opened: Spelling error in the README file · Codertocat/Hello-World",
+   "message": "By Codertocat\nIt looks like you accidently spelled 'commit' with two 't's.",
+   "priority": "3",
+   "tags": [
+    "bug",
+    "Hello-World"
+   ],
+   "click": "https://github.com/Codertocat/Hello-World/issues/1"
+  }
+ },
+ {
+  "name": "recorded: github/ping",
+  "preset": "github",
+  "request": "recorded/github/ping.json",
+  "want": {
+   "event": "ping",
+   "title": "GitHub webhook connected · Octocoders/Hello-World",
+   "message": "Deliveries from GitHub will arrive in this topic.",
+   "priority": "2",
+   "tags": [
+    "link",
+    "Hello-World"
+   ],
+   "click": "https://github.com/Octocoders/Hello-World"
+  }
+ },
+ {
+  "name": "recorded: github/pull_request-closed",
+  "preset": "github",
+  "request": "recorded/github/pull_request-closed.json",
+  "want": {
+   "event": "pr_closed",
+   "title": "PR #2 closed: Update the README with new information. · Codertocat/Hello-World",
+   "message": "changes → master, by Codertocat",
+   "priority": "3",
+   "tags": [
+    "arrow_heading_up",
+    "Hello-World"
+   ],
+   "click": "https://github.com/Codertocat/Hello-World/pull/2"
+  }
+ },
+ {
+  "name": "recorded: github/pull_request-merged",
+  "preset": "github",
+  "request": "recorded/github/pull_request-merged.json",
+  "want": {
+   "event": "pr_merged",
+   "title": "PR #2 merged: Update the README with new information. · Codertocat/Hello-World",
+   "message": "changes → master, by Codertocat",
+   "priority": "3",
+   "tags": [
+    "twisted_rightwards_arrows",
+    "Hello-World"
+   ],
+   "click": "https://github.com/Codertocat/Hello-World/pull/2"
+  }
+ },
+ {
+  "name": "recorded: github/pull_request-opened",
+  "preset": "github",
+  "request": "recorded/github/pull_request-opened.json",
+  "want": {
+   "event": "pr_opened",
+   "title": "PR #2 opened: Update the README with new information. · Codertocat/Hello-World",
+   "message": "changes → master, by Codertocat\nThis is a pretty simple change that we need to pull into master.",
+   "priority": "3",
+   "tags": [
+    "arrow_heading_up",
+    "Hello-World"
+   ],
+   "click": "https://github.com/Codertocat/Hello-World/pull/2"
+  }
+ },
+ {
+  "name": "recorded: github/pull_request-ready_for_review",
+  "preset": "github",
+  "request": "recorded/github/pull_request-ready_for_review.json",
+  "want": {
+   "event": "pr_ready",
+   "title": "PR #2 ready for review: Update the README with new information. · Codertocat/Hello-World",
+   "message": "changes → master, by Codertocat",
+   "priority": "3",
+   "tags": [
+    "arrow_heading_up",
+    "Hello-World"
+   ],
+   "click": "https://github.com/Codertocat/Hello-World/pull/2"
+  }
+ },
+ {
+  "name": "recorded: github/pull_request-synchronize",
+  "preset": "github",
+  "request": "recorded/github/pull_request-synchronize.json",
+  "want": {
+   "dropped": true
+  }
+ },
+ {
+  "name": "recorded: github/push-commits",
+  "preset": "github",
+  "request": "recorded/github/push-commits.json",
+  "want": {
+   "event": "push",
+   "title": "Codertocat pushed 3 commits to master · Codertocat/Hello-World",
+   "message": "6113728 Initial commit\n8f1c2d3 Fix the typo in the README\n1a2b3c4 Add a CONTRIBUTING file",
+   "priority": "3",
+   "tags": [
+    "arrow_up",
+    "Hello-World"
+   ],
+   "click": "https://github.com/Codertocat/Hello-World/compare/6113728f27ae...1a2b3c4d5e6f"
+  }
+ },
+ {
+  "name": "recorded: github/push-delete-branch",
+  "preset": "github",
+  "request": "recorded/github/push-delete-branch.json",
+  "want": {
+   "dropped": true
+  }
+ },
+ {
+  "name": "recorded: github/push-delete-tag",
+  "preset": "github",
+  "request": "recorded/github/push-delete-tag.json",
+  "want": {
+   "dropped": true
+  }
+ },
+ {
+  "name": "recorded: github/push-new-branch",
+  "preset": "github",
+  "request": "recorded/github/push-new-branch.json",
+  "want": {
+   "event": "push",
+   "title": "Codertocat pushed 1 commit to master · Codertocat/Hello-World",
+   "message": "6113728 Initial commit",
+   "priority": "3",
+   "tags": [
+    "arrow_up",
+    "Hello-World"
+   ],
+   "click": "https://github.com/Codertocat/Hello-World/commit/6113728f27ae82c7b1a177c8d03f9e96e0adf246"
+  }
+ },
+ {
+  "name": "recorded: github/release-published",
+  "preset": "github",
+  "request": "recorded/github/release-published.json",
+  "want": {
+   "event": "release",
+   "title": "Release 0.0.1 published · Codertocat/Hello-World",
+   "message": "No release notes.",
+   "priority": "3",
+   "tags": [
+    "package",
+    "Hello-World"
+   ],
+   "click": "https://github.com/Codertocat/Hello-World/releases/tag/0.0.1"
+  }
+ },
+ {
+  "name": "recorded: github/star-created",
+  "preset": "github",
+  "request": "recorded/github/star-created.json",
+  "want": {
+   "dropped": true,
+   "event": "star"
+  }
+ },
+ {
+  "name": "recorded: github/workflow_run-failure",
+  "preset": "github",
+  "request": "recorded/github/workflow_run-failure.json",
+  "want": {
+   "event": "ci_failed",
+   "title": "test failed on master · octo-org/octo-repo",
+   "message": "Run #163, started by Codertocat. build(test): check workflow run event payload",
+   "priority": "4",
+   "tags": [
+    "x",
+    "octo-repo"
+   ],
+   "click": "https://github.com/octo-org/octo-repo/actions/runs/289782451",
+   "sequence_id": "gh-b02d17735e30e713ee15"
+  }
+ },
+ {
+  "name": "recorded: github/workflow_run-success",
+  "preset": "github",
+  "request": "recorded/github/workflow_run-success.json",
+  "want": {
+   "event": "ci_passed",
+   "title": "test passed on master · octo-org/octo-repo",
+   "message": "Run #163, started by Codertocat. build(test): check workflow run event payload",
+   "priority": "2",
+   "tags": [
+    "white_check_mark",
+    "octo-repo"
+   ],
+   "click": "https://github.com/octo-org/octo-repo/actions/runs/289782451",
+   "sequence_id": "gh-b02d17735e30e713ee15"
+  }
+ },
+ {
+  "name": "recorded: gitlab/issue-opened",
+  "preset": "gitlab",
+  "request": "recorded/gitlab/issue-opened.json",
+  "want": {
+   "event": "issue_opened",
+   "title": "Issue #23 opened: New API: create/update/delete file · gitlabhq/gitlab-test",
+   "message": "By root\nCreate new API for manipulations with repository",
+   "priority": "3",
+   "tags": [
+    "bug",
+    "Gitlab Test"
+   ],
+   "click": "http://example.com/diaspora/issues/23"
+  }
+ },
+ {
+  "name": "recorded: gitlab/merge_request-merged",
+  "preset": "gitlab",
+  "request": "recorded/gitlab/merge_request-merged.json",
+  "want": {
+   "event": "mr_merged",
+   "title": "MR !16 merged: Add input validation to booking form · flightjs/flight-management",
+   "message": "feature/booking-validation → main, by agarcia",
+   "priority": "3",
+   "tags": [
+    "twisted_rightwards_arrows",
+    "Flight Management"
+   ],
+   "click": "http://gitlab.example.com/flightjs/flight-management/-/merge_requests/16"
+  }
+ },
+ {
+  "name": "recorded: gitlab/merge_request-opened",
+  "preset": "gitlab",
+  "request": "recorded/gitlab/merge_request-opened.json",
+  "want": {
+   "event": "mr_opened",
+   "title": "MR !16 opened: Add input validation to booking form · flightjs/flight-management",
+   "message": "feature/booking-validation → main, by agarcia",
+   "priority": "3",
+   "tags": [
+    "arrow_heading_up",
+    "Flight Management"
+   ],
+   "click": "http://gitlab.example.com/flightjs/flight-management/-/merge_requests/16"
+  }
+ },
+ {
+  "name": "recorded: gitlab/note-commit",
+  "preset": "gitlab",
+  "request": "recorded/gitlab/note-commit.json",
+  "want": {
+   "event": "comment",
+   "title": "root commented on commit cfe32cf · gitlabhq/gitlab-test",
+   "message": "This is a commit comment. How does this work?",
+   "priority": "3",
+   "tags": [
+    "speech_balloon",
+    "Gitlab Test"
+   ],
+   "click": "http://example.com/gitlab-org/gitlab-test/commit/cfe32cf61b73a0d5e9f13e774abde7ff789b1660#note_1243"
+  }
+ },
+ {
+  "name": "recorded: gitlab/note-issue",
+  "preset": "gitlab",
+  "request": "recorded/gitlab/note-issue.json",
+  "want": {
+   "event": "comment",
+   "title": "root commented on test · gitlab-org/gitlab-test",
+   "message": "Hello world",
+   "priority": "3",
+   "tags": [
+    "speech_balloon",
+    "Gitlab Test"
+   ],
+   "click": "http://example.com/gitlab-org/gitlab-test/issues/17#note_1241"
+  }
+ },
+ {
+  "name": "recorded: gitlab/note-merge_request",
+  "preset": "gitlab",
+  "request": "recorded/gitlab/note-merge_request.json",
+  "want": {
+   "event": "comment",
+   "title": "root commented on Tempora et eos debitis quae laborum et. · gitlab-org/gitlab-test",
+   "message": "This MR needs work.",
+   "priority": "3",
+   "tags": [
+    "speech_balloon",
+    "Gitlab Test"
+   ],
+   "click": "http://example.com/gitlab-org/gitlab-test/merge_requests/1#note_1244"
+  }
+ },
+ {
+  "name": "recorded: gitlab/pipeline-failed",
+  "preset": "gitlab",
+  "request": "recorded/gitlab/pipeline-failed.json",
+  "want": {
+   "event": "pipeline_failed",
+   "title": "Pipeline failed on master · gitlab-org/gitlab-test",
+   "message": "Pipeline #31, by root. test",
+   "priority": "4",
+   "tags": [
+    "x",
+    "Gitlab Test"
+   ],
+   "click": "http://example.com/gitlab-org/gitlab-test/-/pipelines/31",
+   "sequence_id": "gl-cb243d1743d253866a3d"
+  }
+ },
+ {
+  "name": "recorded: gitlab/pipeline-running",
+  "preset": "gitlab",
+  "request": "recorded/gitlab/pipeline-running.json",
+  "want": {
+   "dropped": true
+  }
+ },
+ {
+  "name": "recorded: gitlab/pipeline-success",
+  "preset": "gitlab",
+  "request": "recorded/gitlab/pipeline-success.json",
+  "want": {
+   "event": "pipeline_passed",
+   "title": "Pipeline passed on master · gitlab-org/gitlab-test",
+   "message": "Pipeline #31, by root. test",
+   "priority": "2",
+   "tags": [
+    "white_check_mark",
+    "Gitlab Test"
+   ],
+   "click": "http://example.com/gitlab-org/gitlab-test/-/pipelines/31",
+   "sequence_id": "gl-cb243d1743d253866a3d"
+  }
+ },
+ {
+  "name": "recorded: gitlab/push",
+  "preset": "gitlab",
+  "request": "recorded/gitlab/push.json",
+  "want": {
+   "event": "push",
+   "title": "jsmith pushed 4 commits to master · mike/diaspora",
+   "message": "b6568db Update Catalan translation to e38cb41.\nda15608 fixed readme",
+   "priority": "3",
+   "tags": [
+    "arrow_up",
+    "Diaspora"
+   ],
+   "click": "http://example.com/mike/diaspora"
+  }
+ },
+ {
+  "name": "recorded: gitlab/release-create",
+  "preset": "gitlab",
+  "request": "recorded/gitlab/release-create.json",
+  "want": {
+   "event": "release",
+   "title": "Release v1.1 created · gitlab-org/release-webhook-example",
+   "message": "v1.1 has been released",
+   "priority": "3",
+   "tags": [
+    "package",
+    "release-webhook-example"
+   ],
+   "click": "https://example.com/gitlab-org/release-webhook-example/-/releases/v1.1"
+  }
+ },
+ {
+  "name": "recorded: gitlab/tag_push",
+  "preset": "gitlab",
+  "request": "recorded/gitlab/tag_push.json",
+  "want": {
+   "event": "tag",
+   "title": "jsmith pushed tag v1.0.0 · jsmith/example",
+   "message": "Tag message",
+   "priority": "3",
+   "tags": [
+    "arrow_up",
+    "Example"
+   ],
+   "click": "http://example.com/jsmith/example"
+  }
+ },
+ {
+  "name": "recorded: grafana/firing-no-dashboard-link",
+  "preset": "grafana",
+  "request": "recorded/grafana/firing-no-dashboard-link.json",
+  "want": {
+   "event": "firing",
+   "title": "High CPU · pve-01",
+   "message": "CPU above 90% for 10 minutes\npve-01 has been above 90% CPU.\n[ var='B' labels={instance=pve-01} type='reduce' value=2 ], [ var='C' labels={instance=pve-01} type='threshold' value=1 ]",
+   "priority": "5",
+   "tags": [
+    "rotating_light",
+    "critical"
+   ],
+   "click": "http://localhost:18220/alerting/grafana/skirl-single/view?orgId=1",
+   "sequence_id": "gf-131eaed6109c9028dc05",
+   "actions": [
+    {
+     "label": "Open in Grafana",
+     "url": "http://localhost:18220/alerting/grafana/skirl-single/view?orgId=1"
+    },
+    {
+     "label": "Silence",
+     "url": "http://localhost:18220/alerting/silence/new?alertmanager=grafana\u0026matcher=__alert_rule_uid__%3Dskirl-single\u0026matcher=instance%3Dpve-01\u0026matcher=severity%3Dcritical\u0026orgId=1"
+    }
+   ]
+  }
+ },
+ {
+  "name": "recorded: grafana/firing",
+  "preset": "grafana",
+  "request": "recorded/grafana/firing.json",
+  "want": {
+   "event": "firing",
+   "title": "High CPU · pve-01",
+   "message": "CPU above 90% for 10 minutes\npve-01 has been above 90% CPU.\n[ var='B' labels={instance=pve-01} type='reduce' value=2 ], [ var='C' labels={instance=pve-01} type='threshold' value=1 ]",
+   "priority": "5",
+   "tags": [
+    "rotating_light",
+    "critical"
+   ],
+   "click": "http://localhost:18220/d/skirl-m6c?from=1795659490000\u0026orgId=1\u0026to=1795663095020\u0026viewPanel=1",
+   "sequence_id": "gf-131eaed6109c9028dc05",
+   "actions": [
+    {
+     "label": "Open in Grafana",
+     "url": "http://localhost:18220/d/skirl-m6c?from=1795659490000\u0026orgId=1\u0026to=1795663095020\u0026viewPanel=1"
+    },
+    {
+     "label": "Silence",
+     "url": "http://localhost:18220/alerting/silence/new?alertmanager=grafana\u0026matcher=__alert_rule_uid__%3Dskirl-single\u0026matcher=instance%3Dpve-01\u0026matcher=severity%3Dcritical\u0026orgId=1"
+    }
+   ]
+  }
+ },
+ {
+  "name": "recorded: grafana/group-firing",
+  "preset": "grafana",
+  "request": "recorded/grafana/group-firing.json",
+  "want": {
+   "event": "firing",
+   "title": "HostDown · 3 alerts",
+   "message": "• web1 — No scrape for 5 minutes\n• web2 — No scrape for 5 minutes\n• web3 — No scrape for 5 minutes",
+   "priority": "3",
+   "tags": [
+    "warning"
+   ],
+   "click": "http://localhost:18220/alerting/grafana/skirl-multi/view?orgId=1",
+   "sequence_id": "gf-cc466b887c098a6070de",
+   "actions": [
+    {
+     "label": "Open in Grafana",
+     "url": "http://localhost:18220/alerting/grafana/skirl-multi/view?orgId=1"
+    },
+    {
+     "label": "Silence",
+     "url": "http://localhost:18220/alerting/silence/new?alertmanager=grafana\u0026matcher=__alert_rule_uid__%3Dskirl-multi\u0026matcher=instance%3Dweb1\u0026matcher=severity%3Dwarning\u0026orgId=1"
+    }
+   ]
+  }
+ },
+ {
+  "name": "recorded: grafana/group-resolved",
+  "preset": "grafana",
+  "request": "recorded/grafana/group-resolved.json",
+  "want": {
+   "event": "resolved",
+   "title": "Resolved: HostDown · 3 alerts",
+   "message": "✓ web1 — No scrape for 5 minutes\n✓ web2 — No scrape for 5 minutes\n✓ web3 — No scrape for 5 minutes",
+   "priority": "2",
+   "tags": [
+    "white_check_mark"
+   ],
+   "click": "http://localhost:18220/alerting/grafana/skirl-multi/view?orgId=1",
+   "sequence_id": "gf-cc466b887c098a6070de",
+   "actions": [
+    {
+     "label": "Open in Grafana",
+     "url": "http://localhost:18220/alerting/grafana/skirl-multi/view?orgId=1"
+    }
+   ]
+  }
+ },
+ {
+  "name": "recorded: grafana/resolved",
+  "preset": "grafana",
+  "request": "recorded/grafana/resolved.json",
+  "want": {
+   "event": "resolved",
+   "title": "Resolved: High CPU · pve-01",
+   "message": "CPU above 90% for 10 minutes\npve-01 has been above 90% CPU.\n[ var='B' labels={instance=pve-01} type='reduce' value=1 ], [ var='C' labels={instance=pve-01} type='threshold' value=0 ]",
+   "priority": "2",
+   "tags": [
+    "white_check_mark",
+    "critical"
+   ],
+   "click": "http://localhost:18220/d/skirl-m6c?from=1795659490000\u0026orgId=1\u0026to=1795663150000\u0026viewPanel=1",
+   "sequence_id": "gf-131eaed6109c9028dc05",
+   "actions": [
+    {
+     "label": "Open in Grafana",
+     "url": "http://localhost:18220/d/skirl-m6c?from=1795659490000\u0026orgId=1\u0026to=1795663150000\u0026viewPanel=1"
+    }
+   ]
+  }
+ },
+ {
+  "name": "recorded: grafana/test",
+  "preset": "grafana",
+  "request": "recorded/grafana/test.json",
+  "want": {
+   "event": "firing",
+   "title": "TestAlert · Grafana",
+   "message": "Notification test\n[ metric='foo' labels={instance=bar} value=10 ]",
+   "priority": "4",
+   "tags": [
+    "warning"
+   ],
+   "sequence_id": "gf-fd01b8bc30770ba5718b",
+   "actions": [
+    {
+     "label": "Silence",
+     "url": "http://localhost:18220/alerting/silence/new?alertmanager=grafana\u0026matcher=alertname%3DTestAlert\u0026matcher=instance%3DGrafana"
+    }
+   ]
+  }
+ },
+ {
+  "name": "recorded: gitlab/note-issue-edited",
+  "preset": "gitlab",
+  "request": "recorded/gitlab/note-issue-edited.json",
+  "want": {
+   "dropped": true
+  }
+ },
+ {
+  "name": "Wazuh: a vulnerability detected (drafted)",
+  "preset": "wazuh",
+  "source": "drafted from the fields Wazuh's vulnerability scanner writes (wazuh/wazuh v4.14.11, src/wazuh_modules/vulnerability_scanner/src/scanOrchestrator/eventPackageAlertDetailsBuilder.hpp; rule 23505, level 10, in ruleset/rules/0520-vulnerability-detector_rules.xml). No real one: a manager raises them only once its CVE feed has downloaded, which it did not here (testdata/wazuh/README.md)",
+  "body": {
+   "timestamp": "2026-11-27T18:30:00.000+0000",
+   "rule": {
+    "level": 10,
+    "description": "CVE-2024-6387 affects openssh-server",
+    "id": "23505",
+    "firedtimes": 1,
+    "mail": false,
+    "groups": [
+     "vulnerability-detector"
+    ]
+   },
+   "agent": {
+    "id": "001",
+    "name": "web01",
+    "ip": "192.0.2.21"
+   },
+   "manager": {
+    "name": "wazuh-research"
+   },
+   "id": "1795804200.1300000",
+   "decoder": {
+    "name": "json"
+   },
+   "data": {
+    "vulnerability": {
+     "cve": "CVE-2024-6387",
+     "title": "CVE-2024-6387 affects openssh-server",
+     "status": "Active",
+     "severity": "High",
+     "score": {
+      "base": "8.1",
+      "version": "3.1"
+     },
+     "package": {
+      "name": "openssh-server",
+      "version": "1:9.6p1-3ubuntu13",
+      "architecture": "amd64",
+      "condition": "Package less than 1:9.6p1-3ubuntu13.3"
+     },
+     "classification": "CVSS",
+     "enumeration": "CVE",
+     "type": "Packages",
+     "published": "2024-07-01T13:15:10Z",
+     "updated": "2024-07-09T18:15:09Z",
+     "reference": "https://ubuntu.com/security/CVE-2024-6387, https://www.cve.org/CVERecord?id=CVE-2024-6387"
+    }
+   },
+   "location": "vulnerability-detector"
+  },
+  "want": {
+   "event": "vulnerability",
+   "title": "CVE-2024-6387 affects openssh-server",
+   "message": "Agent: web01 (192.0.2.21)\nRule 23505, level 10 · vulnerability-detector\nWhere: vulnerability-detector\nCVE-2024-6387, High (8.1)\nPackage: openssh-server 1:9.6p1-3ubuntu13\nStatus: Active",
+   "priority": "4",
+   "tags": [
+    "warning",
+    "vulnerability"
+   ],
+   "click": "https://ubuntu.com/security/CVE-2024-6387"
+  }
+ }
+]

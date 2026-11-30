@@ -1,0 +1,57 @@
+# Gitea and Forgejo webhooks (type "Gitea"). Event type from X-Gitea-Event (Forgejo also
+# sends X-Forgejo-Event). Payloads are close to GitHub's but not the same.
+events:
+  - {id: push,         label: "Pushes",                            default: true}
+  - {id: pr_opened,    label: "Pull request opened or reopened",   default: true}
+  - {id: pr_merged,    label: "Pull request merged",               default: true}
+  - {id: pr_closed,    label: "Pull request closed without merge", default: true}
+  - {id: issue_opened, label: "Issue opened or reopened",          default: true}
+  - {id: issue_closed, label: "Issue closed",                      default: true}
+  - {id: comment,      label: "Comments",                          default: true}
+  - {id: release,      label: "Release published",                 default: true}
+event: |
+  {{- $e := header "X-Gitea-Event" | default (header "X-Forgejo-Event") -}}
+  {{- if eq $e "push" }}{{ if gt (len (.commits | default list)) 0 }}push{{ end }}
+  {{- else if eq $e "pull_request" }}
+    {{- if or (eq .action "opened") (eq .action "reopened") }}pr_opened
+    {{- else if eq .action "closed" }}{{ if .pull_request.merged }}pr_merged{{ else }}pr_closed{{ end }}{{ end }}
+  {{- else if eq $e "issues" }}
+    {{- if or (eq .action "opened") (eq .action "reopened") }}issue_opened{{ else if eq .action "closed" }}issue_closed{{ end }}
+  {{- else if or (eq $e "issue_comment") (eq $e "pull_request_comment") }}{{ if eq .action "created" }}comment{{ end }}
+  {{- else if eq $e "release" }}{{ if eq .action "published" }}release{{ end }}{{ end }}
+priority: '3'
+tags: |
+  {{- if eq event "push" }}arrow_up
+  {{- else if eq event "pr_merged" }}twisted_rightwards_arrows
+  {{- else if or (eq event "pr_opened") (eq event "pr_closed") }}arrow_heading_up
+  {{- else if eq event "issue_opened" }}bug
+  {{- else if eq event "issue_closed" }}white_check_mark
+  {{- else if eq event "comment" }}speech_balloon
+  {{- else }}package{{ end }},{{ dig "repository" "name" "gitea" . }}
+title: |
+  {{- if eq event "push" }}{{ $n := len .commits }}{{ dig "pusher" "login" "" . | default (dig "pusher" "username" "someone" .) }} pushed {{ $n }} commit{{ if ne $n 1 }}s{{ end }} to {{ .ref | trimPrefix "refs/heads/" | trimPrefix "refs/tags/" }}
+  {{- else if eq event "pr_opened" }}PR #{{ .number }} {{ .action }}: {{ .pull_request.title }}
+  {{- else if eq event "pr_merged" }}PR #{{ .number }} merged: {{ .pull_request.title }}
+  {{- else if eq event "pr_closed" }}PR #{{ .number }} closed: {{ .pull_request.title }}
+  {{- else if or (eq event "issue_opened") (eq event "issue_closed") }}Issue #{{ .issue.number }} {{ .action }}: {{ .issue.title }}
+  {{- else if eq event "comment" }}{{ dig "comment" "user" "login" "someone" . }} commented on #{{ .issue.number }}: {{ .issue.title }}
+  {{- else if eq event "release" }}Release {{ .release.name | default .release.tag_name }} published{{ end }} · {{ dig "repository" "full_name" "Gitea" . }}
+message: |
+  {{- if eq event "push" }}
+    {{- range $i, $c := .commits }}{{ if lt $i 5 }}
+  {{ $c.id | trunc 7 }} {{ splitList "\n" $c.message | first | shorten 100 }}
+    {{- end }}{{ end }}
+    {{- if gt (len .commits) 5 }}
+  …and {{ sub (len .commits) 5 }} more{{ end }}
+  {{- else if or (eq event "pr_opened") (eq event "pr_merged") (eq event "pr_closed") }}{{ dig "pull_request" "head" "ref" "?" . }} → {{ dig "pull_request" "base" "ref" "?" . }}, by {{ dig "pull_request" "user" "login" "someone" . }}
+  {{- else if or (eq event "issue_opened") (eq event "issue_closed") }}By {{ dig "sender" "login" "someone" . }}
+    {{- if and (eq event "issue_opened") .issue.body }}
+  {{ .issue.body | shorten 400 }}{{ end }}
+  {{- else if eq event "comment" }}{{ .comment.body | shorten 600 }}
+  {{- else if eq event "release" }}{{ dig "release" "body" "" . | default "No release notes." | shorten 600 }}{{ end }}
+click: |
+  {{- if eq event "push" }}{{ .compare_url | default (dig "repository" "html_url" "" .) }}
+  {{- else if or (eq event "pr_opened") (eq event "pr_merged") (eq event "pr_closed") }}{{ .pull_request.html_url }}
+  {{- else if or (eq event "issue_opened") (eq event "issue_closed") }}{{ .issue.html_url }}
+  {{- else if eq event "comment" }}{{ .comment.html_url }}
+  {{- else if eq event "release" }}{{ .release.html_url }}{{ end }}

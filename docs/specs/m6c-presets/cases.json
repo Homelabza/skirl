@@ -1,0 +1,833 @@
+[
+ {
+  "name": "AM firing, one critical alert",
+  "preset": "alertmanager",
+  "body": {
+   "version": "4",
+   "groupKey": "{}:{alertname=\"DiskAlmostFull\"}",
+   "truncatedAlerts": 0,
+   "status": "firing",
+   "receiver": "skirl",
+   "groupLabels": {
+    "alertname": "DiskAlmostFull"
+   },
+   "commonLabels": {
+    "alertname": "DiskAlmostFull",
+    "severity": "critical",
+    "instance": "nas01:9100"
+   },
+   "commonAnnotations": {},
+   "externalURL": "https://am.example.com",
+   "alerts": [
+    {
+     "status": "firing",
+     "labels": {
+      "alertname": "DiskAlmostFull",
+      "instance": "nas01:9100",
+      "severity": "critical"
+     },
+     "annotations": {
+      "summary": "Volume 2 is at 91%",
+      "description": "/volume2 on nas01 has 412 GB free of 4.6 TB. At the current rate it fills in 6 days."
+     },
+     "startsAt": "2026-11-25T21:52:00Z",
+     "endsAt": "0001-01-01T00:00:00Z",
+     "generatorURL": "https://prom.example.com/graph?g0.expr=disk",
+     "fingerprint": "a1b2"
+    }
+   ]
+  }
+ },
+ {
+  "name": "AM resolved, same group",
+  "preset": "alertmanager",
+  "body": {
+   "version": "4",
+   "groupKey": "{}:{alertname=\"DiskAlmostFull\"}",
+   "status": "resolved",
+   "receiver": "skirl",
+   "commonLabels": {
+    "alertname": "DiskAlmostFull",
+    "severity": "critical",
+    "instance": "nas01:9100"
+   },
+   "externalURL": "https://am.example.com",
+   "alerts": [
+    {
+     "status": "resolved",
+     "labels": {
+      "alertname": "DiskAlmostFull",
+      "instance": "nas01:9100",
+      "severity": "critical"
+     },
+     "annotations": {
+      "summary": "Volume 2 is at 91%"
+     },
+     "generatorURL": "https://prom.example.com/graph?g0.expr=disk"
+    }
+   ]
+  }
+ },
+ {
+  "name": "AM firing, 10 warnings, no common instance",
+  "preset": "alertmanager",
+  "body": {
+   "groupKey": "{}:{alertname=\"HostDown\"}",
+   "status": "firing",
+   "commonLabels": {
+    "alertname": "HostDown",
+    "severity": "warning"
+   },
+   "externalURL": "https://am.example.com",
+   "alerts": [
+    {
+     "status": "firing",
+     "labels": {
+      "alertname": "HostDown",
+      "instance": "web1"
+     },
+     "annotations": {
+      "summary": "No scrape for 5 minutes"
+     },
+     "generatorURL": "https://prom/x"
+    },
+    {
+     "status": "firing",
+     "labels": {
+      "alertname": "HostDown",
+      "instance": "web2"
+     },
+     "annotations": {
+      "summary": "No scrape for 5 minutes"
+     }
+    },
+    {
+     "status": "resolved",
+     "labels": {
+      "alertname": "HostDown",
+      "instance": "web3"
+     },
+     "annotations": {}
+    },
+    {
+     "status": "firing",
+     "labels": {
+      "instance": "web4"
+     },
+     "annotations": {}
+    },
+    {
+     "status": "firing",
+     "labels": {
+      "instance": "web5"
+     },
+     "annotations": {}
+    },
+    {
+     "status": "firing",
+     "labels": {
+      "instance": "web6"
+     },
+     "annotations": {}
+    },
+    {
+     "status": "firing",
+     "labels": {
+      "instance": "web7"
+     },
+     "annotations": {}
+    },
+    {
+     "status": "firing",
+     "labels": {
+      "instance": "web8"
+     },
+     "annotations": {}
+    },
+    {
+     "status": "firing",
+     "labels": {
+      "instance": "web9"
+     },
+     "annotations": {}
+    },
+    {
+     "status": "firing",
+     "labels": {
+      "instance": "web10"
+     },
+     "annotations": {}
+    }
+   ]
+  }
+ },
+ {
+  "name": "AM bare minimum (no labels at all)",
+  "preset": "alertmanager",
+  "body": {
+   "status": "firing",
+   "alerts": [
+    {
+     "status": "firing",
+     "labels": {},
+     "annotations": {}
+    }
+   ]
+  }
+ },
+ {
+  "name": "Grafana firing, no severity label",
+  "preset": "grafana",
+  "body": {
+   "receiver": "skirl",
+   "status": "firing",
+   "orgId": 1,
+   "groupKey": "{}/{}:{alertname=\"High CPU\"}",
+   "commonLabels": {
+    "alertname": "High CPU",
+    "grafana_folder": "Servers"
+   },
+   "title": "[FIRING:1] High CPU Servers",
+   "state": "alerting",
+   "message": "**Firing**\n\nValue: A=93\nLabels:\n - alertname = High CPU",
+   "externalURL": "https://grafana.example.com/",
+   "alerts": [
+    {
+     "status": "firing",
+     "labels": {
+      "alertname": "High CPU",
+      "grafana_folder": "Servers",
+      "instance": "pve-01"
+     },
+     "annotations": {
+      "summary": "CPU above 90% for 10 minutes"
+     },
+     "valueString": "[ var='A' labels={instance=pve-01} value=93.4 ]",
+     "generatorURL": "https://grafana.example.com/alerting/grafana/abc/view",
+     "silenceURL": "https://grafana.example.com/alerting/silence/new?matcher=x",
+     "dashboardURL": "https://grafana.example.com/d/xyz",
+     "panelURL": "https://grafana.example.com/d/xyz?viewPanel=4"
+    }
+   ]
+  }
+ },
+ {
+  "name": "Grafana resolved",
+  "preset": "grafana",
+  "body": {
+   "status": "resolved",
+   "groupKey": "{}/{}:{alertname=\"High CPU\"}",
+   "commonLabels": {
+    "alertname": "High CPU"
+   },
+   "alerts": [
+    {
+     "status": "resolved",
+     "labels": {
+      "alertname": "High CPU",
+      "instance": "pve-01"
+     },
+     "annotations": {
+      "summary": "CPU above 90% for 10 minutes"
+     },
+     "generatorURL": "https://grafana.example.com/alerting/grafana/abc/view",
+     "silenceURL": "https://grafana.example.com/alerting/silence/new?matcher=x"
+    }
+   ]
+  }
+ },
+ {
+  "name": "GitHub ping",
+  "preset": "github",
+  "headers": {
+   "X-GitHub-Event": "ping"
+  },
+  "body": {
+   "zen": "Keep it logically awesome.",
+   "hook_id": 1,
+   "repository": {
+    "name": "skirl",
+    "full_name": "Homelabza/skirl",
+    "html_url": "https://github.com/Homelabza/skirl"
+   }
+  }
+ },
+ {
+  "name": "GitHub push, 7 commits",
+  "preset": "github",
+  "headers": {
+   "X-GitHub-Event": "push"
+  },
+  "body": {
+   "ref": "refs/heads/main",
+   "deleted": false,
+   "compare": "https://github.com/Homelabza/skirl/compare/a...b",
+   "pusher": {
+    "name": "octocat"
+   },
+   "repository": {
+    "name": "skirl",
+    "full_name": "Homelabza/skirl"
+   },
+   "commits": [
+    {
+     "id": "0358b9bfffff",
+     "message": "Make pushes mutable\n\nLong body here"
+    },
+    {
+     "id": "16909a6aaaaa",
+     "message": "Proxy tests: wait for the host network"
+    },
+    {
+     "id": "fdb5f5dbbbbb",
+     "message": "Only a password makes tokens"
+    },
+    {
+     "id": "d219819ccccc",
+     "message": "Screenshots"
+    },
+    {
+     "id": "aaaaaaa11111",
+     "message": "Five"
+    },
+    {
+     "id": "bbbbbbb22222",
+     "message": "Six"
+    },
+    {
+     "id": "ccccccc33333",
+     "message": "Seven"
+    }
+   ]
+  }
+ },
+ {
+  "name": "GitHub push that deletes a branch",
+  "preset": "github",
+  "headers": {
+   "X-GitHub-Event": "push"
+  },
+  "body": {
+   "ref": "refs/heads/old",
+   "deleted": true,
+   "commits": [],
+   "pusher": {
+    "name": "x"
+   },
+   "repository": {
+    "full_name": "Homelabza/skirl",
+    "name": "skirl"
+   }
+  }
+ },
+ {
+  "name": "GitHub PR merged",
+  "preset": "github",
+  "headers": {
+   "X-GitHub-Event": "pull_request"
+  },
+  "body": {
+   "action": "closed",
+   "number": 8,
+   "pull_request": {
+    "merged": true,
+    "title": "M6b message features",
+    "html_url": "https://github.com/Homelabza/skirl/pull/8",
+    "body": "Attachments, scheduled delivery…",
+    "user": {
+     "login": "octocat"
+    },
+    "head": {
+     "ref": "m6b-message-features"
+    },
+    "base": {
+     "ref": "main"
+    }
+   },
+   "repository": {
+    "name": "skirl",
+    "full_name": "Homelabza/skirl"
+   }
+  }
+ },
+ {
+  "name": "GitHub PR synchronize (noise)",
+  "preset": "github",
+  "headers": {
+   "X-GitHub-Event": "pull_request"
+  },
+  "body": {
+   "action": "synchronize",
+   "number": 8,
+   "pull_request": {
+    "title": "x",
+    "user": {
+     "login": "a"
+    },
+    "head": {
+     "ref": "a"
+    },
+    "base": {
+     "ref": "b"
+    }
+   },
+   "repository": {
+    "name": "skirl",
+    "full_name": "Homelabza/skirl"
+   }
+  }
+ },
+ {
+  "name": "GitHub issue opened",
+  "preset": "github",
+  "headers": {
+   "X-GitHub-Event": "issues"
+  },
+  "body": {
+   "action": "opened",
+   "issue": {
+    "number": 12,
+    "title": "Push fails behind Cloudflare",
+    "html_url": "https://github.com/Homelabza/skirl/issues/12",
+    "body": "Steps to reproduce: …"
+   },
+   "sender": {
+    "login": "sam"
+   },
+   "repository": {
+    "name": "skirl",
+    "full_name": "Homelabza/skirl"
+   }
+  }
+ },
+ {
+  "name": "GitHub workflow failed",
+  "preset": "github",
+  "headers": {
+   "X-GitHub-Event": "workflow_run"
+  },
+  "body": {
+   "action": "completed",
+   "workflow_run": {
+    "name": "CI",
+    "conclusion": "failure",
+    "head_branch": "main",
+    "run_number": 214,
+    "workflow_id": 991,
+    "html_url": "https://github.com/Homelabza/skirl/actions/runs/1",
+    "actor": {
+     "login": "octocat"
+    },
+    "head_commit": {
+     "message": "Add M6c build spec\n\nbody"
+    }
+   },
+   "repository": {
+    "name": "skirl",
+    "full_name": "Homelabza/skirl"
+   }
+  }
+ },
+ {
+  "name": "GitHub workflow passed (replaces the failure)",
+  "preset": "github",
+  "headers": {
+   "X-GitHub-Event": "workflow_run"
+  },
+  "body": {
+   "action": "completed",
+   "workflow_run": {
+    "name": "CI",
+    "conclusion": "success",
+    "head_branch": "main",
+    "run_number": 215,
+    "workflow_id": 991,
+    "html_url": "https://github.com/Homelabza/skirl/actions/runs/2",
+    "actor": {
+     "login": "octocat"
+    },
+    "head_commit": {
+     "message": "Fix the flaky test"
+    }
+   },
+   "repository": {
+    "name": "skirl",
+    "full_name": "Homelabza/skirl"
+   }
+  }
+ },
+ {
+  "name": "GitHub release",
+  "preset": "github",
+  "headers": {
+   "X-GitHub-Event": "release"
+  },
+  "body": {
+   "action": "published",
+   "release": {
+    "tag_name": "v1.0.0",
+    "name": "Skirl 1.0",
+    "html_url": "https://github.com/Homelabza/skirl/releases/tag/v1.0.0",
+    "body": "First release."
+   },
+   "repository": {
+    "name": "skirl",
+    "full_name": "Homelabza/skirl"
+   }
+  }
+ },
+ {
+  "name": "GitHub star",
+  "preset": "github",
+  "headers": {
+   "X-GitHub-Event": "star"
+  },
+  "body": {
+   "action": "created",
+   "sender": {
+    "login": "priya"
+   },
+   "repository": {
+    "name": "skirl",
+    "full_name": "Homelabza/skirl",
+    "stargazers_count": 128,
+    "html_url": "https://github.com/Homelabza/skirl"
+   }
+  }
+ },
+ {
+  "name": "GitHub unknown event (fork)",
+  "preset": "github",
+  "headers": {
+   "X-GitHub-Event": "fork"
+  },
+  "body": {
+   "forkee": {},
+   "repository": {
+    "name": "skirl",
+    "full_name": "Homelabza/skirl"
+   }
+  }
+ },
+ {
+  "name": "GitHub workflow passed, sender asked only for ci_failed",
+  "preset": "github",
+  "events": "push,ci_failed",
+  "headers": {
+   "X-GitHub-Event": "workflow_run"
+  },
+  "body": {
+   "action": "completed",
+   "workflow_run": {
+    "name": "CI",
+    "conclusion": "success",
+    "head_branch": "main",
+    "run_number": 215,
+    "workflow_id": 991
+   },
+   "repository": {
+    "name": "skirl",
+    "full_name": "Homelabza/skirl"
+   }
+  }
+ },
+ {
+  "name": "AM resolved, sender asked only for firing",
+  "preset": "alertmanager",
+  "events": "firing",
+  "body": {
+   "status": "resolved",
+   "groupKey": "k",
+   "alerts": [
+    {
+     "status": "resolved",
+     "labels": {},
+     "annotations": {}
+    }
+   ]
+  }
+ },
+ {
+  "name": "Forgejo push",
+  "preset": "gitea",
+  "headers": {
+   "X-Forgejo-Event": "push"
+  },
+  "body": {
+   "ref": "refs/heads/main",
+   "compare_url": "https://git.example.com/ops/infra/compare/a...b",
+   "commits": [
+    {
+     "id": "9f2c1d7aaaaa",
+     "message": "Rotate the backup key\n"
+    },
+    {
+     "id": "1b2c3d4eeeee",
+     "message": "Bump Traefik"
+    }
+   ],
+   "pusher": {
+    "login": "ops",
+    "username": "ops"
+   },
+   "repository": {
+    "name": "infra",
+    "full_name": "ops/infra",
+    "html_url": "https://git.example.com/ops/infra"
+   }
+  }
+ },
+ {
+  "name": "Gitea PR merged",
+  "preset": "gitea",
+  "headers": {
+   "X-Gitea-Event": "pull_request"
+  },
+  "body": {
+   "action": "closed",
+   "number": 4,
+   "pull_request": {
+    "merged": true,
+    "title": "Add nas02",
+    "html_url": "https://git.example.com/ops/infra/pulls/4",
+    "user": {
+     "login": "sam"
+    },
+    "head": {
+     "ref": "nas02"
+    },
+    "base": {
+     "ref": "main"
+    }
+   },
+   "repository": {
+    "name": "infra",
+    "full_name": "ops/infra"
+   }
+  }
+ },
+ {
+  "name": "Gitea event not covered (fork)",
+  "preset": "gitea",
+  "headers": {
+   "X-Gitea-Event": "fork"
+  },
+  "body": {
+   "repository": {
+    "name": "infra",
+    "full_name": "ops/infra"
+   }
+  }
+ },
+ {
+  "name": "GitLab push",
+  "preset": "gitlab",
+  "body": {
+   "object_kind": "push",
+   "ref": "refs/heads/main",
+   "user_username": "jsmith",
+   "total_commits_count": 2,
+   "project": {
+    "id": 15,
+    "name": "Diaspora",
+    "path_with_namespace": "mike/diaspora",
+    "web_url": "https://gitlab.example.com/mike/diaspora"
+   },
+   "commits": [
+    {
+     "id": "b6568db1bc1dcd7f8b4d5a946b0b91f9dacd7327",
+     "title": "Update Catalan translation to e38cb41.",
+     "message": "Update Catalan translation to e38cb41.\n\nSee https://…"
+    },
+    {
+     "id": "da1560886d4f094c3e6c9ef40349f7d38b5d27d7",
+     "title": "fixed readme",
+     "message": "fixed readme"
+    }
+   ]
+  }
+ },
+ {
+  "name": "GitLab pipeline failed",
+  "preset": "gitlab",
+  "body": {
+   "object_kind": "pipeline",
+   "object_attributes": {
+    "id": 31,
+    "ref": "main",
+    "status": "failed",
+    "url": "https://gitlab.example.com/mike/diaspora/-/pipelines/31"
+   },
+   "user": {
+    "username": "jsmith"
+   },
+   "project": {
+    "id": 15,
+    "name": "Diaspora",
+    "path_with_namespace": "mike/diaspora",
+    "web_url": "https://gitlab.example.com/mike/diaspora"
+   },
+   "commit": {
+    "title": "test"
+   }
+  }
+ },
+ {
+  "name": "GitLab pipeline passed (replaces the failure)",
+  "preset": "gitlab",
+  "body": {
+   "object_kind": "pipeline",
+   "object_attributes": {
+    "id": 32,
+    "ref": "main",
+    "status": "success"
+   },
+   "user": {
+    "username": "jsmith"
+   },
+   "project": {
+    "id": 15,
+    "name": "Diaspora",
+    "path_with_namespace": "mike/diaspora",
+    "web_url": "https://gitlab.example.com/mike/diaspora"
+   },
+   "commit": {
+    "title": "fix test"
+   }
+  }
+ },
+ {
+  "name": "GitLab pipeline running (noise)",
+  "preset": "gitlab",
+  "body": {
+   "object_kind": "pipeline",
+   "object_attributes": {
+    "id": 33,
+    "ref": "main",
+    "status": "running"
+   },
+   "project": {
+    "id": 15,
+    "name": "Diaspora",
+    "path_with_namespace": "mike/diaspora"
+   }
+  }
+ },
+ {
+  "name": "GitLab merge request merged",
+  "preset": "gitlab",
+  "body": {
+   "object_kind": "merge_request",
+   "user": {
+    "username": "jsmith"
+   },
+   "project": {
+    "id": 15,
+    "name": "Diaspora",
+    "path_with_namespace": "mike/diaspora"
+   },
+   "object_attributes": {
+    "iid": 7,
+    "title": "Faster sync",
+    "action": "merge",
+    "source_branch": "sync",
+    "target_branch": "main",
+    "url": "https://gitlab.example.com/mike/diaspora/-/merge_requests/7"
+   }
+  }
+ },
+ {
+  "name": "Slack-style: text only",
+  "preset": "slack",
+  "body": {
+   "text": "Backup of pve-01 finished: 14 VMs, no errors."
+  }
+ },
+ {
+  "name": "Slack-style: red attachment with fields",
+  "preset": "slack",
+  "body": {
+   "username": "Zabbix",
+   "attachments": [
+    {
+     "color": "danger",
+     "title": "Problem: High CPU on web1",
+     "title_link": "https://zabbix.example.com/tr_events.php?triggerid=1",
+     "text": "CPU load is above 5 for 10 minutes",
+     "fields": [
+      {
+       "title": "Host",
+       "value": "web1",
+       "short": true
+      },
+      {
+       "title": "Severity",
+       "value": "High",
+       "short": true
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "name": "Slack-style: blocks",
+  "preset": "slack",
+  "body": {
+   "blocks": [
+    {
+     "type": "section",
+     "text": {
+      "type": "mrkdwn",
+      "text": "*Deploy finished*"
+     }
+    },
+    {
+     "type": "divider"
+    },
+    {
+     "type": "section",
+     "text": {
+      "type": "mrkdwn",
+      "text": "Release 4.2.0 is live."
+     }
+    }
+   ]
+  }
+ },
+ {
+  "name": "Discord-style: content only",
+  "preset": "discord",
+  "body": {
+   "content": "Download complete: Dune (2021)"
+  }
+ },
+ {
+  "name": "Discord-style: red embed with fields",
+  "preset": "discord",
+  "body": {
+   "username": "Sonarr",
+   "embeds": [
+    {
+     "title": "Health check failed",
+     "description": "Indexer Nyaa is unavailable due to failures",
+     "url": "https://sonarr.example.com/system/status",
+     "color": 15158332,
+     "fields": [
+      {
+       "name": "Since",
+       "value": "21:52"
+      },
+      {
+       "name": "Failures",
+       "value": 3
+      }
+     ],
+     "footer": {
+      "text": "Sonarr 4.0"
+     }
+    }
+   ]
+  }
+ }
+]

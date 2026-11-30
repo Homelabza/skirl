@@ -1,0 +1,58 @@
+# Wazuh (docs/specs/T1b.md, section 3): each alert the manager hands Skirl's
+# integration (deploy/wazuh/custom-skirl), as Wazuh wrote it. The title is
+# the rule's description; the message names the agent, the rule and where
+# it happened, then what matters for the kind of alert, then the log line.
+# The priority is the rule's level (0 to 16) in five bands: 0-3 min, 4-6
+# low, 7-9 default, 10-11 high, 12-16 urgent. A first scan's failed
+# configuration checks (SCA) come one alert each: a kind of their own.
+events:
+  - {id: signin,        label: "Sign-ins",                    default: true}
+  - {id: file,          label: "File changes",                default: true}
+  - {id: vulnerability, label: "Vulnerabilities",             default: true}
+  - {id: malware,       label: "Malware and rootkits",        default: true}
+  - {id: sca,           label: "Configuration checks (SCA)",  default: true}
+  - {id: other,         label: "Everything else",             default: true}
+event: |
+  {{- $g := dig "rule" "groups" list . -}}
+  {{- if or (has "vulnerability-detector" $g) (has "vulnerability" $g) }}vulnerability
+  {{- else if or (has "rootcheck" $g) (has "malware" $g) (has "virustotal" $g) (has "yara" $g) (has "rootkit" $g) }}malware
+  {{- else if or (has "syscheck" $g) (has "syscheck_file" $g) (has "syscheck_registry" $g) }}file
+  {{- else if has "sca" $g }}sca
+  {{- else if or (has "authentication_failed" $g) (has "authentication_failures" $g) (has "authentication_success" $g) (has "invalid_login" $g) (has "sshd" $g) (has "pam" $g) (has "sudo" $g) (has "su" $g) }}signin
+  {{- else }}other{{ end -}}
+priority: |
+  {{- $l := dig "rule" "level" 0.0 . -}}
+  {{- if ge $l 12.0 }}5{{ else if ge $l 10.0 }}4{{ else if ge $l 7.0 }}3{{ else if ge $l 4.0 }}2{{ else }}1{{ end -}}
+tags: |
+  {{- $l := dig "rule" "level" 0.0 . -}}
+  {{- if ge $l 12.0 }}rotating_light,{{ else if ge $l 7.0 }}warning,{{ end }}{{ if ne event "other" }}{{ event }}{{ end }}
+title: |
+  {{- dig "rule" "description" "Wazuh alert" . | shorten 250 -}}
+message: |
+  {{- with .agent }}Agent: {{ .name | default .id }}{{ with .ip }} ({{ . }}){{ end }}\n{{ end -}}
+  {{- with .rule }}Rule {{ .id }}, level {{ .level }}{{ with .groups }} · {{ join ", " . }}{{ end }}\n{{ end -}}
+  {{- with .location }}Where: {{ . }}\n{{ end -}}
+  {{- with .data }}
+  {{- with .dstuser | default .srcuser }}User: {{ . }}\n{{ end -}}
+  {{- with .srcip }}From: {{ . }}{{ with $.data.srcport }} port {{ . }}{{ end }}\n{{ end -}}
+  {{- with .url }}Address: {{ . | shorten 200 }}\n{{ end -}}
+  {{- end -}}
+  {{- if eq event "file" }}{{ with .syscheck }}
+  {{- with .path }}File: {{ . }}{{ end }}{{ with .event }} ({{ . }}){{ end }}\n
+  {{- with .changed_attributes }}Changed: {{ join ", " . }}\n{{ end -}}
+  {{- with .size_before }}Size: {{ . }}{{ with $.syscheck.size_after }} → {{ . }}{{ end }}\n{{ end -}}
+  {{- with .uname_after }}Owner: {{ . }}\n{{ end -}}
+  {{- with .diff }}\n{{ . | shorten 400 }}\n{{ end -}}
+  {{- end }}{{ end -}}
+  {{- if eq event "vulnerability" }}{{ with .data }}{{ with .vulnerability }}
+  {{- .cve }}{{ with .severity }}, {{ . }}{{ end }}{{ with .score }}{{ with .base }} ({{ . }}){{ end }}{{ end }}\n
+  {{- with .package }}Package: {{ .name }}{{ with .version }} {{ . }}{{ end }}\n{{ end -}}
+  {{- with .status }}Status: {{ . }}\n{{ end -}}
+  {{- end }}{{ end }}{{ end -}}
+  {{- if eq event "sca" }}{{ with .data }}{{ with .sca }}
+  {{- with .check }}{{ with .result }}Result: {{ . }}\n{{ end }}{{ with .remediation }}Fix: {{ . | shorten 300 }}\n{{ end }}{{ end -}}
+  {{- with .score }}Score {{ . }}%: {{ $.data.sca.passed }} passed, {{ $.data.sca.failed }} failed of {{ $.data.sca.total_checks }}\n{{ end -}}
+  {{- end }}{{ end }}{{ end -}}
+  {{- if ne event "file" }}{{ with .full_log }}\n{{ . | shorten 500 }}{{ end }}{{ end -}}
+click: |
+  {{- with .data }}{{ with .vulnerability }}{{ with .reference }}{{ first (splitList ", " .) }}{{ end }}{{ end }}{{ end -}}

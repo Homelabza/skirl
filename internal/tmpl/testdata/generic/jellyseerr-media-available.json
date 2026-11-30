@@ -1,0 +1,33 @@
+{
+  "tool": "Jellyseerr (Seerr)",
+  "kind": "requested media now available (MEDIA_AVAILABLE)",
+  "source": "Default JSON payload: https://github.com/seerr-team/seerr/blob/v3.5.2/server/lib/settings/index.ts (notifications.agents.webhook.options.jsonPayload, base64); rendering: server/lib/notifications/agents/webhook.ts; event/subject/message/image: server/subscriber/MediaRequestSubscriber.ts (notifyAvailableMovie -> 'Movie Request Now Available'); variables documented at https://docs.seerr.dev/using-seerr/notifications/webhook (section 'Template Variables')",
+  "retrieved": "2026-11-27",
+  "note": "Reconstructed: the default payload template with its placeholders filled the way webhook.ts renders them (every placeholder becomes a string; '{{{{media}}}}'/'{{{{request}}}}'/'{{{{issue}}}}'/'{{{{comment}}}}' keys become media/request/issue/comment objects or null; '{{{{extra}}}}' becomes extra). Values (movie, ids, user) invented. Requester replaced by fake user 'requester1' / requester1@example.com. Real quirk kept: the default payload uses '{{{{requestedBy_settings_discordId}}}}' but the renderer only knows '..._discordIds', so that value is sent unreplaced. Jellyseerr (fallenbagel/jellyseerr) is now Seerr; same agent.",
+  "content_type": "application/json",
+  "body": {
+    "notification_type": "MEDIA_AVAILABLE",
+    "event": "Movie Request Now Available",
+    "subject": "The Matrix (1999)",
+    "message": "Set in the 22nd century, The Matrix tells the story of a computer hacker who joins a group of underground insurgents fighting the vast and powerful computers who now rule the earth.",
+    "image": "https://image.tmdb.org/t/p/w600_and_h900_bestv2/f89U3ADr1oiB1s9GkdPOEpXUk5H.jpg",
+    "media": {
+      "media_type": "movie",
+      "tmdbId": "603",
+      "tvdbId": "",
+      "status": "AVAILABLE",
+      "status4k": "UNKNOWN"
+    },
+    "request": {
+      "request_id": "42",
+      "requestedBy_email": "requester1@example.com",
+      "requestedBy_username": "requester1",
+      "requestedBy_avatar": "/avatarproxy/6d1a3f0c2b7e4a9f8c5d4e3b2a1f0e9d",
+      "requestedBy_settings_discordId": "{{requestedBy_settings_discordId}}",
+      "requestedBy_settings_telegramChatId": ""
+    },
+    "issue": null,
+    "comment": null,
+    "extra": []
+  }
+}

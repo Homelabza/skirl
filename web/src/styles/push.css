@@ -1,0 +1,529 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* Notifications: the Settings card (docs/design/mockups/phone-install-*.html
+   and phone-allow-*.html), devices, the inbox banner, the sidebar status,
+   topic push settings, delivery lines, the update prompt. */
+
+.notify-card {
+  padding: 28px 0;
+  border-bottom: 1px solid var(--line);
+  scroll-margin-top: 16px;
+}
+
+.notify-plain {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.notify-plain p {
+  margin: 0;
+  max-width: 62ch;
+}
+
+.notify-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  font-family: var(--font-heading);
+  font-weight: 700;
+  font-size: 20px;
+  letter-spacing: -0.01em;
+}
+
+.notify-title .status-icon {
+  width: 18px;
+  height: 18px;
+}
+
+.notify-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.notify-guide,
+.notify-allow {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  max-width: 480px;
+}
+
+.notify-lead {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.notify-lead p {
+  margin: 0;
+}
+
+.notify-big {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-weight: 700;
+  font-size: 34px;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+}
+
+.notify-allow .notify-big {
+  font-size: 40px;
+  line-height: 1.02;
+  letter-spacing: -0.03em;
+}
+
+.install-steps {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.install-step {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr) 28px;
+  gap: 14px;
+  align-items: center;
+  padding: 18px 0;
+  border-top: 1px solid var(--line);
+}
+
+.install-step:last-child {
+  border-bottom: 1px solid var(--line);
+}
+
+.install-num {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--outline);
+  border-radius: 2px;
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-variant-ligatures: none;
+  font-size: 15px;
+}
+
+.install-num.is-first {
+  border-color: var(--accent-fill);
+  background: var(--accent-fill);
+  color: var(--ink);
+  font-weight: 500;
+}
+
+.install-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.install-title {
+  font-weight: 600;
+  font-size: 16px;
+}
+
+.install-hint {
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.install-icon {
+  stroke: var(--text);
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.install-app {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border: 1px solid var(--outline);
+  border-radius: 6px;
+  background: var(--panel);
+}
+
+.install-app span {
+  display: block;
+  width: 8px;
+  height: 8px;
+  background: var(--accent-fill);
+}
+
+.btn-tall {
+  height: 48px;
+  font-size: 15px;
+}
+
+.installed-note {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.example {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.example-alert {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr);
+  gap: 14px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--panel);
+}
+
+.example-alert .prio-5 {
+  width: 26px;
+  height: 26px;
+  font-size: 14px;
+}
+
+.example-body {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.example-meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  font-family: var(--font-mono);
+  font-variant-ligatures: none;
+  font-size: 12px;
+}
+
+.example-topic {
+  color: var(--urgent-text);
+}
+
+.example-time {
+  color: var(--muted);
+}
+
+.example-title {
+  font-weight: 600;
+  font-size: 16px;
+}
+
+.example-text {
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.notify-points {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.notify-points li {
+  padding: 14px 0;
+  border-top: 1px solid var(--line);
+  color: var(--text-2);
+}
+
+.notify-points li:last-child {
+  border-bottom: 1px solid var(--line);
+}
+
+.notify-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.btn-cta {
+  height: 56px;
+  font-size: 17px;
+}
+
+.notify-after {
+  color: var(--muted);
+  font-size: 14px;
+  text-align: center;
+}
+
+/* Devices. */
+
+.device-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--line);
+}
+
+.device-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.device-main {
+  flex: 1 1 280px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.device-label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.device-current {
+  padding: 1px 6px;
+  border: 1px solid var(--accent-line);
+  border-radius: 2px;
+  color: var(--accent-text);
+  font-family: var(--font-mono);
+  font-variant-ligatures: none;
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.device-meta {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.device-state {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--text-2);
+}
+
+.device-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.device-attention {
+  font-size: 13px;
+}
+
+/* A device's history (SEC3 A2), in both device lists. */
+.device-history {
+  font-size: 13px;
+  color: var(--text-2);
+}
+
+.device-history summary {
+  cursor: pointer;
+  color: var(--muted);
+}
+
+.device-history ul {
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.device-history .mono {
+  display: inline-block;
+  min-width: 7ch;
+  color: var(--muted);
+}
+
+.device-rename {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.device-rename .input {
+  flex: 1 1 200px;
+  width: auto;
+}
+
+/* The inbox banner. */
+
+.notify-banner {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px 16px;
+  margin: 16px 36px 0;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--panel);
+  color: var(--text-2);
+}
+
+.notify-banner-actions {
+  display: flex;
+  gap: 8px;
+}
+
+/* The sidebar status, as in the inbox mockup. */
+
+.push-status {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  color: var(--text);
+  text-decoration: none;
+}
+
+.push-status:hover {
+  color: var(--text);
+  border-color: var(--outline);
+}
+
+.push-status .status-icon {
+  margin-top: 2px;
+}
+
+.push-status-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.push-status-title {
+  font-weight: 600;
+  font-size: 13px;
+}
+
+.push-status-sub {
+  color: var(--dim);
+  font-size: 12px;
+}
+
+/* Topic push settings. */
+
+.topic-header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px;
+}
+
+.topic-push {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px;
+}
+
+.topic-muted {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.field-row .select {
+  height: 38px;
+  min-width: 200px;
+}
+
+/* Delivery lines on an open message. */
+
+.delivery-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--text-2);
+  font-size: 13px;
+}
+
+.delivery-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.delivery-device {
+  font-weight: 600;
+}
+
+/* "New version — reload". */
+
+.update-prompt {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px 10px 16px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--panel);
+}
+
+@media (max-width: 719.98px) {
+  .notify-card {
+    padding: 24px 0;
+  }
+
+  .notify-guide,
+  .notify-allow {
+    max-width: none;
+  }
+
+  .notify-banner {
+    margin: 12px 20px 0;
+  }
+
+  .update-prompt {
+    left: 16px;
+    bottom: calc(68px + env(safe-area-inset-bottom));
+  }
+
+  .field-row .select {
+    height: 44px;
+  }
+
+  .topic-header-actions,
+  .topic-push {
+    align-items: stretch;
+  }
+}

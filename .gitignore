@@ -1,0 +1,34 @@
+# Go
+/skirl
+/skirl.exe
+/release/
+*.test
+*.out
+/coverage.*
+
+# Node
+node_modules/
+npm-debug.log*
+*.tsbuildinfo
+*.local
+
+# Web build output (embedded into the binary at build time)
+web/dist/
+
+# End-to-end test output: report, screenshots, the test server's log
+web/e2e-results/
+# The Python tools of `make e2e-integrations` (Apprise, aiontfy)
+web/.venv-integrations/
+
+# Runtime data created by `skirl serve` (default --data-dir)
+/data/
+
+# Claude Code local settings
+.claude/
+
+# OS and editors
+.DS_Store
+.idea/
+.vscode/
+/skirl-e2e
+/skirl-posture

@@ -1,0 +1,131 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Admin: Templates, one template (light)</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Static mockup, reference only (docs/specs/T1a-ui.md). Fonts fall back to system fonts here; the app uses the self-hosted files. -->
+<style>
+:root{--ground:#FFFFFF;--panel:#F6F6F4;--raised:#E9E9E5;--line:#E2E2DD;--line-soft:#EEEEEA;--outline:#C9C9C3;--text:#15171A;--text2:#3A3E45;--muted:#565B64;--dim:#646972;--accent:#FFB224;--accent-text:#9A5B00;--urgent-text:#C2331A;--ok:#0B6BCB;--ink:#15171A}
+body{margin:0;background:var(--ground)}
+a{color:var(--accent-text)}
+button{font:inherit;cursor:pointer}
+.frame{min-height:100vh;display:flex;flex-wrap:wrap;background:var(--ground);color:var(--text);font-family:Inter,system-ui,sans-serif;font-size:14px;line-height:1.45}
+.side{flex:1 1 248px;max-width:248px;box-sizing:border-box;background:var(--panel);border-right:1px solid var(--line);padding:22px 14px;display:flex;flex-direction:column;gap:24px}
+.brand{display:flex;align-items:center;gap:10px;padding:0 10px;font-family:'JetBrains Mono',ui-monospace,monospace;font-weight:500;font-size:15px}
+.brand i{width:10px;height:10px;background:var(--accent);display:inline-block}
+.chip{font-size:11px;color:var(--dim);border:1px solid var(--outline);padding:1px 6px;border-radius:2px}
+.group{display:flex;flex-direction:column;gap:2px}
+.row{display:flex;justify-content:space-between;align-items:center;height:36px;box-sizing:border-box;padding:0 10px;border-radius:4px;color:var(--muted);text-decoration:none}
+.row.topic{font-family:'JetBrains Mono',ui-monospace,monospace;font-size:13px}
+.row.on{background:var(--raised);color:var(--text);font-weight:600}
+.row.connect{padding-left:9px;border:1px solid var(--line);color:var(--text);font-weight:500}
+.count{font-family:'JetBrains Mono',ui-monospace,monospace;font-size:12px;color:var(--accent-text)}
+.head{display:flex;justify-content:space-between;align-items:center;height:36px;padding:0 4px 0 10px}
+.label{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--dim)}
+.new{font-size:12px;color:var(--muted);text-decoration:none;padding:0 6px}
+.foot{margin-top:auto;display:flex;flex-direction:column;gap:10px}
+.seg{display:flex;border:1px solid var(--line);border-radius:4px;overflow:hidden}
+.seg span{flex:1;height:34px;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:13px}
+.seg span.on{background:var(--raised);color:var(--text);font-weight:600}
+main{flex:999 1 560px;min-width:0;display:flex;flex-direction:column}
+header{display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between;align-items:flex-end;padding:30px 36px 20px;border-bottom:1px solid var(--line)}
+h1{margin:0;font-family:'Space Grotesk',system-ui,sans-serif;font-weight:700;font-size:34px;letter-spacing:-.02em;line-height:1.1}
+h2{margin:0;font-family:'Space Grotesk',system-ui,sans-serif;font-weight:700;font-size:20px}
+.sub{margin:4px 0 0;color:var(--dim)}
+.back{display:inline-flex;gap:6px;margin-bottom:8px;color:var(--muted);font-size:13px;text-decoration:none}
+.body{display:flex;flex-direction:column;gap:32px;padding:32px 36px 48px;max-width:760px}
+.list{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+.list a{display:flex;align-items:center;gap:16px;min-height:64px;padding:14px 10px;border-bottom:1px solid var(--line);color:var(--text);text-decoration:none}
+.list .t{display:flex;flex:1;flex-direction:column;gap:3px}
+.list b{font-size:15px}
+.list .w{color:var(--muted);font-size:13px}
+.list .n{color:var(--text2);font-size:13px}
+.list .go{color:var(--dim);font-size:20px}
+.field{display:flex;flex-direction:column;gap:6px;max-width:420px}
+.flabel{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--dim)}
+.hint{font-size:12px;color:var(--dim)}
+.input{height:38px;box-sizing:border-box;padding:0 12px;border:1px solid var(--line);border-radius:4px;background:var(--ground);color:var(--text);font:inherit;display:flex;align-items:center}
+.mono{font-family:'JetBrains Mono',ui-monospace,monospace;font-size:13px}
+.area{height:auto;min-height:84px;padding:8px 12px;align-items:flex-start;white-space:pre-wrap;line-height:1.45}
+.btn{height:38px;padding:0 16px;border-radius:4px;border:1px solid var(--line);background:transparent;color:var(--text);font-weight:600}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--ink)}
+.muted{color:var(--muted);margin:0}
+.grouptitle{font-family:'Space Grotesk',system-ui,sans-serif;font-weight:700;font-size:17px;margin:0}
+.form{display:flex;flex-direction:column;gap:18px;max-width:640px}
+.two{display:grid;grid-template-columns:minmax(520px,1fr) minmax(320px,420px);gap:32px;padding:32px 36px 48px;align-items:start}
+.col{display:flex;flex-direction:column;gap:16px;min-width:0}
+.panel{border:1px solid var(--line);border-radius:6px;background:var(--panel);padding:14px 16px;display:flex;flex-direction:column;gap:10px}
+.evrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.evrow .input:first-child{flex:1 1 170px}
+.evrow .input:nth-child(2){flex:3 1 290px}
+.steps{display:flex;flex-wrap:wrap;gap:8px 20px;margin:0;padding:0;list-style:none;color:var(--muted)}
+.steps li{display:flex;gap:8px;align-items:center}
+.steps .k{display:inline-grid;place-items:center;width:24px;height:24px;border:1px solid var(--outline);border-radius:4px;font-size:13px}
+.steps .cur{color:var(--text);font-weight:600}
+.steps .cur .k{background:var(--accent);border-color:var(--accent);color:var(--ink)}
+.step{display:flex;flex-direction:column;gap:16px;padding:20px;border:1px solid var(--line);border-radius:6px;background:var(--panel)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
+.tile{display:flex;flex-direction:column;gap:6px;padding:12px 14px;border:1px solid var(--line);border-radius:6px;background:var(--ground)}
+.tile span{color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="frame">
+<nav class="side" aria-label="Admin">
+<div class="brand"><i aria-hidden="true"></i><span>skirl</span><span class="chip">admin</span></div>
+<div class="group">
+<a class="row" href="#overview"><span>Overview</span></a>
+<a class="row" href="#people"><span>People</span></a>
+<a class="row" href="#topics"><span>Topics</span></a>
+<a class="row" href="#tokens"><span>Tokens</span></a>
+<a class="row" href="#delivery-log"><span>Delivery log</span></a>
+<a class="row on" href="#templates"><span>Templates</span></a>
+<a class="row" href="#diagnostics"><span>Diagnostics</span><span class="count">1</span></a>
+<a class="row" href="#settings"><span>Settings</span></a>
+</div>
+<div class="foot">
+<div class="seg" role="group" aria-label="Theme"><span class="">Dark</span><span class="on">Light</span><span class="">System</span></div>
+<a class="row" href="#inbox">Back to inbox</a>
+</div>
+</nav>
+<main>
+<header><div><a class="back" href="#templates"><span aria-hidden="true">←</span> Templates</a><h1>New template</h1></div></header>
+<div class="two">
+<div class="col">
+<div class="field"><span class="flabel">Name</span><span class="input mono">alerts-ops</span><span class="hint">a-z, 0-9, _ and -. The name of a built-in replaces it.</span></div>
+<div class="field" style="max-width:none"><span class="flabel">Title</span><span class="input mono area">{{ .commonLabels.alertname }} · {{ .commonLabels.instance }}
+
+
+</span><span class="hint">ntfy’s part. Empty: none.</span></div>
+<div class="field" style="max-width:none"><span class="flabel">Message</span><span class="input mono area">{{ range .alerts }}{{ .annotations.summary }}
+{{ .annotations.description }}
+{{ end }}
+
+</span><span class="hint">ntfy’s part. Rendered against the JSON body; empty is “triggered”.</span></div>
+<div class="field" style="max-width:none"><span class="flabel">Priority</span><span class="input mono area">{{ if eq .status "firing" }}4{{ else }}2{{ end }}
+
+
+</span><span class="hint">ntfy’s part: 1–5 or min, low, default, high, urgent. Empty: the request’s.</span></div>
+<div class="col" style="gap:8px"><span class="flabel">Events a sender can choose</span>
+<div class="evrow"><span class="input mono">firing</span><span class="input">Alerts firing</span><span>☑ On</span><button class="btn" type="button" style="height:30px;border:0;color:var(--muted)">Remove</button></div>
+<div class="evrow"><span class="input mono">resolved</span><span class="input">Alerts resolved</span><span>☑ On</span><button class="btn" type="button" style="height:30px;border:0;color:var(--muted)">Remove</button></div>
+</div>
+<div style="display:flex;gap:12px"><button class="btn primary" type="button">Save</button></div>
+</div>
+<div class="col" style="gap:28px">
+<div class="panel"><div style="display:flex;justify-content:space-between;align-items:baseline"><h2>How templates work</h2><span class="hint" style="text-decoration:underline">Fold away</span></div>
+<ul style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:6px"><li>Text between <code>{{</code> and <code>}}</code> is filled in from the sample’s JSON: <code>{{ .monitor.name }}</code> reads a field.</li><li><code>{{ .note | default "none" }}</code> gives a fallback.</li><li>The preview shows the message as you type.</li></ul>
+<div class="field"><span class="flabel">Find a function</span><span class="input"></span></div></div>
+<div class="col"><h2>Sample</h2><div class="field"><span class="flabel">JSON body</span><span class="input mono area">{
+  "status": "firing",
+  "commonLabels": { "alertname": "DiskAlmostFull" }
+}</span></div></div>
+<div class="col"><h2>Preview</h2><div class="panel" style="flex-direction:row;gap:14px"><span class="input mono" style="width:24px;height:24px;justify-content:center;padding:0;border-color:var(--accent)">4</span><div><b>DiskAlmostFull · nas01:9100</b><p class="muted">Volume 2 is at 91%</p></div></div></div>
+</div>
+</div>
+</main>
+</div>
+</body>
+</html>

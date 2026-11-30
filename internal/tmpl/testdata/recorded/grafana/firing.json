@@ -1,0 +1,63 @@
+{
+ "source": "captured from a real grafana/grafana:13.3.2@sha256:81556409ba48b2b922e0adb69a2511337d8ba7578f11962eefa6149a2d815101 container on 2026-11-26T03:18:15Z (grafana/drive.sh with grafana/provisioning; capture 1795663095025-0120-POST-grafana_alerts.json). Secret and transport headers removed.",
+ "headers": {
+  "User-Agent": "Grafana",
+  "Content-Type": "application/json"
+ },
+ "body": {
+  "receiver": "skirl",
+  "status": "firing",
+  "alerts": [
+   {
+    "status": "firing",
+    "labels": {
+     "alertname": "High CPU",
+     "grafana_folder": "Servers",
+     "instance": "pve-01",
+     "severity": "critical"
+    },
+    "annotations": {
+     "description": "pve-01 has been above 90% CPU.",
+     "summary": "CPU above 90% for 10 minutes"
+    },
+    "startsAt": "2026-11-26T03:18:10Z",
+    "endsAt": "0001-01-01T00:00:00Z",
+    "generatorURL": "http://localhost:18220/alerting/grafana/skirl-single/view?orgId=1",
+    "fingerprint": "9add0ec8d51e6907",
+    "silenceURL": "http://localhost:18220/alerting/silence/new?alertmanager=grafana&matcher=__alert_rule_uid__%3Dskirl-single&matcher=instance%3Dpve-01&matcher=severity%3Dcritical&orgId=1",
+    "dashboardURL": "http://localhost:18220/d/skirl-m6c?from=1795659490000&orgId=1&to=1795663095020",
+    "panelURL": "http://localhost:18220/d/skirl-m6c?from=1795659490000&orgId=1&to=1795663095020&viewPanel=1",
+    "ruleUID": "skirl-single",
+    "values": {
+     "B": 2,
+     "C": 1
+    },
+    "valueString": "[ var='B' labels={instance=pve-01} type='reduce' value=2 ], [ var='C' labels={instance=pve-01} type='threshold' value=1 ]",
+    "orgId": 1
+   }
+  ],
+  "groupLabels": {
+   "alertname": "High CPU",
+   "grafana_folder": "Servers"
+  },
+  "commonLabels": {
+   "alertname": "High CPU",
+   "grafana_folder": "Servers",
+   "instance": "pve-01",
+   "severity": "critical"
+  },
+  "commonAnnotations": {
+   "description": "pve-01 has been above 90% CPU.",
+   "summary": "CPU above 90% for 10 minutes"
+  },
+  "externalURL": "http://localhost:18220/",
+  "appVersion": "13.3.2",
+  "version": "1",
+  "groupKey": "{}:{alertname=\"High CPU\", grafana_folder=\"Servers\"}",
+  "truncatedAlerts": 0,
+  "orgId": 1,
+  "title": "[FIRING:1] High CPU Servers (pve-01 critical)",
+  "state": "alerting",
+  "message": "**Firing**\n\nValue: B=2, C=1\nLabels:\n - alertname = High CPU\n - grafana_folder = Servers\n - instance = pve-01\n - severity = critical\nAnnotations:\n - description = pve-01 has been above 90% CPU.\n - summary = CPU above 90% for 10 minutes\nSource: http://localhost:18220/alerting/grafana/skirl-single/view?orgId=1\nSilence: http://localhost:18220/alerting/silence/new?alertmanager=grafana&matcher=__alert_rule_uid__%3Dskirl-single&matcher=instance%3Dpve-01&matcher=severity%3Dcritical&orgId=1\nDashboard: http://localhost:18220/d/skirl-m6c?from=1795659490000&orgId=1&to=1795663095020\nPanel: http://localhost:18220/d/skirl-m6c?from=1795659490000&orgId=1&to=1795663095020&viewPanel=1\n"
+ }
+}

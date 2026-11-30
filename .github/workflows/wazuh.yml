@@ -1,0 +1,73 @@
+name: Wazuh
+
+# docs/specs/T1b.md, section 3: a real Wazuh manager, set up by following the
+# Wazuh entry's steps on Send to this topic and nothing else, delivers an
+# alert to Skirl (web/e2e/wazuh.spec.ts); then its wazuh user plants links at
+# every name the script uses and root runs the steps again, which must write
+# nothing through them (COMP1). Not on every push: the manager's
+# image is over a gigabyte, and at its first start the manager unpacks its
+# CVE database (about 11 GB more on disk). By hand, weekly, and on a pull
+# request that changes the integration. (CI runs the integration script
+# itself with real alerts on every push: web/e2e/webhooks.spec.ts.)
+# Runners: as CI.yml's header says.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '23 4 * * 1'
+  pull_request:
+    paths:
+      - .github/workflows/wazuh.yml
+      - deploy/wazuh/**
+      - internal/tmpl/builtin/wazuh.yml
+      - web/e2e/wazuh.spec.ts
+      - web/src/topic/webhookSnippets.ts
+
+permissions:
+  contents: read
+
+env:
+  CGO_ENABLED: "0"
+  NODE_VERSION: "26"
+  SKIRL_E2E_ID: -${{ github.run_id }}-${{ github.run_attempt }}
+
+# Actions are pinned to commit SHAs; the comment names the release.
+jobs:
+  manager:
+    name: A Wazuh manager following the on-screen steps
+    runs-on: ${{ fromJSON(vars.RUNS_ON || '"ubuntu-latest"') }}
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Clear what an earlier run left
+        run: bash "$GITHUB_WORKSPACE/scripts/ci/cleanup.sh"
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: ${{ runner.environment == 'github-hosted' }}
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Web app
+        run: npm ci && npm run build
+        working-directory: web
+      - name: Build the test binary
+        run: go build -trimpath -tags e2epush -o skirl-e2e ./cmd/skirl
+      - name: The manager, the steps, a test alert
+        run: npx playwright test --project=wazuh
+        working-directory: web
+        env:
+          SKIRL_BIN: ../skirl-e2e
+          SKIRL_E2E_WAZUH: "1"
+          SKIRL_E2E_HOOK_PORT: "18580"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: wazuh-results
+          path: web/e2e-results
+          if-no-files-found: warn
+          retention-days: 14
+      - name: Leave nothing behind
+        if: always()
+        run: bash "$GITHUB_WORKSPACE/scripts/ci/cleanup.sh" --check

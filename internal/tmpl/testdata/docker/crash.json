@@ -1,0 +1,20 @@
+{
+ "tool": "skirl-docker",
+ "kind": "crash",
+ "source": "made by skirl-docker's rules from a scripted die event (exit code 1 after 3 h 12 min; internal/dockerwatch/rules_test.go)",
+ "retrieved": "2026-11-27",
+ "note": "a process exiting 1, nobody having stopped it",
+ "content_type": "application/json",
+ "events": "crash,oom,unhealthy,recovered,restart_loop",
+ "body": {
+  "event": "crash",
+  "host": "pve01",
+  "container": "nextcloud",
+  "container_id": "nextcloud000",
+  "image": "nextcloud:29",
+  "time": "2026-11-27T15:12:00Z",
+  "exit_code": 1,
+  "ran_for": "3 hours 12 minutes",
+  "ran_seconds": 11520
+ }
+}

@@ -1,0 +1,77 @@
+{
+ "tool": "Wazuh",
+ "kind": "fim-file-added",
+ "source": "captured from wazuh-manager 4.14.11-1 (arm64, the Ubuntu 24.04 package from packages.wazuh.com/4.x/apt) running alone in a disposable ubuntu:24.04 container on 2026-11-27: the alert as /var/ossec/logs/alerts/alerts.json held it, unchanged",
+ "retrieved": "2026-11-27",
+ "note": "How it was triggered: printf ... > /srv/skirl-fim/site.conf",
+ "content_type": "application/json",
+ "body": {
+  "timestamp": "2026-11-27T18:17:00.835+0000",
+  "rule": {
+   "level": 5,
+   "description": "File added to the system.",
+   "id": "554",
+   "firedtimes": 1,
+   "mail": false,
+   "groups": [
+    "ossec",
+    "syscheck",
+    "syscheck_entry_added",
+    "syscheck_file"
+   ],
+   "pci_dss": [
+    "11.5"
+   ],
+   "gpg13": [
+    "4.11"
+   ],
+   "gdpr": [
+    "II_5.1.f"
+   ],
+   "hipaa": [
+    "164.312.c.1",
+    "164.312.c.2"
+   ],
+   "nist_800_53": [
+    "SI.7"
+   ],
+   "tsc": [
+    "PI1.4",
+    "PI1.5",
+    "CC6.1",
+    "CC6.8",
+    "CC7.2",
+    "CC7.3"
+   ]
+  },
+  "agent": {
+   "id": "000",
+   "name": "wazuh-research"
+  },
+  "manager": {
+   "name": "wazuh-research"
+  },
+  "id": "1795803420.1204456",
+  "full_log": "File '/srv/skirl-fim/site.conf' added\nMode: realtime\n",
+  "syscheck": {
+   "path": "/srv/skirl-fim/site.conf",
+   "mode": "realtime",
+   "size_after": "36",
+   "perm_after": "rw-r--r--",
+   "uid_after": "0",
+   "gid_after": "0",
+   "md5_after": "770add877251750bd97fa2b0db3ab5be",
+   "sha1_after": "2869059ecc66ba52c7eea135f13a2e73accddfb4",
+   "sha256_after": "b10dce74cc7778cac416ea8382ffbe573fdcadcc5c3aa5972bdf2772140a73cd",
+   "uname_after": "root",
+   "gname_after": "root",
+   "mtime_after": "2026-11-27T18:17:00",
+   "inode_after": 1244191,
+   "event": "added"
+  },
+  "decoder": {
+   "name": "syscheck_new_entry"
+  },
+  "location": "syscheck"
+ }
+}

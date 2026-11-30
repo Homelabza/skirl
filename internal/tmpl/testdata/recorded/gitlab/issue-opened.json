@@ -1,0 +1,173 @@
+{
+ "source": "https://docs.gitlab.com/user/project/integrations/webhook_events/ section \"Work item events\" (https://gitlab.com/gitlab-org/gitlab/-/blob/v19.6.2-ee/doc/user/project/integrations/webhook_events.md line 296, GitLab v19.6.2-ee) Secret and transport headers removed.",
+ "headers": {
+  "Content-Type": "application/json",
+  "User-Agent": "GitLab/19.6.2-ee",
+  "X-Gitlab-Event": "Issue Hook",
+  "X-Gitlab-Instance": "https://gitlab.example.com",
+  "X-Gitlab-Webhook-UUID": "dbb25c77-9979-5549-83f3-2b3d85efa241",
+  "X-Gitlab-Event-UUID": "c609c5d7-35a6-5ddf-b998-c0867f000d6a",
+  "Idempotency-Key": "cafa5b53-c6b4-5809-a88b-9a7defb3e426",
+  "webhook-id": "cafa5b53-c6b4-5809-a88b-9a7defb3e426",
+  "webhook-timestamp": "1795600000"
+ },
+ "body": {
+  "object_kind": "issue",
+  "event_type": "issue",
+  "user": {
+   "id": 1,
+   "name": "Administrator",
+   "username": "root",
+   "avatar_url": "http://www.gravatar.com/avatar/e64c7d89f26bd1972efa854d13d7dd61?s=40&d=identicon",
+   "email": "admin@example.com"
+  },
+  "project": {
+   "id": 1,
+   "name": "Gitlab Test",
+   "description": "Aut reprehenderit ut est.",
+   "web_url": "http://example.com/gitlabhq/gitlab-test",
+   "avatar_url": null,
+   "git_ssh_url": "git@example.com:gitlabhq/gitlab-test.git",
+   "git_http_url": "http://example.com/gitlabhq/gitlab-test.git",
+   "namespace": "GitlabHQ",
+   "visibility_level": 20,
+   "path_with_namespace": "gitlabhq/gitlab-test",
+   "default_branch": "master",
+   "ci_config_path": null,
+   "homepage": "http://example.com/gitlabhq/gitlab-test",
+   "url": "http://example.com/gitlabhq/gitlab-test.git",
+   "ssh_url": "git@example.com:gitlabhq/gitlab-test.git",
+   "http_url": "http://example.com/gitlabhq/gitlab-test.git"
+  },
+  "object_attributes": {
+   "id": 301,
+   "title": "New API: create/update/delete file",
+   "assignee_ids": [
+    51
+   ],
+   "assignee_id": 51,
+   "author_id": 51,
+   "project_id": 14,
+   "created_at": "2013-12-03T17:15:43.000Z",
+   "updated_at": "2013-12-03T17:15:43.000Z",
+   "updated_by_id": 1,
+   "last_edited_at": null,
+   "last_edited_by_id": null,
+   "relative_position": 0,
+   "description": "Create new API for manipulations with repository",
+   "milestone_id": null,
+   "state_id": 1,
+   "confidential": false,
+   "discussion_locked": true,
+   "due_date": null,
+   "start_date": null,
+   "moved_to_id": null,
+   "duplicated_to_id": null,
+   "time_estimate": 0,
+   "total_time_spent": 0,
+   "time_change": 0,
+   "human_total_time_spent": null,
+   "human_time_estimate": null,
+   "human_time_change": null,
+   "weight": null,
+   "health_status": "at_risk",
+   "type": "Issue",
+   "iid": 23,
+   "url": "http://example.com/diaspora/issues/23",
+   "state": "opened",
+   "action": "open",
+   "severity": "high",
+   "escalation_status": "triggered",
+   "escalation_policy": {
+    "id": 18,
+    "name": "Engineering On-call"
+   },
+   "labels": [
+    {
+     "id": 206,
+     "title": "API",
+     "color": "#ffffff",
+     "project_id": 14,
+     "created_at": "2013-12-03T17:15:43.000Z",
+     "updated_at": "2013-12-03T17:15:43.000Z",
+     "template": false,
+     "description": "API related issues",
+     "type": "ProjectLabel",
+     "group_id": 41
+    }
+   ]
+  },
+  "repository": {
+   "name": "Gitlab Test",
+   "url": "http://example.com/gitlabhq/gitlab-test.git",
+   "description": "Aut reprehenderit ut est.",
+   "homepage": "http://example.com/gitlabhq/gitlab-test"
+  },
+  "assignees": [
+   {
+    "name": "User1",
+    "username": "user1",
+    "avatar_url": "http://www.gravatar.com/avatar/e64c7d89f26bd1972efa854d13d7dd61?s=40&d=identicon"
+   }
+  ],
+  "assignee": {
+   "name": "User1",
+   "username": "user1",
+   "avatar_url": "http://www.gravatar.com/avatar/e64c7d89f26bd1972efa854d13d7dd61?s=40&d=identicon"
+  },
+  "labels": [
+   {
+    "id": 206,
+    "title": "API",
+    "color": "#ffffff",
+    "project_id": 14,
+    "created_at": "2013-12-03T17:15:43.000Z",
+    "updated_at": "2013-12-03T17:15:43.000Z",
+    "template": false,
+    "description": "API related issues",
+    "type": "ProjectLabel",
+    "group_id": 41
+   }
+  ],
+  "changes": {
+   "updated_by_id": {
+    "previous": null,
+    "current": 1
+   },
+   "updated_at": {
+    "previous": "2017-09-15T16:50:55.000Z",
+    "current": "2017-09-15T16:52:00.000Z"
+   },
+   "labels": {
+    "previous": [
+     {
+      "id": 206,
+      "title": "API",
+      "color": "#ffffff",
+      "project_id": 14,
+      "created_at": "2013-12-03T17:15:43.000Z",
+      "updated_at": "2013-12-03T17:15:43.000Z",
+      "template": false,
+      "description": "API related issues",
+      "type": "ProjectLabel",
+      "group_id": 41
+     }
+    ],
+    "current": [
+     {
+      "id": 205,
+      "title": "Platform",
+      "color": "#123123",
+      "project_id": 14,
+      "created_at": "2013-12-03T17:15:43.000Z",
+      "updated_at": "2013-12-03T17:15:43.000Z",
+      "template": false,
+      "description": "Platform related issues",
+      "type": "ProjectLabel",
+      "group_id": 41
+     }
+    ]
+   }
+  }
+ }
+}

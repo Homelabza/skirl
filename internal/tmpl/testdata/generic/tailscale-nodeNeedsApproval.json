@@ -1,0 +1,24 @@
+{
+  "tool": "Tailscale",
+  "kind": "nodeNeedsApproval (single-event delivery)",
+  "source": "https://tailscale.com/kb/1213/webhooks , section 'Events payload' (the nodeNeedsApproval element of the example)",
+  "retrieved": "2026-11-27",
+  "note": "Single-element array cut from the documented 9-event example payload (Tailscale may batch several events in one POST, but the root is always an array). Element itself verbatim; example.com addresses kept.",
+  "content_type": "application/json",
+  "body": [
+    {
+      "timestamp": "2022-09-21T13:59:02.949278-04:00",
+      "version": 1,
+      "type": "nodeNeedsApproval",
+      "tailnet": "example.com",
+      "message": "Node alice-workstation1.yak-bebop.ts.net needs approval",
+      "data": {
+        "nodeID": "nFJw3SRKTM59",
+        "deviceName": "alice-workstation1.yak-bebop.ts.net",
+        "managedBy": "alice@example.com",
+        "actor": "alice@example.com",
+        "url": "https://console.tailscale.com/admin/machines/100.12.345.67"
+      }
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "tool": "TrueNAS (Slack alert service)",
+  "kind": "alert cleared",
+  "source": "https://github.com/truenas/middleware/blob/TS-25.10.8/src/middlewared/middlewared/alert/service/slack.py (body {\"text\": html.escape(html2text(format_alerts(...)))}) + format_alerts in src/middlewared/middlewared/alert/base.py and alert text in alert/source/volume_status.py (VolumeStatusAlertClass) @ TS-25.10.8",
+  "retrieved": "2026-11-27",
+  "note": "TrueNAS has no generic webhook alert service; its Slack (and Mattermost) services POST Slack-style JSON to any URL, so pointing the Slack 'Webhook URL' at a generic receiver yields this. Rendered by running the source's format_alerts logic + html2text 2025.4.15 locally; hostname 'truenas', pool 'tank' and the vdev GUID are invented. There is no id field: new and cleared alerts can only be paired by the alert text.",
+  "content_type": "application/json",
+  "body": {
+    "text": "TrueNAS @ truenas  \n  \nThe following alert has been cleared:\n\n  * Pool tank state is DEGRADED: One or more devices are faulted in response to persistent errors. Sufficient replicas exist for the pool to continue functioning in a degraded state.  \nThe following devices are not healthy:\n\n    * Disk 11520393743839234145 is FAULTED\n\n"
+  }
+}

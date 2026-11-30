@@ -1,0 +1,121 @@
+{
+  "_": "What the server answers with the T5 fields (docs/specs/T5.md; the fixers' contract 4), for the web app's tests. Example values only.",
+  "pushKey": { "public_key": "BExampleKeyReplaceWithYourServersOwnKeyAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", "worker_build": "mhx2k9q1" },
+  "device": {
+    "id": 2,
+    "label": "Skirl app on iPhone",
+    "platform": "iOS",
+    "installed": true,
+    "origin": "https://notify.example.com",
+    "state": "waiting",
+    "created_at": 1764320000,
+    "last_seen_at": 1764330000,
+    "last_sent_at": 1764330100,
+    "endpoint_hash": "3f1c0e0d5c2b7a9e8d6f4a3b2c1d0e9f8a7b6c5d4e3f2a1b0c9d8e7f6a5b4c3d",
+    "worker_build": "mhw7c3p0",
+    "needs_update": true,
+    "last_error": { "step": "badge", "error": "TypeError", "message": "setAppBadge is not a function", "at": 1764330101 }
+  },
+  "deviceCurrent": {
+    "id": 3,
+    "label": "Chrome on macOS",
+    "platform": "macOS",
+    "installed": false,
+    "origin": "https://notify.example.com",
+    "state": "receiving",
+    "created_at": 1764320000,
+    "last_seen_at": 1764330000,
+    "last_received_at": 1764330050,
+    "endpoint_hash": "0a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f9",
+    "worker_build": "mhx2k9q1",
+    "needs_update": false
+  },
+  "adminDevices": {
+    "rows": [
+      {
+        "user_id": 1,
+        "user": "owner",
+        "display_name": "Owner",
+        "device_id": 2,
+        "label": "Skirl app on iPhone",
+        "state": "waiting",
+        "reason": "1 message is waiting. It arrives when the browser is running.",
+        "last_received_at": 0,
+        "worker_build": "mhw7c3p0",
+        "needs_update": true,
+        "last_error": { "step": "show", "error": "TypeError", "message": "Call to showNotification() while handling a `push` event did not include NotificationOptions that specify a valid defaultAction url", "at": 1764330101 }
+      },
+      {
+        "user_id": 1,
+        "user": "owner",
+        "display_name": "Owner",
+        "device_id": 3,
+        "label": "Chrome on macOS",
+        "state": "receiving",
+        "reason": "",
+        "last_received_at": 1764330050,
+        "worker_build": "mhx2k9q1",
+        "needs_update": false
+      },
+      {
+        "user_id": 4,
+        "user": "sam",
+        "display_name": "Sam",
+        "device_id": 7,
+        "label": "Firefox on Linux",
+        "state": "waiting",
+        "reason": "Notifications are on, but none has arrived yet.",
+        "last_received_at": 0,
+        "worker_build": "",
+        "needs_update": false
+      }
+    ],
+    "devices": 3,
+    "people": 2,
+    "not_receiving": 1,
+    "by_state": { "receiving": 1, "waiting": 2 }
+  },
+  "deliverySent": { "id": 41, "device_id": 2, "device_label": "Skirl app on iPhone", "device_platform": "iOS", "status": "sent", "attempts": 1, "created_at": 1764330100, "sent_at": 1764330100 },
+  "deliveryReceived": { "id": 41, "device_id": 2, "device_label": "Skirl app on iPhone", "device_platform": "iOS", "status": "received", "attempts": 1, "created_at": 1764330100, "sent_at": 1764330100, "received_at": 1764330101 },
+  "deliveryHandlerFailed": {
+    "id": 41,
+    "device_id": 2,
+    "device_label": "Skirl app on iPhone",
+    "device_platform": "iOS",
+    "status": "received",
+    "attempts": 1,
+    "created_at": 1764330100,
+    "sent_at": 1764330100,
+    "received_at": 1764330101,
+    "handler": { "step": "badge", "error": "TypeError", "message": "setAppBadge is not a function", "at": 1764330101 }
+  },
+  "deliveryShowFailed": {
+    "id": 42,
+    "device_id": 3,
+    "device_label": "Chrome on macOS",
+    "device_platform": "macOS",
+    "status": "received",
+    "attempts": 1,
+    "created_at": 1764330100,
+    "sent_at": 1764330100,
+    "received_at": 1764330101,
+    "handler": { "step": "show", "error": "TypeError", "message": "Failed to execute 'showNotification'", "at": 1764330101 }
+  },
+  "logRow": {
+    "id": 41,
+    "message_id": "aB3dE5fG7hJ9",
+    "message_title": "Mail server down",
+    "message_text": "SMTP port 25 not responding",
+    "topic": "alerts",
+    "user": "owner",
+    "device_id": 2,
+    "device": "Skirl app on iPhone",
+    "status": "received",
+    "reason": "",
+    "attempts": 1,
+    "created_at": 1764330100,
+    "sent_at": 1764330100,
+    "received_at": 1764330101,
+    "handler": { "step": "actions", "error": "ReferenceError", "message": "Notification is not defined", "at": 1764330101 }
+  }
+}

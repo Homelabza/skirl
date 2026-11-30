@@ -1,0 +1,23 @@
+# Caddy in front of Skirl: this is all it needs. Caddy gets the certificate itself,
+# and answers plain HTTP on port 80 with a redirect to the same address on HTTPS.
+# Change notify.example.com, then: caddy reload --config /etc/caddy/Caddyfile
+# Skirl listens on 127.0.0.1:8080 (skirl serve --listen 127.0.0.1:8080).
+# Made from the setup wizard's fix table (web/src/setup/fixes.ts) and tested against the real proxy in CI (web/e2e/proxies.spec.ts).
+# HSTS: none here. Skirl sends it itself once you turn on Admin → Settings → HTTPS only, and turning it off there undoes it.
+
+{
+	# Caddy's error log would name each failed request whole: cut receipt tokens, file ids and the query (?auth=) out of its address, and drop its headers.
+	log default {
+		format filter {
+			wrap json
+			fields {
+				request>uri regexp "(/receipts/+)[^/?]+|(/files?/+[^/?]{6})[^/?]+|(\?).*" "${1}${2}${3}…"
+				request>headers delete
+			}
+		}
+	}
+}
+
+notify.example.com {
+	reverse_proxy 127.0.0.1:8080
+}

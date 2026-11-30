@@ -1,0 +1,2484 @@
+{
+  "_": "What Diagnostics reads in each scene of internal/api/diagnostics_agree_test.go, which writes it (go test ./internal/api -run DiagnosticsSaysWhatTheListsSay -update-states). web/src/routes/diagnosticsAgree.test.tsx renders each.",
+  "scenes": [
+    {
+      "name": "a fresh server, its first scheduled run",
+      "now": 1795000000,
+      "diagnostics": {
+        "last": {
+          "at": 1795000000,
+          "checks": [
+            {
+              "id": "database",
+              "status": "pass",
+              "found": "SQLite at skirl.db: a write and a read worked.",
+              "detail": {
+                "engine": "SQLite",
+                "location": "skirl.db"
+              }
+            },
+            {
+              "id": "trusted-proxies",
+              "status": "pass",
+              "found": "Proxy mode is off: every visitor counts by the address it connects from."
+            },
+            {
+              "id": "push-keys",
+              "status": "pass",
+              "found": "The push key pair is in place."
+            },
+            {
+              "id": "push-reach",
+              "status": "skipped",
+              "found": "No device uses a push service yet. Run checks again to try Google, Mozilla and Apple.",
+              "services": [
+                {
+                  "host": "fcm.googleapis.com",
+                  "name": "Google (Chrome, Android)",
+                  "ok": false,
+                  "not_checked": true
+                },
+                {
+                  "host": "updates.push.services.mozilla.com",
+                  "name": "Mozilla (Firefox)",
+                  "ok": false,
+                  "not_checked": true
+                },
+                {
+                  "host": "web.push.apple.com",
+                  "name": "Apple (Safari, iPhone, iPad)",
+                  "ok": false,
+                  "not_checked": true
+                }
+              ]
+            },
+            {
+              "id": "devices",
+              "status": "warn",
+              "found": "0 devices receiving, 0 waiting, 0 failing. 1 person has no device receiving.",
+              "means": "They miss notifications on their phones and desktops.",
+              "fix": "The Devices list says why for each one: send them the install link, or ask them to turn notifications on again.",
+              "counts": {
+                "failing": 0,
+                "handler_errors": 0,
+                "needs_test": 0,
+                "needs_update": 0,
+                "not_receiving": 1,
+                "people": 1,
+                "receiving": 0,
+                "test_build": 0,
+                "test_failed": 0,
+                "test_stale": 0,
+                "waiting": 0
+              }
+            },
+            {
+              "id": "device-sign-ins",
+              "status": "pass",
+              "found": "Every device is tied to the sign-in it was turned on in: signing out there stops its notifications.",
+              "counts": {
+                "untied": 0
+              }
+            },
+            {
+              "id": "deliveries",
+              "status": "pass",
+              "found": "Nothing was published in the last 24 hours, so there was nothing to send. Nothing to do.",
+              "counts": {
+                "busy": 0,
+                "failed": 0,
+                "messages": 0,
+                "network": 0,
+                "queued": 0,
+                "received": 0,
+                "refused": 0,
+                "restarted": 0,
+                "sent": 0,
+                "skipped": 0,
+                "stopped": 0,
+                "tests": 0
+              }
+            },
+            {
+              "id": "admin-sends",
+              "status": "pass",
+              "found": "No admin's token or password was refused on a topic a member runs in the last 24 hours."
+            }
+          ]
+        },
+        "running": false
+      },
+      "devices": {
+        "rows": [
+          {
+            "user_id": 1,
+            "user": "admin",
+            "display_name": "",
+            "label": "No device yet",
+            "state": "off",
+            "reason": "Signed in, but notifications are not on in any browser yet. A sign-in on a shared computer never gets them.",
+            "last_received_at": 0,
+            "worker_build": "",
+            "needs_update": false
+          }
+        ],
+        "devices": 0,
+        "people": 1,
+        "not_receiving": 1,
+        "by_state": {}
+      },
+      "recent": [],
+      "overview": {
+        "busiest": [],
+        "deliveries_24h": {},
+        "deliveries_7d": {},
+        "devices": {},
+        "messages_24h": 0,
+        "messages_7d": 0,
+        "signed_in": {
+          "people": 1,
+          "sessions": 1
+        },
+        "topics": 1,
+        "users": 1
+      }
+    },
+    {
+      "name": "the owner's walk-through: the wizard's run, then a device, its tests and five messages",
+      "now": 1795000000,
+      "diagnostics": {
+        "last": {
+          "at": 1795000000,
+          "checks": [
+            {
+              "id": "database",
+              "status": "pass",
+              "found": "SQLite at skirl.db: a write and a read worked.",
+              "detail": {
+                "engine": "SQLite",
+                "location": "skirl.db"
+              }
+            },
+            {
+              "id": "trusted-proxies",
+              "status": "pass",
+              "found": "Proxy mode is off: every visitor counts by the address it connects from."
+            },
+            {
+              "id": "push-keys",
+              "status": "pass",
+              "found": "The push key pair is in place."
+            },
+            {
+              "id": "push-reach",
+              "status": "pass",
+              "found": "Every push service answers: Google, Mozilla and Apple.",
+              "services": [
+                {
+                  "host": "fcm.googleapis.com",
+                  "name": "Google (Chrome, Android)",
+                  "ok": true
+                },
+                {
+                  "host": "updates.push.services.mozilla.com",
+                  "name": "Mozilla (Firefox)",
+                  "ok": true
+                },
+                {
+                  "host": "web.push.apple.com",
+                  "name": "Apple (Safari, iPhone, iPad)",
+                  "ok": true
+                }
+              ]
+            },
+            {
+              "id": "devices",
+              "status": "pass",
+              "found": "1 device receiving, 0 waiting, 0 failing.",
+              "counts": {
+                "failing": 0,
+                "handler_errors": 0,
+                "needs_test": 0,
+                "needs_update": 0,
+                "not_receiving": 0,
+                "people": 1,
+                "receiving": 1,
+                "test_build": 0,
+                "test_failed": 0,
+                "test_stale": 0,
+                "waiting": 0
+              }
+            },
+            {
+              "id": "device-sign-ins",
+              "status": "pass",
+              "found": "Every device is tied to the sign-in it was turned on in: signing out there stops its notifications.",
+              "counts": {
+                "untied": 0
+              }
+            },
+            {
+              "id": "deliveries",
+              "status": "pass",
+              "found": "In the last 24 hours 7 notifications were sent, and all were received.",
+              "counts": {
+                "busy": 0,
+                "failed": 0,
+                "messages": 5,
+                "network": 0,
+                "queued": 0,
+                "received": 7,
+                "refused": 0,
+                "restarted": 0,
+                "sent": 0,
+                "skipped": 0,
+                "stopped": 0,
+                "tests": 2
+              }
+            },
+            {
+              "id": "admin-sends",
+              "status": "pass",
+              "found": "No admin's token or password was refused on a topic a member runs in the last 24 hours."
+            }
+          ]
+        },
+        "running": false
+      },
+      "devices": {
+        "rows": [
+          {
+            "user_id": 1,
+            "user": "admin",
+            "display_name": "",
+            "device_id": 1,
+            "label": "Chrome on macOS",
+            "state": "receiving",
+            "reason": "",
+            "last_received_at": 1794999940,
+            "worker_build": "b2",
+            "needs_update": false,
+            "history": [
+              {
+                "at": 1794999940,
+                "kind": "confirmed",
+                "detail": "b2"
+              }
+            ]
+          }
+        ],
+        "devices": 1,
+        "people": 1,
+        "not_receiving": 0,
+        "by_state": {
+          "receiving": 1
+        }
+      },
+      "recent": [
+        {
+          "id": "msg000000012",
+          "topic": "alerts",
+          "time": 1794999940,
+          "counts": {
+            "received": 1
+          },
+          "total": 1,
+          "not_received": []
+        },
+        {
+          "id": "msg000000010",
+          "topic": "alerts",
+          "time": 1794999880,
+          "counts": {
+            "received": 1
+          },
+          "total": 1,
+          "not_received": []
+        },
+        {
+          "id": "msg000000008",
+          "topic": "alerts",
+          "time": 1794999820,
+          "counts": {
+            "received": 1
+          },
+          "total": 1,
+          "not_received": []
+        },
+        {
+          "id": "msg000000006",
+          "topic": "alerts",
+          "time": 1794999760,
+          "counts": {
+            "received": 1
+          },
+          "total": 1,
+          "not_received": []
+        },
+        {
+          "id": "msg000000004",
+          "topic": "alerts",
+          "time": 1794999700,
+          "counts": {
+            "received": 1
+          },
+          "total": 1,
+          "not_received": []
+        }
+      ],
+      "overview": {
+        "busiest": [
+          {
+            "messages": 5,
+            "name": "alerts"
+          }
+        ],
+        "deliveries_24h": {
+          "received": 7
+        },
+        "deliveries_7d": {
+          "received": 7
+        },
+        "devices": {
+          "receiving": 1
+        },
+        "messages_24h": 5,
+        "messages_7d": 5,
+        "signed_in": {
+          "people": 1,
+          "sessions": 2
+        },
+        "topics": 1,
+        "users": 1
+      }
+    },
+    {
+      "name": "people with no device receiving",
+      "now": 1795000000,
+      "diagnostics": {
+        "last": {
+          "at": 1795000000,
+          "checks": [
+            {
+              "id": "database",
+              "status": "pass",
+              "found": "SQLite at skirl.db: a write and a read worked.",
+              "detail": {
+                "engine": "SQLite",
+                "location": "skirl.db"
+              }
+            },
+            {
+              "id": "trusted-proxies",
+              "status": "pass",
+              "found": "Proxy mode is off: every visitor counts by the address it connects from."
+            },
+            {
+              "id": "push-keys",
+              "status": "pass",
+              "found": "The push key pair is in place."
+            },
+            {
+              "id": "push-reach",
+              "status": "pass",
+              "found": "Every push service answers: Google, Mozilla and Apple.",
+              "services": [
+                {
+                  "host": "fcm.googleapis.com",
+                  "name": "Google (Chrome, Android)",
+                  "ok": true
+                },
+                {
+                  "host": "updates.push.services.mozilla.com",
+                  "name": "Mozilla (Firefox)",
+                  "ok": true
+                },
+                {
+                  "host": "web.push.apple.com",
+                  "name": "Apple (Safari, iPhone, iPad)",
+                  "ok": true
+                }
+              ]
+            },
+            {
+              "id": "devices",
+              "status": "warn",
+              "found": "1 device receiving, 1 waiting, 1 failing. 10 people have no device receiving.",
+              "means": "They miss notifications on their phones and desktops.",
+              "fix": "The Devices list says why for each one: send them the install link, or ask them to turn notifications on again.",
+              "counts": {
+                "failing": 1,
+                "handler_errors": 0,
+                "needs_test": 0,
+                "needs_update": 0,
+                "not_receiving": 10,
+                "people": 11,
+                "receiving": 1,
+                "test_build": 0,
+                "test_failed": 0,
+                "test_stale": 0,
+                "waiting": 1
+              }
+            },
+            {
+              "id": "device-sign-ins",
+              "status": "pass",
+              "found": "Every device is tied to the sign-in it was turned on in: signing out there stops its notifications.",
+              "counts": {
+                "untied": 0
+              }
+            },
+            {
+              "id": "deliveries",
+              "status": "pass",
+              "found": "No notification went out in the last 24 hours: 3 were skipped (muted, quiet hours, below a topic's minimum, or a device that is failing). Nothing failed.",
+              "counts": {
+                "busy": 0,
+                "failed": 0,
+                "messages": 1,
+                "network": 0,
+                "queued": 0,
+                "received": 0,
+                "refused": 0,
+                "restarted": 0,
+                "sent": 0,
+                "skipped": 3,
+                "stopped": 0,
+                "tests": 0
+              }
+            },
+            {
+              "id": "admin-sends",
+              "status": "pass",
+              "found": "No admin's token or password was refused on a topic a member runs in the last 24 hours."
+            }
+          ]
+        },
+        "running": false
+      },
+      "devices": {
+        "rows": [
+          {
+            "user_id": 1,
+            "user": "admin",
+            "display_name": "",
+            "device_id": 1,
+            "label": "Chrome on macOS",
+            "state": "receiving",
+            "reason": "",
+            "last_received_at": 1794740800,
+            "worker_build": "b2",
+            "needs_update": false,
+            "history": [
+              {
+                "at": 1794740800,
+                "kind": "confirmed",
+                "detail": "b2"
+              }
+            ]
+          },
+          {
+            "user_id": 11,
+            "user": "ann",
+            "display_name": "",
+            "device_id": 3,
+            "label": "Pixel 8",
+            "state": "failing",
+            "reason": "The browser's push registration is gone.",
+            "last_received_at": 0,
+            "worker_build": "",
+            "needs_update": false
+          },
+          {
+            "user_id": 4,
+            "user": "bob",
+            "display_name": "",
+            "label": "No device yet",
+            "state": "off",
+            "reason": "Signed in, but notifications are not on in any browser yet. A sign-in on a shared computer never gets them.",
+            "last_received_at": 0,
+            "worker_build": "",
+            "needs_update": false
+          },
+          {
+            "user_id": 8,
+            "user": "eli",
+            "display_name": "",
+            "label": "Browser on Linux",
+            "state": "unsupported",
+            "reason": "That browser cannot receive notifications.",
+            "last_received_at": 0,
+            "seen_at": 1794996400,
+            "worker_build": "",
+            "needs_update": false
+          },
+          {
+            "user_id": 9,
+            "user": "joy",
+            "display_name": "",
+            "label": "Chrome on Android",
+            "state": "insecure",
+            "reason": "Skirl was opened in that browser over plain HTTP; notifications need HTTPS.",
+            "last_received_at": 0,
+            "seen_at": 1794996400,
+            "worker_build": "",
+            "needs_update": false
+          },
+          {
+            "user_id": 5,
+            "user": "kim",
+            "display_name": "",
+            "label": "Chrome on Windows",
+            "state": "waiting",
+            "reason": "Notifications are on, but none has arrived yet.",
+            "last_received_at": 0,
+            "seen_at": 1794996400,
+            "worker_build": "",
+            "needs_update": false
+          },
+          {
+            "user_id": 3,
+            "user": "lee",
+            "display_name": "",
+            "label": "No browser yet",
+            "state": "never",
+            "reason": "No sign-in yet.",
+            "last_received_at": 0,
+            "worker_build": "",
+            "needs_update": false
+          },
+          {
+            "user_id": 6,
+            "user": "max",
+            "display_name": "",
+            "label": "Chrome on macOS",
+            "state": "off",
+            "reason": "Notifications are not turned on in that browser.",
+            "last_received_at": 0,
+            "seen_at": 1794996400,
+            "worker_build": "",
+            "needs_update": false
+          },
+          {
+            "user_id": 7,
+            "user": "noor",
+            "display_name": "",
+            "label": "Firefox on Windows",
+            "state": "blocked",
+            "reason": "Notifications are blocked in that browser.",
+            "last_received_at": 0,
+            "seen_at": 1794996400,
+            "worker_build": "",
+            "needs_update": false
+          },
+          {
+            "user_id": 10,
+            "user": "priya",
+            "display_name": "",
+            "device_id": 2,
+            "label": "Firefox on Linux",
+            "state": "waiting",
+            "reason": "No notification has arrived yet.",
+            "last_received_at": 0,
+            "worker_build": "",
+            "needs_update": false
+          },
+          {
+            "user_id": 2,
+            "user": "sam",
+            "display_name": "",
+            "label": "iPhone, Safari tab",
+            "state": "not_installed",
+            "reason": "iPhones only get notifications from the Home Screen app, not from a Safari tab.",
+            "last_received_at": 0,
+            "seen_at": 1794996400,
+            "worker_build": "",
+            "needs_update": false
+          }
+        ],
+        "devices": 3,
+        "people": 11,
+        "not_receiving": 10,
+        "by_state": {
+          "failing": 1,
+          "receiving": 1,
+          "waiting": 1
+        }
+      },
+      "recent": [
+        {
+          "id": "msg000000004",
+          "topic": "alerts",
+          "time": 1794999100,
+          "counts": {
+            "skipped": 3
+          },
+          "total": 3,
+          "not_received": [
+            {
+              "user": "admin",
+              "device": "Chrome on macOS",
+              "platform": "macOS",
+              "status": "skipped",
+              "reason": "muted"
+            },
+            {
+              "user": "ann",
+              "device": "Pixel 8",
+              "platform": "Android",
+              "status": "skipped",
+              "reason": "device failing"
+            },
+            {
+              "user": "priya",
+              "device": "Firefox on Linux",
+              "platform": "Linux",
+              "status": "skipped",
+              "reason": "muted"
+            }
+          ]
+        }
+      ],
+      "overview": {
+        "busiest": [
+          {
+            "messages": 1,
+            "name": "alerts"
+          }
+        ],
+        "deliveries_24h": {
+          "skipped": 3
+        },
+        "deliveries_7d": {
+          "received": 1,
+          "skipped": 3
+        },
+        "devices": {
+          "failing": 1,
+          "receiving": 1,
+          "waiting": 1
+        },
+        "messages_24h": 1,
+        "messages_7d": 1,
+        "signed_in": {
+          "people": 10,
+          "sessions": 13
+        },
+        "topics": 1,
+        "users": 11
+      }
+    },
+    {
+      "name": "a device not receiving beside one that is",
+      "now": 1795000000,
+      "diagnostics": {
+        "last": {
+          "at": 1795000000,
+          "checks": [
+            {
+              "id": "database",
+              "status": "pass",
+              "found": "SQLite at skirl.db: a write and a read worked.",
+              "detail": {
+                "engine": "SQLite",
+                "location": "skirl.db"
+              }
+            },
+            {
+              "id": "trusted-proxies",
+              "status": "pass",
+              "found": "Proxy mode is off: every visitor counts by the address it connects from."
+            },
+            {
+              "id": "push-keys",
+              "status": "pass",
+              "found": "The push key pair is in place."
+            },
+            {
+              "id": "push-reach",
+              "status": "pass",
+              "found": "Every push service answers: Google, Mozilla and Apple.",
+              "services": [
+                {
+                  "host": "fcm.googleapis.com",
+                  "name": "Google (Chrome, Android)",
+                  "ok": true
+                },
+                {
+                  "host": "updates.push.services.mozilla.com",
+                  "name": "Mozilla (Firefox)",
+                  "ok": true
+                },
+                {
+                  "host": "web.push.apple.com",
+                  "name": "Apple (Safari, iPhone, iPad)",
+                  "ok": true
+                }
+              ]
+            },
+            {
+              "id": "devices",
+              "status": "warn",
+              "found": "1 device receiving, 0 waiting, 1 failing. 1 device needs to open Skirl once to update.",
+              "means": "They miss notifications on their phones and desktops.",
+              "fix": "The Devices list says why for each one: send them the install link, or ask them to turn notifications on again.",
+              "counts": {
+                "failing": 1,
+                "handler_errors": 0,
+                "needs_test": 0,
+                "needs_update": 1,
+                "not_receiving": 0,
+                "people": 1,
+                "receiving": 1,
+                "test_build": 0,
+                "test_failed": 0,
+                "test_stale": 0,
+                "waiting": 0
+              }
+            },
+            {
+              "id": "device-sign-ins",
+              "status": "pass",
+              "found": "Every device is tied to the sign-in it was turned on in: signing out there stops its notifications.",
+              "counts": {
+                "untied": 0
+              }
+            },
+            {
+              "id": "deliveries",
+              "status": "warn",
+              "found": "In the last 24 hours 1 of 2 notifications failed: 1 to Pixel 8 (admin). The push service refused it.",
+              "means": "Those devices missed these notifications. A device that was off, asleep or had its browser closed is not among them: its notifications wait at the push service and stay \"sent, not confirmed\".",
+              "fix": "The delivery log, with Status set to Failed, shows what the push service answered for each, and Help says what each answer means.",
+              "counts": {
+                "busy": 0,
+                "failed": 1,
+                "messages": 1,
+                "network": 0,
+                "queued": 0,
+                "received": 1,
+                "refused": 1,
+                "restarted": 0,
+                "sent": 0,
+                "skipped": 0,
+                "stopped": 0,
+                "tests": 0
+              },
+              "link": {
+                "label": "Open the failed deliveries",
+                "to": "/admin/log?status=failed\u0026device=2"
+              }
+            },
+            {
+              "id": "admin-sends",
+              "status": "pass",
+              "found": "No admin's token or password was refused on a topic a member runs in the last 24 hours."
+            }
+          ]
+        },
+        "running": false
+      },
+      "devices": {
+        "rows": [
+          {
+            "user_id": 1,
+            "user": "admin",
+            "display_name": "",
+            "device_id": 2,
+            "label": "Pixel 8",
+            "state": "failing",
+            "reason": "The browser's push registration is gone.",
+            "last_received_at": 0,
+            "worker_build": "",
+            "needs_update": true,
+            "history": [
+              {
+                "at": 1794998800,
+                "kind": "failed",
+                "detail": "push service refused: 410"
+              }
+            ]
+          },
+          {
+            "user_id": 1,
+            "user": "admin",
+            "display_name": "",
+            "device_id": 1,
+            "label": "Chrome on macOS",
+            "state": "receiving",
+            "reason": "",
+            "last_received_at": 1794998800,
+            "worker_build": "b2",
+            "needs_update": false,
+            "history": [
+              {
+                "at": 1794998800,
+                "kind": "confirmed",
+                "detail": "b2"
+              }
+            ]
+          }
+        ],
+        "devices": 2,
+        "people": 1,
+        "not_receiving": 0,
+        "by_state": {
+          "failing": 1,
+          "receiving": 1
+        }
+      },
+      "recent": [
+        {
+          "id": "msg000000003",
+          "topic": "alerts",
+          "time": 1794998800,
+          "counts": {
+            "failed": 1,
+            "received": 1
+          },
+          "total": 2,
+          "not_received": [
+            {
+              "user": "admin",
+              "device": "Pixel 8",
+              "platform": "Android",
+              "status": "failed",
+              "reason": "push service refused: 410"
+            }
+          ]
+        }
+      ],
+      "overview": {
+        "busiest": [
+          {
+            "messages": 1,
+            "name": "alerts"
+          }
+        ],
+        "deliveries_24h": {
+          "failed": 1,
+          "received": 1
+        },
+        "deliveries_7d": {
+          "failed": 1,
+          "received": 1
+        },
+        "devices": {
+          "failing": 1,
+          "receiving": 1
+        },
+        "messages_24h": 1,
+        "messages_7d": 1,
+        "signed_in": {
+          "people": 1,
+          "sessions": 3
+        },
+        "topics": 1,
+        "users": 1
+      }
+    },
+    {
+      "name": "Skirl's code failed on a device, and the server could not reach the push service",
+      "now": 1795000000,
+      "diagnostics": {
+        "last": {
+          "at": 1795000000,
+          "checks": [
+            {
+              "id": "database",
+              "status": "pass",
+              "found": "SQLite at skirl.db: a write and a read worked.",
+              "detail": {
+                "engine": "SQLite",
+                "location": "skirl.db"
+              }
+            },
+            {
+              "id": "trusted-proxies",
+              "status": "pass",
+              "found": "Proxy mode is off: every visitor counts by the address it connects from."
+            },
+            {
+              "id": "push-keys",
+              "status": "pass",
+              "found": "The push key pair is in place."
+            },
+            {
+              "id": "push-reach",
+              "status": "pass",
+              "found": "Every push service answers: Google, Mozilla and Apple.",
+              "services": [
+                {
+                  "host": "fcm.googleapis.com",
+                  "name": "Google (Chrome, Android)",
+                  "ok": true
+                },
+                {
+                  "host": "updates.push.services.mozilla.com",
+                  "name": "Mozilla (Firefox)",
+                  "ok": true
+                },
+                {
+                  "host": "web.push.apple.com",
+                  "name": "Apple (Safari, iPhone, iPad)",
+                  "ok": true
+                }
+              ]
+            },
+            {
+              "id": "devices",
+              "status": "warn",
+              "found": "2 devices receiving, 0 waiting, 0 failing. 1 device needs a test: Skirl's code on it changed since it last confirmed a notification. On 1 device, Skirl's code failed in the last 24 hours.",
+              "means": "Skirl's code on that device failed at a step: depending on the step, a notification was not shown, came without its buttons or its picture, or was not confirmed.",
+              "fix": "The Devices list shows the step and the error for each one. Opening Skirl once on the device updates Skirl's code there; if the error comes back after that, report it with the step and the error.",
+              "counts": {
+                "failing": 0,
+                "handler_errors": 1,
+                "needs_test": 1,
+                "needs_update": 0,
+                "not_receiving": 0,
+                "people": 2,
+                "receiving": 2,
+                "test_build": 1,
+                "test_failed": 0,
+                "test_stale": 0,
+                "waiting": 0
+              }
+            },
+            {
+              "id": "device-sign-ins",
+              "status": "pass",
+              "found": "Every device is tied to the sign-in it was turned on in: signing out there stops its notifications.",
+              "counts": {
+                "untied": 0
+              }
+            },
+            {
+              "id": "deliveries",
+              "status": "warn",
+              "found": "In the last 24 hours 1 of 4 notifications failed: 1 to Safari on iPhone (ann). This server could not reach the push service for it.",
+              "means": "Those devices missed these notifications. A device that was off, asleep or had its browser closed is not among them: its notifications wait at the push service and stay \"sent, not confirmed\".",
+              "fix": "This server could not reach the push service: check that it can open HTTPS connections to it (Push services answer, on the Push card, tries). The delivery log, with Status set to Failed, shows each one.",
+              "counts": {
+                "busy": 0,
+                "failed": 1,
+                "messages": 3,
+                "network": 1,
+                "queued": 0,
+                "received": 2,
+                "refused": 0,
+                "restarted": 0,
+                "sent": 1,
+                "skipped": 0,
+                "stopped": 0,
+                "tests": 0
+              },
+              "link": {
+                "label": "Open the failed deliveries",
+                "to": "/admin/log?status=failed\u0026device=2"
+              }
+            },
+            {
+              "id": "admin-sends",
+              "status": "pass",
+              "found": "No admin's token or password was refused on a topic a member runs in the last 24 hours."
+            }
+          ]
+        },
+        "running": false
+      },
+      "devices": {
+        "rows": [
+          {
+            "user_id": 1,
+            "user": "admin",
+            "display_name": "",
+            "device_id": 1,
+            "label": "Chrome on macOS",
+            "state": "receiving",
+            "reason": "",
+            "last_received_at": 1794999400,
+            "worker_build": "b2",
+            "needs_update": false,
+            "history": [
+              {
+                "at": 1794999400,
+                "kind": "confirmed",
+                "detail": "b2"
+              }
+            ]
+          },
+          {
+            "user_id": 2,
+            "user": "ann",
+            "display_name": "",
+            "device_id": 2,
+            "label": "Safari on iPhone",
+            "state": "receiving",
+            "reason": "",
+            "last_received_at": 1794992800,
+            "worker_build": "b2",
+            "needs_update": false,
+            "last_error": {
+              "step": "badge",
+              "error": "TypeError",
+              "message": "setAppBadge is not a function",
+              "at": 1794996500
+            },
+            "attention": "build",
+            "history": [
+              {
+                "at": 1794996500,
+                "kind": "build",
+                "detail": "b2"
+              },
+              {
+                "at": 1794992800,
+                "kind": "confirmed",
+                "detail": "b1"
+              }
+            ],
+            "waiting": 1
+          }
+        ],
+        "devices": 2,
+        "people": 2,
+        "not_receiving": 0,
+        "by_state": {
+          "receiving": 2
+        }
+      },
+      "recent": [
+        {
+          "id": "msg000000007",
+          "topic": "alerts",
+          "time": 1794999400,
+          "counts": {
+            "failed": 1,
+            "received": 1
+          },
+          "total": 2,
+          "not_received": [
+            {
+              "user": "ann",
+              "device": "Safari on iPhone",
+              "platform": "iOS",
+              "status": "failed",
+              "reason": "network error"
+            }
+          ]
+        },
+        {
+          "id": "msg000000005",
+          "topic": "alerts",
+          "time": 1794996400,
+          "counts": {
+            "sent": 1
+          },
+          "total": 1,
+          "not_received": [
+            {
+              "user": "ann",
+              "device": "Safari on iPhone",
+              "platform": "iOS",
+              "status": "sent",
+              "reason": ""
+            }
+          ]
+        },
+        {
+          "id": "msg000000003",
+          "topic": "alerts",
+          "time": 1794992800,
+          "counts": {
+            "received": 1
+          },
+          "total": 1,
+          "not_received": []
+        }
+      ],
+      "overview": {
+        "busiest": [
+          {
+            "messages": 3,
+            "name": "alerts"
+          }
+        ],
+        "deliveries_24h": {
+          "failed": 1,
+          "received": 2,
+          "sent": 1
+        },
+        "deliveries_7d": {
+          "failed": 1,
+          "received": 2,
+          "sent": 1
+        },
+        "devices": {
+          "receiving": 2
+        },
+        "messages_24h": 3,
+        "messages_7d": 3,
+        "signed_in": {
+          "people": 2,
+          "sessions": 4
+        },
+        "topics": 1,
+        "users": 2
+      }
+    },
+    {
+      "name": "devices that need a test, and one given up at a restart",
+      "now": 1795000000,
+      "diagnostics": {
+        "last": {
+          "at": 1795000000,
+          "checks": [
+            {
+              "id": "database",
+              "status": "pass",
+              "found": "SQLite at skirl.db: a write and a read worked.",
+              "detail": {
+                "engine": "SQLite",
+                "location": "skirl.db"
+              }
+            },
+            {
+              "id": "trusted-proxies",
+              "status": "pass",
+              "found": "Proxy mode is off: every visitor counts by the address it connects from."
+            },
+            {
+              "id": "push-keys",
+              "status": "pass",
+              "found": "The push key pair is in place."
+            },
+            {
+              "id": "push-reach",
+              "status": "pass",
+              "found": "Every push service answers: Google, Mozilla and Apple.",
+              "services": [
+                {
+                  "host": "fcm.googleapis.com",
+                  "name": "Google (Chrome, Android)",
+                  "ok": true
+                },
+                {
+                  "host": "updates.push.services.mozilla.com",
+                  "name": "Mozilla (Firefox)",
+                  "ok": true
+                },
+                {
+                  "host": "web.push.apple.com",
+                  "name": "Apple (Safari, iPhone, iPad)",
+                  "ok": true
+                }
+              ]
+            },
+            {
+              "id": "devices",
+              "status": "warn",
+              "found": "3 devices receiving, 0 waiting, 0 failing. 2 devices need a test (1: a notification failed to reach it since it last confirmed one; 1: it has confirmed nothing for 30 days).",
+              "means": "Skirl cannot tell whether they still receive: it has a reason to doubt what they last confirmed.",
+              "fix": "Send a test from the Devices list (Send a test beside each one), or wait: the next notification that arrives there confirms it by itself.",
+              "counts": {
+                "failing": 0,
+                "handler_errors": 0,
+                "needs_test": 2,
+                "needs_update": 0,
+                "not_receiving": 0,
+                "people": 3,
+                "receiving": 3,
+                "test_build": 0,
+                "test_failed": 1,
+                "test_stale": 1,
+                "waiting": 0
+              }
+            },
+            {
+              "id": "device-sign-ins",
+              "status": "pass",
+              "found": "Every device is tied to the sign-in it was turned on in: signing out there stops its notifications.",
+              "counts": {
+                "untied": 0
+              }
+            },
+            {
+              "id": "deliveries",
+              "status": "pass",
+              "found": "In the last 24 hours 1 of 3 notifications failed: 1 to Chrome on Android (bob). It was given up: Skirl was stopped for over an hour while sending.",
+              "means": "Those devices missed these notifications. A device that was off, asleep or had its browser closed is not among them: its notifications wait at the push service and stay \"sent, not confirmed\".",
+              "fix": "Nothing to do: Skirl was stopped for over an hour while it was still sending them.",
+              "counts": {
+                "busy": 0,
+                "failed": 1,
+                "messages": 1,
+                "network": 0,
+                "queued": 0,
+                "received": 1,
+                "refused": 0,
+                "restarted": 1,
+                "sent": 1,
+                "skipped": 0,
+                "stopped": 0,
+                "tests": 0
+              },
+              "link": {
+                "label": "Open the failed deliveries",
+                "to": "/admin/log?status=failed\u0026device=3"
+              }
+            },
+            {
+              "id": "admin-sends",
+              "status": "pass",
+              "found": "No admin's token or password was refused on a topic a member runs in the last 24 hours."
+            }
+          ]
+        },
+        "running": false
+      },
+      "devices": {
+        "rows": [
+          {
+            "user_id": 1,
+            "user": "admin",
+            "display_name": "",
+            "device_id": 1,
+            "label": "Chrome on macOS",
+            "state": "receiving",
+            "reason": "",
+            "last_received_at": 1794998200,
+            "worker_build": "b2",
+            "needs_update": false,
+            "history": [
+              {
+                "at": 1794998200,
+                "kind": "confirmed",
+                "detail": "b2"
+              }
+            ]
+          },
+          {
+            "user_id": 2,
+            "user": "ann",
+            "display_name": "",
+            "device_id": 2,
+            "label": "Firefox on Windows",
+            "state": "receiving",
+            "reason": "",
+            "last_received_at": 1792321600,
+            "worker_build": "b2",
+            "needs_update": false,
+            "attention": "stale",
+            "history": [
+              {
+                "at": 1792321600,
+                "kind": "confirmed",
+                "detail": "b2"
+              }
+            ],
+            "waiting": 1
+          },
+          {
+            "user_id": 3,
+            "user": "bob",
+            "display_name": "",
+            "device_id": 3,
+            "label": "Chrome on Android",
+            "state": "receiving",
+            "reason": "",
+            "last_received_at": 1794740800,
+            "worker_build": "b2",
+            "needs_update": false,
+            "attention": "failed",
+            "failed_reason": "push service refused: 403",
+            "history": [
+              {
+                "at": 1794827200,
+                "kind": "failed",
+                "detail": "push service refused: 403"
+              },
+              {
+                "at": 1794740800,
+                "kind": "confirmed",
+                "detail": "b2"
+              }
+            ]
+          }
+        ],
+        "devices": 3,
+        "people": 3,
+        "not_receiving": 0,
+        "by_state": {
+          "receiving": 3
+        }
+      },
+      "recent": [
+        {
+          "id": "msg000000010",
+          "topic": "alerts",
+          "time": 1794998200,
+          "counts": {
+            "failed": 1,
+            "received": 1,
+            "sent": 1
+          },
+          "total": 3,
+          "not_received": [
+            {
+              "user": "ann",
+              "device": "Firefox on Windows",
+              "platform": "Windows",
+              "status": "sent",
+              "reason": ""
+            },
+            {
+              "user": "bob",
+              "device": "Chrome on Android",
+              "platform": "Android",
+              "status": "failed",
+              "reason": "server restarted"
+            }
+          ]
+        },
+        {
+          "id": "msg000000008",
+          "topic": "alerts",
+          "time": 1794827200,
+          "counts": {
+            "failed": 1
+          },
+          "total": 1,
+          "not_received": [
+            {
+              "user": "bob",
+              "device": "Chrome on Android",
+              "platform": "Android",
+              "status": "failed",
+              "reason": "push service refused: 403"
+            }
+          ]
+        },
+        {
+          "id": "msg000000006",
+          "topic": "alerts",
+          "time": 1794740800,
+          "counts": {
+            "received": 1
+          },
+          "total": 1,
+          "not_received": []
+        },
+        {
+          "id": "msg000000004",
+          "topic": "alerts",
+          "time": 1792321600,
+          "counts": {
+            "received": 1
+          },
+          "total": 1,
+          "not_received": []
+        }
+      ],
+      "overview": {
+        "busiest": [
+          {
+            "messages": 3,
+            "name": "alerts"
+          }
+        ],
+        "deliveries_24h": {
+          "failed": 1,
+          "received": 1,
+          "sent": 1
+        },
+        "deliveries_7d": {
+          "failed": 2,
+          "received": 2,
+          "sent": 1
+        },
+        "devices": {
+          "receiving": 3
+        },
+        "messages_24h": 1,
+        "messages_7d": 3,
+        "signed_in": {
+          "people": 3,
+          "sessions": 6
+        },
+        "topics": 1,
+        "users": 3
+      }
+    },
+    {
+      "name": "devices that need Skirl opened once, and messages nobody was sent",
+      "now": 1795000000,
+      "diagnostics": {
+        "last": {
+          "at": 1795000000,
+          "checks": [
+            {
+              "id": "database",
+              "status": "pass",
+              "found": "SQLite at skirl.db: a write and a read worked.",
+              "detail": {
+                "engine": "SQLite",
+                "location": "skirl.db"
+              }
+            },
+            {
+              "id": "trusted-proxies",
+              "status": "pass",
+              "found": "Proxy mode is off: every visitor counts by the address it connects from."
+            },
+            {
+              "id": "push-keys",
+              "status": "pass",
+              "found": "The push key pair is in place."
+            },
+            {
+              "id": "push-reach",
+              "status": "pass",
+              "found": "Every push service answers: Google, Mozilla and Apple.",
+              "services": [
+                {
+                  "host": "fcm.googleapis.com",
+                  "name": "Google (Chrome, Android)",
+                  "ok": true
+                },
+                {
+                  "host": "updates.push.services.mozilla.com",
+                  "name": "Mozilla (Firefox)",
+                  "ok": true
+                },
+                {
+                  "host": "web.push.apple.com",
+                  "name": "Apple (Safari, iPhone, iPad)",
+                  "ok": true
+                }
+              ]
+            },
+            {
+              "id": "devices",
+              "status": "pass",
+              "found": "3 devices receiving, 0 waiting, 0 failing. 1 device needs to open Skirl once to update.",
+              "counts": {
+                "failing": 0,
+                "handler_errors": 0,
+                "needs_test": 0,
+                "needs_update": 1,
+                "not_receiving": 0,
+                "people": 3,
+                "receiving": 3,
+                "test_build": 0,
+                "test_failed": 0,
+                "test_stale": 0,
+                "waiting": 0
+              }
+            },
+            {
+              "id": "device-sign-ins",
+              "status": "warn",
+              "found": "1 device needs Skirl opened once: it is not tied to a sign-in yet.",
+              "means": "Signing out on them does not stop their notifications yet. Sign out everywhere, a password change or disabling the person does.",
+              "fix": "Open Skirl once on each, signed in as its owner: the Devices list marks them Needs Skirl opened once. Or remove them in Settings → Devices.",
+              "counts": {
+                "untied": 1
+              }
+            },
+            {
+              "id": "deliveries",
+              "status": "pass",
+              "found": "2 messages were published in the last 24 hours, and no notification was due: nobody subscribed to their topics has a device with notifications on.",
+              "counts": {
+                "busy": 0,
+                "failed": 0,
+                "messages": 2,
+                "network": 0,
+                "queued": 0,
+                "received": 0,
+                "refused": 0,
+                "restarted": 0,
+                "sent": 0,
+                "skipped": 0,
+                "stopped": 0,
+                "tests": 0
+              }
+            },
+            {
+              "id": "admin-sends",
+              "status": "pass",
+              "found": "No admin's token or password was refused on a topic a member runs in the last 24 hours."
+            }
+          ]
+        },
+        "running": false
+      },
+      "devices": {
+        "rows": [
+          {
+            "user_id": 1,
+            "user": "admin",
+            "display_name": "",
+            "device_id": 1,
+            "label": "Chrome on macOS",
+            "state": "receiving",
+            "reason": "",
+            "last_received_at": 1794827200,
+            "worker_build": "b2",
+            "needs_update": false,
+            "history": [
+              {
+                "at": 1794827200,
+                "kind": "confirmed",
+                "detail": "b2"
+              }
+            ]
+          },
+          {
+            "user_id": 3,
+            "user": "ann",
+            "display_name": "",
+            "device_id": 3,
+            "label": "Edge on Windows",
+            "state": "receiving",
+            "reason": "",
+            "last_received_at": 1794827200,
+            "worker_build": "b1",
+            "needs_update": true,
+            "history": [
+              {
+                "at": 1794827200,
+                "kind": "confirmed",
+                "detail": "b1"
+              }
+            ]
+          },
+          {
+            "user_id": 2,
+            "user": "lee",
+            "display_name": "",
+            "device_id": 2,
+            "label": "Old laptop",
+            "state": "receiving",
+            "reason": "",
+            "last_received_at": 1794827200,
+            "worker_build": "b2",
+            "needs_update": false,
+            "history": [
+              {
+                "at": 1794827200,
+                "kind": "confirmed",
+                "detail": "b2"
+              }
+            ],
+            "untied": true
+          }
+        ],
+        "devices": 3,
+        "people": 3,
+        "not_receiving": 0,
+        "by_state": {
+          "receiving": 3
+        }
+      },
+      "recent": [
+        {
+          "id": "msg000000004",
+          "topic": "alerts",
+          "time": 1794827200,
+          "counts": {
+            "received": 3
+          },
+          "total": 3,
+          "not_received": []
+        }
+      ],
+      "overview": {
+        "busiest": [
+          {
+            "messages": 3,
+            "name": "alerts"
+          }
+        ],
+        "deliveries_24h": {},
+        "deliveries_7d": {
+          "received": 3
+        },
+        "devices": {
+          "receiving": 3
+        },
+        "messages_24h": 2,
+        "messages_7d": 3,
+        "signed_in": {
+          "people": 3,
+          "sessions": 5
+        },
+        "topics": 1,
+        "users": 3
+      }
+    },
+    {
+      "name": "every server check that can warn does: data folder, proxies, push keys, Apple, an admin's tool",
+      "now": 1795000000,
+      "diagnostics": {
+        "last": {
+          "at": 1795000000,
+          "checks": [
+            {
+              "id": "database",
+              "status": "warn",
+              "found": "SQLite at skirl.db: a write and a read worked. In /data, readable by other users: . is drwxr-xr-x, owned by uid 0 (Skirl runs as uid 65532).",
+              "means": "Other users on this machine, or anything that can read the volume, can read every message, the password hashes, the push keys and the files. Skirl tightens this at each start, and could not.",
+              "fix": "Make the data directory and everything in it belong to the user Skirl runs as (65532 in the image), or make it readable by its owner only yourself, then restart Skirl.",
+              "detail": {
+                "engine": "SQLite",
+                "location": "skirl.db"
+              }
+            },
+            {
+              "id": "trusted-proxies",
+              "status": "warn",
+              "found": "Every private network is a trusted proxy: 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16.",
+              "means": "Any machine on your network, or any container on the proxy's Docker network, can claim to be any visitor: it can try passwords without limit and lock anyone out of signing in.",
+              "fix": "Trust only your proxy: open this page through it and choose Trust only this proxy, or leave only its address under Trusted proxy addresses."
+            },
+            {
+              "id": "push-keys",
+              "status": "fail",
+              "found": "The stored public key does not match the private key.",
+              "means": "Browsers cannot turn notifications on, and devices already on get nothing.",
+              "fix": "Restart Skirl: it creates a missing pair and corrects a stale public key. A new pair means every device has to turn notifications on again."
+            },
+            {
+              "id": "push-reach",
+              "status": "warn",
+              "found": "Apple (Safari, iPhone, iPad) cannot be reached: no answer within 5 seconds.",
+              "means": "Devices that use them get no notifications.",
+              "fix": "Allow outgoing HTTPS (TCP port 443) from this server to web.push.apple.com.",
+              "services": [
+                {
+                  "host": "fcm.googleapis.com",
+                  "name": "Google (Chrome, Android)",
+                  "ok": true
+                },
+                {
+                  "host": "updates.push.services.mozilla.com",
+                  "name": "Mozilla (Firefox)",
+                  "ok": true
+                },
+                {
+                  "host": "web.push.apple.com",
+                  "name": "Apple (Safari, iPhone, iPad)",
+                  "ok": false,
+                  "problem": "no answer within 5 seconds"
+                }
+              ]
+            },
+            {
+              "id": "devices",
+              "status": "pass",
+              "found": "2 devices receiving, 0 waiting, 0 failing.",
+              "counts": {
+                "failing": 0,
+                "handler_errors": 0,
+                "needs_test": 0,
+                "needs_update": 0,
+                "not_receiving": 0,
+                "people": 2,
+                "receiving": 2,
+                "test_build": 0,
+                "test_failed": 0,
+                "test_stale": 0,
+                "waiting": 0
+              }
+            },
+            {
+              "id": "device-sign-ins",
+              "status": "pass",
+              "found": "Every device is tied to the sign-in it was turned on in: signing out there stops its notifications.",
+              "counts": {
+                "untied": 0
+              }
+            },
+            {
+              "id": "deliveries",
+              "status": "pass",
+              "found": "In the last 24 hours 2 notifications were sent, and all were received. 1 notification was stopped because the person may no longer read the topic.",
+              "counts": {
+                "busy": 0,
+                "failed": 0,
+                "messages": 2,
+                "network": 0,
+                "queued": 0,
+                "received": 2,
+                "refused": 0,
+                "restarted": 0,
+                "sent": 0,
+                "skipped": 0,
+                "stopped": 1,
+                "tests": 0
+              }
+            },
+            {
+              "id": "admin-sends",
+              "status": "warn",
+              "found": "An admin's token or password was refused on a topic a member runs: docker (admin's, 12 times).",
+              "means": "A member made that topic and runs it, so what an admin's tool sends there would go to them. Nothing was sent: the tool got error 40375.",
+              "fix": "If the topic is meant for that tool, add the admin on the topic's Access tab with Send, or give the tool a token limited to the topic. If it is not, remove the member who made it on its Access tab (the topic is then the admins'), or point the tool at another topic.",
+              "counts": {
+                "docker": 12
+              }
+            }
+          ]
+        },
+        "running": false
+      },
+      "devices": {
+        "rows": [
+          {
+            "user_id": 1,
+            "user": "admin",
+            "display_name": "",
+            "device_id": 1,
+            "label": "Chrome on macOS",
+            "state": "receiving",
+            "reason": "",
+            "last_received_at": 1794999100,
+            "worker_build": "b2",
+            "needs_update": false,
+            "history": [
+              {
+                "at": 1794999100,
+                "kind": "confirmed",
+                "detail": "b2"
+              }
+            ]
+          },
+          {
+            "user_id": 2,
+            "user": "ann",
+            "display_name": "",
+            "device_id": 2,
+            "label": "Pixel 8",
+            "state": "receiving",
+            "reason": "",
+            "last_received_at": 1794999100,
+            "worker_build": "b2",
+            "needs_update": false,
+            "history": [
+              {
+                "at": 1794999100,
+                "kind": "confirmed",
+                "detail": "b2"
+              }
+            ]
+          }
+        ],
+        "devices": 2,
+        "people": 2,
+        "not_receiving": 0,
+        "by_state": {
+          "receiving": 2
+        }
+      },
+      "recent": [
+        {
+          "id": "msg000000006",
+          "topic": "alerts",
+          "time": 1794999200,
+          "counts": {
+            "failed": 1
+          },
+          "total": 1,
+          "not_received": [
+            {
+              "user": "ann",
+              "device": "Pixel 8",
+              "platform": "Android",
+              "status": "failed",
+              "reason": "no access to the topic"
+            }
+          ]
+        },
+        {
+          "id": "msg000000003",
+          "topic": "alerts",
+          "time": 1794999100,
+          "counts": {
+            "received": 2
+          },
+          "total": 2,
+          "not_received": []
+        }
+      ],
+      "overview": {
+        "busiest": [
+          {
+            "messages": 2,
+            "name": "alerts"
+          }
+        ],
+        "deliveries_24h": {
+          "failed": 1,
+          "received": 2
+        },
+        "deliveries_7d": {
+          "failed": 1,
+          "received": 2
+        },
+        "devices": {
+          "receiving": 2
+        },
+        "messages_24h": 2,
+        "messages_7d": 2,
+        "signed_in": {
+          "people": 2,
+          "sessions": 4
+        },
+        "topics": 1,
+        "users": 2
+      }
+    },
+    {
+      "name": "a laptop asleep: sent, not all confirmed, after a scheduled run",
+      "now": 1795000000,
+      "diagnostics": {
+        "last": {
+          "at": 1795000000,
+          "checks": [
+            {
+              "id": "database",
+              "status": "pass",
+              "found": "SQLite at skirl.db: a write and a read worked.",
+              "detail": {
+                "engine": "SQLite",
+                "location": "skirl.db"
+              }
+            },
+            {
+              "id": "trusted-proxies",
+              "status": "pass",
+              "found": "Proxy mode is off: every visitor counts by the address it connects from."
+            },
+            {
+              "id": "push-keys",
+              "status": "pass",
+              "found": "The push key pair is in place."
+            },
+            {
+              "id": "push-reach",
+              "status": "pass",
+              "found": "The push services your devices use answer. Run checks again to try the others too.",
+              "services": [
+                {
+                  "host": "fcm.googleapis.com",
+                  "name": "Google (Chrome, Android)",
+                  "ok": true
+                },
+                {
+                  "host": "updates.push.services.mozilla.com",
+                  "name": "Mozilla (Firefox)",
+                  "ok": true
+                },
+                {
+                  "host": "web.push.apple.com",
+                  "name": "Apple (Safari, iPhone, iPad)",
+                  "ok": false,
+                  "not_checked": true
+                }
+              ]
+            },
+            {
+              "id": "devices",
+              "status": "pass",
+              "found": "2 devices receiving, 0 waiting, 0 failing.",
+              "counts": {
+                "failing": 0,
+                "handler_errors": 0,
+                "needs_test": 0,
+                "needs_update": 0,
+                "not_receiving": 0,
+                "people": 1,
+                "receiving": 2,
+                "test_build": 0,
+                "test_failed": 0,
+                "test_stale": 0,
+                "waiting": 0
+              }
+            },
+            {
+              "id": "device-sign-ins",
+              "status": "pass",
+              "found": "Every device is tied to the sign-in it was turned on in: signing out there stops its notifications.",
+              "counts": {
+                "untied": 0
+              }
+            },
+            {
+              "id": "deliveries",
+              "status": "pass",
+              "found": "In the last 24 hours 7 notifications were sent: 3 received, 3 not confirmed yet, 1 still being sent. None failed.",
+              "counts": {
+                "busy": 0,
+                "failed": 0,
+                "messages": 4,
+                "network": 0,
+                "queued": 1,
+                "received": 3,
+                "refused": 0,
+                "restarted": 0,
+                "sent": 3,
+                "skipped": 0,
+                "stopped": 0,
+                "tests": 0
+              }
+            },
+            {
+              "id": "admin-sends",
+              "status": "pass",
+              "found": "No admin's token or password was refused on a topic a member runs in the last 24 hours."
+            }
+          ]
+        },
+        "running": false
+      },
+      "devices": {
+        "rows": [
+          {
+            "user_id": 1,
+            "user": "admin",
+            "display_name": "",
+            "device_id": 2,
+            "label": "Firefox on Linux",
+            "state": "receiving",
+            "reason": "",
+            "last_received_at": 1794827200,
+            "worker_build": "b2",
+            "needs_update": false,
+            "history": [
+              {
+                "at": 1794827200,
+                "kind": "confirmed",
+                "detail": "b2"
+              }
+            ],
+            "waiting": 3
+          },
+          {
+            "user_id": 1,
+            "user": "admin",
+            "display_name": "",
+            "device_id": 1,
+            "label": "Chrome on macOS",
+            "state": "receiving",
+            "reason": "",
+            "last_received_at": 1794999400,
+            "worker_build": "b2",
+            "needs_update": false,
+            "history": [
+              {
+                "at": 1794999400,
+                "kind": "confirmed",
+                "detail": "b2"
+              }
+            ]
+          }
+        ],
+        "devices": 2,
+        "people": 1,
+        "not_receiving": 0,
+        "by_state": {
+          "receiving": 2
+        }
+      },
+      "recent": [
+        {
+          "id": "msg000000014",
+          "topic": "alerts",
+          "time": 1794999970,
+          "counts": {
+            "queued": 1
+          },
+          "total": 1,
+          "not_received": [
+            {
+              "user": "admin",
+              "device": "Chrome on macOS",
+              "platform": "macOS",
+              "status": "queued",
+              "reason": ""
+            }
+          ]
+        },
+        {
+          "id": "msg000000011",
+          "topic": "alerts",
+          "time": 1794999400,
+          "counts": {
+            "received": 1,
+            "sent": 1
+          },
+          "total": 2,
+          "not_received": [
+            {
+              "user": "admin",
+              "device": "Firefox on Linux",
+              "platform": "Linux",
+              "status": "sent",
+              "reason": ""
+            }
+          ]
+        },
+        {
+          "id": "msg000000008",
+          "topic": "alerts",
+          "time": 1794998800,
+          "counts": {
+            "received": 1,
+            "sent": 1
+          },
+          "total": 2,
+          "not_received": [
+            {
+              "user": "admin",
+              "device": "Firefox on Linux",
+              "platform": "Linux",
+              "status": "sent",
+              "reason": ""
+            }
+          ]
+        },
+        {
+          "id": "msg000000005",
+          "topic": "alerts",
+          "time": 1794998200,
+          "counts": {
+            "received": 1,
+            "sent": 1
+          },
+          "total": 2,
+          "not_received": [
+            {
+              "user": "admin",
+              "device": "Firefox on Linux",
+              "platform": "Linux",
+              "status": "sent",
+              "reason": ""
+            }
+          ]
+        },
+        {
+          "id": "msg000000003",
+          "topic": "alerts",
+          "time": 1794827200,
+          "counts": {
+            "received": 1
+          },
+          "total": 1,
+          "not_received": []
+        }
+      ],
+      "overview": {
+        "busiest": [
+          {
+            "messages": 5,
+            "name": "alerts"
+          }
+        ],
+        "deliveries_24h": {
+          "queued": 1,
+          "received": 3,
+          "sent": 3
+        },
+        "deliveries_7d": {
+          "queued": 1,
+          "received": 4,
+          "sent": 3
+        },
+        "devices": {
+          "receiving": 2
+        },
+        "messages_24h": 4,
+        "messages_7d": 5,
+        "signed_in": {
+          "people": 1,
+          "sessions": 3
+        },
+        "topics": 1,
+        "users": 1
+      }
+    },
+    {
+      "name": "no push service the devices use answers",
+      "now": 1795000000,
+      "diagnostics": {
+        "last": {
+          "at": 1795000000,
+          "checks": [
+            {
+              "id": "database",
+              "status": "pass",
+              "found": "SQLite at skirl.db: a write and a read worked.",
+              "detail": {
+                "engine": "SQLite",
+                "location": "skirl.db"
+              }
+            },
+            {
+              "id": "trusted-proxies",
+              "status": "pass",
+              "found": "Proxy mode is off: every visitor counts by the address it connects from."
+            },
+            {
+              "id": "push-keys",
+              "status": "pass",
+              "found": "The push key pair is in place."
+            },
+            {
+              "id": "push-reach",
+              "status": "fail",
+              "found": "No push service your devices use can be reached from this server.",
+              "means": "No phone or desktop gets notifications.",
+              "fix": "Allow outgoing HTTPS (TCP port 443) from this server to fcm.googleapis.com.",
+              "services": [
+                {
+                  "host": "fcm.googleapis.com",
+                  "name": "Google (Chrome, Android)",
+                  "ok": false,
+                  "problem": "the connection was refused or dropped"
+                },
+                {
+                  "host": "updates.push.services.mozilla.com",
+                  "name": "Mozilla (Firefox)",
+                  "ok": false,
+                  "not_checked": true
+                },
+                {
+                  "host": "web.push.apple.com",
+                  "name": "Apple (Safari, iPhone, iPad)",
+                  "ok": false,
+                  "not_checked": true
+                }
+              ]
+            },
+            {
+              "id": "devices",
+              "status": "pass",
+              "found": "1 device receiving, 0 waiting, 0 failing.",
+              "counts": {
+                "failing": 0,
+                "handler_errors": 0,
+                "needs_test": 0,
+                "needs_update": 0,
+                "not_receiving": 0,
+                "people": 1,
+                "receiving": 1,
+                "test_build": 0,
+                "test_failed": 0,
+                "test_stale": 0,
+                "waiting": 0
+              }
+            },
+            {
+              "id": "device-sign-ins",
+              "status": "pass",
+              "found": "Every device is tied to the sign-in it was turned on in: signing out there stops its notifications.",
+              "counts": {
+                "untied": 0
+              }
+            },
+            {
+              "id": "deliveries",
+              "status": "warn",
+              "found": "In the last 24 hours 1 of 1 notifications failed: 1 to Chrome on macOS (admin). This server could not reach the push service for it.",
+              "means": "Those devices missed these notifications. A device that was off, asleep or had its browser closed is not among them: its notifications wait at the push service and stay \"sent, not confirmed\".",
+              "fix": "This server could not reach the push service: check that it can open HTTPS connections to it (Push services answer, on the Push card, tries). The delivery log, with Status set to Failed, shows each one.",
+              "counts": {
+                "busy": 0,
+                "failed": 1,
+                "messages": 1,
+                "network": 1,
+                "queued": 0,
+                "received": 0,
+                "refused": 0,
+                "restarted": 0,
+                "sent": 0,
+                "skipped": 0,
+                "stopped": 0,
+                "tests": 0
+              },
+              "link": {
+                "label": "Open the failed deliveries",
+                "to": "/admin/log?status=failed\u0026device=1"
+              }
+            },
+            {
+              "id": "admin-sends",
+              "status": "pass",
+              "found": "No admin's token or password was refused on a topic a member runs in the last 24 hours."
+            }
+          ]
+        },
+        "running": false
+      },
+      "devices": {
+        "rows": [
+          {
+            "user_id": 1,
+            "user": "admin",
+            "display_name": "",
+            "device_id": 1,
+            "label": "Chrome on macOS",
+            "state": "receiving",
+            "reason": "",
+            "last_received_at": 1794827200,
+            "worker_build": "b2",
+            "needs_update": false,
+            "history": [
+              {
+                "at": 1794827200,
+                "kind": "confirmed",
+                "detail": "b2"
+              }
+            ]
+          }
+        ],
+        "devices": 1,
+        "people": 1,
+        "not_receiving": 0,
+        "by_state": {
+          "receiving": 1
+        }
+      },
+      "recent": [
+        {
+          "id": "msg000000004",
+          "topic": "alerts",
+          "time": 1794999400,
+          "counts": {
+            "failed": 1
+          },
+          "total": 1,
+          "not_received": [
+            {
+              "user": "admin",
+              "device": "Chrome on macOS",
+              "platform": "macOS",
+              "status": "failed",
+              "reason": "network error"
+            }
+          ]
+        },
+        {
+          "id": "msg000000002",
+          "topic": "alerts",
+          "time": 1794827200,
+          "counts": {
+            "received": 1
+          },
+          "total": 1,
+          "not_received": []
+        }
+      ],
+      "overview": {
+        "busiest": [
+          {
+            "messages": 2,
+            "name": "alerts"
+          }
+        ],
+        "deliveries_24h": {
+          "failed": 1
+        },
+        "deliveries_7d": {
+          "failed": 1,
+          "received": 1
+        },
+        "devices": {
+          "receiving": 1
+        },
+        "messages_24h": 1,
+        "messages_7d": 2,
+        "signed_in": {
+          "people": 1,
+          "sessions": 2
+        },
+        "topics": 1,
+        "users": 1
+      }
+    },
+    {
+      "name": "no push service answers",
+      "now": 1795000000,
+      "diagnostics": {
+        "last": {
+          "at": 1795000000,
+          "checks": [
+            {
+              "id": "database",
+              "status": "pass",
+              "found": "SQLite at skirl.db: a write and a read worked.",
+              "detail": {
+                "engine": "SQLite",
+                "location": "skirl.db"
+              }
+            },
+            {
+              "id": "trusted-proxies",
+              "status": "pass",
+              "found": "Proxy mode is off: every visitor counts by the address it connects from."
+            },
+            {
+              "id": "push-keys",
+              "status": "pass",
+              "found": "The push key pair is in place."
+            },
+            {
+              "id": "push-reach",
+              "status": "fail",
+              "found": "No push service can be reached from this server.",
+              "means": "No phone or desktop gets notifications.",
+              "fix": "Allow outgoing HTTPS (TCP port 443) from this server to fcm.googleapis.com, updates.push.services.mozilla.com, web.push.apple.com.",
+              "services": [
+                {
+                  "host": "fcm.googleapis.com",
+                  "name": "Google (Chrome, Android)",
+                  "ok": false,
+                  "problem": "the name does not resolve"
+                },
+                {
+                  "host": "updates.push.services.mozilla.com",
+                  "name": "Mozilla (Firefox)",
+                  "ok": false,
+                  "problem": "the name does not resolve"
+                },
+                {
+                  "host": "web.push.apple.com",
+                  "name": "Apple (Safari, iPhone, iPad)",
+                  "ok": false,
+                  "problem": "the name does not resolve"
+                }
+              ]
+            },
+            {
+              "id": "devices",
+              "status": "pass",
+              "found": "1 device receiving, 0 waiting, 0 failing.",
+              "counts": {
+                "failing": 0,
+                "handler_errors": 0,
+                "needs_test": 0,
+                "needs_update": 0,
+                "not_receiving": 0,
+                "people": 1,
+                "receiving": 1,
+                "test_build": 0,
+                "test_failed": 0,
+                "test_stale": 0,
+                "waiting": 0
+              }
+            },
+            {
+              "id": "device-sign-ins",
+              "status": "pass",
+              "found": "Every device is tied to the sign-in it was turned on in: signing out there stops its notifications.",
+              "counts": {
+                "untied": 0
+              }
+            },
+            {
+              "id": "deliveries",
+              "status": "pass",
+              "found": "Nothing was published in the last 24 hours, so there was nothing to send. Nothing to do.",
+              "counts": {
+                "busy": 0,
+                "failed": 0,
+                "messages": 0,
+                "network": 0,
+                "queued": 0,
+                "received": 0,
+                "refused": 0,
+                "restarted": 0,
+                "sent": 0,
+                "skipped": 0,
+                "stopped": 0,
+                "tests": 0
+              }
+            },
+            {
+              "id": "admin-sends",
+              "status": "pass",
+              "found": "No admin's token or password was refused on a topic a member runs in the last 24 hours."
+            }
+          ]
+        },
+        "running": false
+      },
+      "devices": {
+        "rows": [
+          {
+            "user_id": 1,
+            "user": "admin",
+            "display_name": "",
+            "device_id": 1,
+            "label": "Chrome on macOS",
+            "state": "receiving",
+            "reason": "",
+            "last_received_at": 1794827200,
+            "worker_build": "b2",
+            "needs_update": false,
+            "history": [
+              {
+                "at": 1794827200,
+                "kind": "confirmed",
+                "detail": "b2"
+              }
+            ]
+          }
+        ],
+        "devices": 1,
+        "people": 1,
+        "not_receiving": 0,
+        "by_state": {
+          "receiving": 1
+        }
+      },
+      "recent": [
+        {
+          "id": "msg000000002",
+          "topic": "alerts",
+          "time": 1794827200,
+          "counts": {
+            "received": 1
+          },
+          "total": 1,
+          "not_received": []
+        }
+      ],
+      "overview": {
+        "busiest": [
+          {
+            "messages": 1,
+            "name": "alerts"
+          }
+        ],
+        "deliveries_24h": {},
+        "deliveries_7d": {
+          "received": 1
+        },
+        "devices": {
+          "receiving": 1
+        },
+        "messages_24h": 0,
+        "messages_7d": 1,
+        "signed_in": {
+          "people": 1,
+          "sessions": 2
+        },
+        "topics": 1,
+        "users": 1
+      }
+    }
+  ]
+}

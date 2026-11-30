@@ -1,0 +1,112 @@
+{
+ "source": "captured from a real grafana/grafana:13.3.2@sha256:81556409ba48b2b922e0adb69a2511337d8ba7578f11962eefa6149a2d815101 container on 2026-11-26T03:19:12Z (grafana/drive.sh with grafana/provisioning; capture 1795663152322-0121-POST-grafana_alerts.json). Secret and transport headers removed.",
+ "headers": {
+  "User-Agent": "Grafana",
+  "Content-Type": "application/json"
+ },
+ "body": {
+  "receiver": "skirl",
+  "status": "resolved",
+  "alerts": [
+   {
+    "status": "resolved",
+    "labels": {
+     "alertname": "HostDown",
+     "grafana_folder": "Servers",
+     "instance": "web1",
+     "severity": "warning"
+    },
+    "annotations": {
+     "summary": "No scrape for 5 minutes"
+    },
+    "startsAt": "2026-11-26T03:18:10Z",
+    "endsAt": "2026-11-26T03:19:10Z",
+    "generatorURL": "http://localhost:18220/alerting/grafana/skirl-multi/view?orgId=1",
+    "fingerprint": "55ecc226e2ea2f8d",
+    "silenceURL": "http://localhost:18220/alerting/silence/new?alertmanager=grafana&matcher=__alert_rule_uid__%3Dskirl-multi&matcher=instance%3Dweb1&matcher=severity%3Dwarning&orgId=1",
+    "dashboardURL": "",
+    "panelURL": "",
+    "ruleUID": "skirl-multi",
+    "values": {
+     "B": 1,
+     "C": 0
+    },
+    "valueString": "[ var='B' labels={instance=web1} type='reduce' value=1 ], [ var='C' labels={instance=web1} type='threshold' value=0 ]",
+    "orgId": 1
+   },
+   {
+    "status": "resolved",
+    "labels": {
+     "alertname": "HostDown",
+     "grafana_folder": "Servers",
+     "instance": "web2",
+     "severity": "warning"
+    },
+    "annotations": {
+     "summary": "No scrape for 5 minutes"
+    },
+    "startsAt": "2026-11-26T03:18:10Z",
+    "endsAt": "2026-11-26T03:19:10Z",
+    "generatorURL": "http://localhost:18220/alerting/grafana/skirl-multi/view?orgId=1",
+    "fingerprint": "e22b3e9e3c05b9ec",
+    "silenceURL": "http://localhost:18220/alerting/silence/new?alertmanager=grafana&matcher=__alert_rule_uid__%3Dskirl-multi&matcher=instance%3Dweb2&matcher=severity%3Dwarning&orgId=1",
+    "dashboardURL": "",
+    "panelURL": "",
+    "ruleUID": "skirl-multi",
+    "values": {
+     "B": 1,
+     "C": 0
+    },
+    "valueString": "[ var='B' labels={instance=web2} type='reduce' value=1 ], [ var='C' labels={instance=web2} type='threshold' value=0 ]",
+    "orgId": 1
+   },
+   {
+    "status": "resolved",
+    "labels": {
+     "alertname": "HostDown",
+     "grafana_folder": "Servers",
+     "instance": "web3",
+     "severity": "warning"
+    },
+    "annotations": {
+     "summary": "No scrape for 5 minutes"
+    },
+    "startsAt": "2026-11-26T03:18:10Z",
+    "endsAt": "2026-11-26T03:19:10Z",
+    "generatorURL": "http://localhost:18220/alerting/grafana/skirl-multi/view?orgId=1",
+    "fingerprint": "025f6943e736848f",
+    "silenceURL": "http://localhost:18220/alerting/silence/new?alertmanager=grafana&matcher=__alert_rule_uid__%3Dskirl-multi&matcher=instance%3Dweb3&matcher=severity%3Dwarning&orgId=1",
+    "dashboardURL": "",
+    "panelURL": "",
+    "ruleUID": "skirl-multi",
+    "values": {
+     "B": 1,
+     "C": 0
+    },
+    "valueString": "[ var='B' labels={instance=web3} type='reduce' value=1 ], [ var='C' labels={instance=web3} type='threshold' value=0 ]",
+    "orgId": 1
+   }
+  ],
+  "groupLabels": {
+   "alertname": "HostDown",
+   "grafana_folder": "Servers"
+  },
+  "commonLabels": {
+   "alertname": "HostDown",
+   "grafana_folder": "Servers",
+   "severity": "warning"
+  },
+  "commonAnnotations": {
+   "summary": "No scrape for 5 minutes"
+  },
+  "externalURL": "http://localhost:18220/",
+  "appVersion": "13.3.2",
+  "version": "1",
+  "groupKey": "{}:{alertname=\"HostDown\", grafana_folder=\"Servers\"}",
+  "truncatedAlerts": 0,
+  "orgId": 1,
+  "title": "[RESOLVED] HostDown Servers (warning)",
+  "state": "ok",
+  "message": "**Resolved**\n\nValue: B=1, C=0\nLabels:\n - alertname = HostDown\n - grafana_folder = Servers\n - instance = web1\n - severity = warning\nAnnotations:\n - summary = No scrape for 5 minutes\nSource: http://localhost:18220/alerting/grafana/skirl-multi/view?orgId=1\nSilence: http://localhost:18220/alerting/silence/new?alertmanager=grafana&matcher=__alert_rule_uid__%3Dskirl-multi&matcher=instance%3Dweb1&matcher=severity%3Dwarning&orgId=1\n\nValue: B=1, C=0\nLabels:\n - alertname = HostDown\n - grafana_folder = Servers\n - instance = web2\n - severity = warning\nAnnotations:\n - summary = No scrape for 5 minutes\nSource: http://localhost:18220/alerting/grafana/skirl-multi/view?orgId=1\nSilence: http://localhost:18220/alerting/silence/new?alertmanager=grafana&matcher=__alert_rule_uid__%3Dskirl-multi&matcher=instance%3Dweb2&matcher=severity%3Dwarning&orgId=1\n\nValue: B=1, C=0\nLabels:\n - alertname = HostDown\n - grafana_folder = Servers\n - instance = web3\n - severity = warning\nAnnotations:\n - summary = No scrape for 5 minutes\nSource: http://localhost:18220/alerting/grafana/skirl-multi/view?orgId=1\nSilence: http://localhost:18220/alerting/silence/new?alertmanager=grafana&matcher=__alert_rule_uid__%3Dskirl-multi&matcher=instance%3Dweb3&matcher=severity%3Dwarning&orgId=1\n"
+ }
+}

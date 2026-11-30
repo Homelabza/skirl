@@ -1,0 +1,20 @@
+# Anything that can post to a Discord webhook: point it at Skirl instead.
+# Understands content and the first embed (title, description, link, colour, fields, footer).
+priority: |
+  {{- $c := dig "color" 0.0 (first (.embeds | default list) | default dict) -}}
+  {{- if or (eq $c 16711680.0) (eq $c 15158332.0) (eq $c 15548997.0) (eq $c 13632027.0) }}4
+  {{- else if or (eq $c 65280.0) (eq $c 3066993.0) (eq $c 5763719.0) (eq $c 32768.0) }}2
+  {{- else }}3{{ end }}
+title: |
+  {{- $e := first (.embeds | default list) | default dict -}}
+  {{- $e.title | default (dig "author" "name" "" $e) | default .username | default "" }}
+message: |
+  {{- $e := first (.embeds | default list) | default dict -}}
+  {{- with .content }}{{ . | trunc 1500 }}
+  {{ end }}
+  {{- with $e.description }}{{ . | trunc 1500 }}
+  {{ end }}
+  {{- range $i, $f := ($e.fields | default list) }}{{ if lt $i 10 }}{{ $f.name }}: {{ $f.value | toString | trunc 200 }}
+  {{ end }}{{ end }}
+  {{- with dig "footer" "text" "" $e }}{{ . | trunc 200 }}{{ end }}
+click: '{{ dig "url" "" (first (.embeds | default list) | default dict) }}'

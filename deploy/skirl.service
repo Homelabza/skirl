@@ -1,0 +1,68 @@
+# Skirl as a systemd service, for the bare binary (docs/install.md).
+#
+#   sudo install -m 0755 skirl /usr/local/bin/skirl
+#   sudo useradd --system --no-create-home --shell /usr/sbin/nologin skirl
+#   sudo install -m 0644 skirl.service /etc/systemd/system/skirl.service
+#   sudo systemctl daemon-reload && sudo systemctl enable --now skirl
+#
+# The setup wizard asks for the setup token Skirl prints in its log, before
+# it creates the first admin; until then every start prints a new one and
+# only the newest works:
+#   sudo journalctl -u skirl -o cat | grep setup_token | tail -n 1
+#
+# Data lives in /var/lib/skirl (StateDirectory). Skirl listens on
+# 127.0.0.1:8080 for a reverse proxy on the same machine (deploy/nginx,
+# deploy/caddy, deploy/traefik); change SKIRL_LISTEN to :8080 to serve it
+# directly. Settings: systemctl edit skirl, then [Service] Environment=...
+[Unit]
+Description=Skirl notification server
+Documentation=https://github.com/homelabza/skirl/blob/main/docs/install.md
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=skirl
+Group=skirl
+ExecStart=/usr/local/bin/skirl serve
+Environment=SKIRL_DATA_DIR=/var/lib/skirl
+Environment=SKIRL_LISTEN=127.0.0.1:8080
+# A setup token of your own instead (at least 24 random characters) goes in
+# a file only root reads, not in Environment=, which every user of the
+# machine can read with systemctl show:
+#   printf 'SKIRL_SETUP_TOKEN=%s\n' "$(openssl rand -hex 32)" | sudo install -m 0600 /dev/stdin /etc/skirl.env
+# EnvironmentFile=-/etc/skirl.env
+StateDirectory=skirl
+StateDirectoryMode=0700
+Restart=on-failure
+RestartSec=5s
+# On stop Skirl drains for up to 10 s (in-flight publishes, queued pushes).
+TimeoutStopSec=20s
+
+# Hardening: Skirl needs its state directory and the network, nothing else.
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectProc=invisible
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+CapabilityBoundingSet=
+AmbientCapabilities=
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

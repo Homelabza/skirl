@@ -1,0 +1,794 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* The setup wizard (docs/design/mockups/wizard-*.html), the checks and
+   their fixes, the admin frame and Diagnostics
+   (docs/design/mockups/admin-diagnostics-*.html), and /install. */
+
+/* The wizard's step list. */
+
+.wizard-steps {
+  display: flex;
+  flex-direction: column;
+  margin: 22px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.wizard-step {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr);
+  gap: 14px;
+  padding: 14px 0;
+  border-top: 1px solid var(--line);
+}
+
+.wizard-step:last-child {
+  border-bottom: 1px solid var(--line);
+}
+
+.wizard-step.is-current {
+  border-top-color: var(--accent-line);
+}
+
+.wizard-step-mark .status-icon {
+  width: 20px;
+  height: 20px;
+  margin-top: 1px;
+}
+
+.wizard-step-num {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  margin-top: 1px;
+  border: 1px solid var(--outline);
+  border-radius: 2px;
+  color: var(--dim);
+  font-family: var(--font-mono);
+  font-variant-ligatures: none;
+  font-size: 12px;
+}
+
+.wizard-step-num.is-current {
+  border-color: var(--accent-fill);
+  background: var(--accent-fill);
+  color: var(--ink);
+  font-weight: 500;
+}
+
+.wizard-step-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.wizard-step-title,
+.wizard-step-link {
+  color: var(--muted);
+}
+
+.wizard-step.is-done .wizard-step-title {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.wizard-step.is-current .wizard-step-title {
+  color: var(--accent-text);
+  font-weight: 600;
+}
+
+.wizard-step-link {
+  align-self: flex-start;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font-weight: 600;
+  text-align: left;
+  text-underline-offset: 3px;
+}
+
+.wizard-step-link:hover {
+  text-decoration: underline;
+}
+
+.wizard-step-sub {
+  overflow-wrap: anywhere;
+  color: var(--dim);
+  font-size: 13px;
+}
+
+.wizard-step-sub.mono {
+  font-size: 12px;
+}
+
+.locked-value {
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--ground);
+  overflow-wrap: anywhere;
+}
+
+/* Checks. */
+
+.checks {
+  display: flex;
+  flex-direction: column;
+}
+
+.check-line {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  gap: 14px;
+  padding: 18px 28px;
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.check-line.is-failed,
+.check-line.is-warning {
+  background: var(--urgent-tint);
+}
+
+.check-line-icon .status-icon {
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+}
+
+.check-spinner {
+  display: block;
+  width: 16px;
+  height: 16px;
+  margin-top: 3px;
+  border: 2px solid var(--outline);
+  border-top-color: var(--accent-fill);
+  border-radius: 50%;
+  animation: spin 0.9s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .check-spinner {
+    animation: none;
+  }
+}
+
+.check-line-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.check-line-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.check-line-title {
+  font-weight: 600;
+}
+
+.check-line.is-failed .check-line-title {
+  color: var(--urgent-text);
+}
+
+.check-line-found {
+  max-width: 68ch;
+  color: var(--text-2);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.check-services {
+  margin: 0;
+  padding-left: 18px;
+  color: var(--text-2);
+  font-size: 13px;
+}
+
+.check-note {
+  margin: 18px 28px 0;
+}
+
+/* Fixes. */
+
+.fix-area {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 20px 28px 24px;
+  background: var(--urgent-tint);
+}
+
+.checks > .fix-actions {
+  padding: 20px 28px 24px;
+}
+
+.fix,
+.trust {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.fix-note {
+  margin: 0;
+  max-width: 68ch;
+  color: var(--text-2);
+  font-size: 13px;
+}
+
+/* Step 1: where the setup token is. */
+.setup-token-help {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.setup-token-help p {
+  margin: 0;
+}
+
+/* "Trust this proxy": its one address, or its network. */
+.trust-choice {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 68ch;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.trust-option {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+
+.trust-option:has(input:checked) {
+  border-color: var(--accent-line);
+  background: var(--panel);
+}
+
+.trust-option input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+  accent-color: var(--accent-line);
+}
+
+.trust-option > span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.trust-option-name {
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.fix-snippet {
+  border-color: var(--urgent-border);
+  background: var(--ground);
+}
+
+.fix-snippet .code-head {
+  padding: 8px 8px 8px 14px;
+}
+
+.fix-must {
+  margin: 0;
+  padding-left: 18px;
+  color: var(--text-2);
+  font-size: 13px;
+}
+
+.fix-tabs {
+  align-self: flex-start;
+  min-width: 260px;
+}
+
+.fix-more {
+  align-self: flex-start;
+}
+
+.fix-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.fix-picker .select {
+  width: auto;
+  height: 42px;
+}
+
+/* Step 5. */
+
+.wizard-test {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.wizard-test .notify-card {
+  padding-top: 0;
+}
+
+.phone-link {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px;
+  align-items: center;
+}
+
+.qr {
+  flex: 0 0 auto;
+  width: 168px;
+  height: 168px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: #fff;
+}
+
+.phone-link-text {
+  flex: 1 1 240px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.phone-link-text p {
+  margin: 0;
+}
+
+.phone-link-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  overflow-wrap: anywhere;
+}
+
+.wizard-devices {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.setup-banner {
+  border-color: var(--accent-line);
+}
+
+/* The admin frame. */
+
+.admin {
+  display: flex;
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+/* The panel runs the page's full height; its contents stay in view. */
+.admin-nav {
+  flex: 0 0 248px;
+  width: 248px;
+  border-right: 1px solid var(--line);
+  background: var(--panel);
+}
+
+.admin-nav-inner {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding: 22px 14px;
+}
+
+.admin-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 10px;
+}
+
+.admin-brand .wordmark {
+  padding: 0;
+}
+
+.admin-chip {
+  padding: 1px 6px;
+  border: 1px solid var(--outline);
+  border-radius: 2px;
+  color: var(--dim);
+  font-family: var(--font-mono);
+  font-variant-ligatures: none;
+  font-size: 11px;
+}
+
+.admin-links {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.admin-foot {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-top: auto;
+}
+
+.admin-main {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Diagnostics. */
+
+.diag-header {
+  border-bottom: 1px solid var(--line);
+}
+
+.diag-run {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.diag-error {
+  margin: 12px 36px 0;
+}
+
+.diag-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  border-bottom: 1px solid var(--line);
+}
+
+.diag-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 24px 36px;
+  border-right: 1px solid var(--line);
+  min-width: 0;
+}
+
+.diag-card:last-child {
+  border-right: 0;
+}
+
+.diag-card.is-problem {
+  background: var(--urgent-tint);
+}
+
+.diag-card-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.diag-card-title {
+  font-family: var(--font-heading);
+  font-weight: 500;
+  font-size: 19px;
+}
+
+.diag-card-sub {
+  color: var(--muted);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.diag-card-open {
+  align-self: flex-start;
+  margin-left: -12px;
+}
+
+/* Replace the push keys, on the Push card (SEC3 DEV3). */
+.diag-card-note {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  color: var(--text-2);
+}
+
+.diag-card-note p {
+  margin: 0;
+}
+
+.diag-detail {
+  border-bottom: 1px solid var(--line);
+}
+
+.diag-detail > .fix,
+.diag-detail > .trust {
+  padding: 18px 36px 22px;
+  background: var(--urgent-tint);
+}
+
+.diag-detail .check-line {
+  padding-left: 36px;
+  padding-right: 36px;
+}
+
+.diag-body {
+  display: flex;
+  flex-direction: column;
+  gap: 40px;
+  padding: 32px 36px 48px;
+}
+
+.diag-bar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px 16px;
+}
+
+.diag-section {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.table-wrap {
+  /* Positioned, so a visually hidden header inside stays inside. */
+  position: relative;
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+
+.diag-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.diag-table th {
+  padding: 12px 18px;
+  background: var(--panel);
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-align: left;
+  text-transform: uppercase;
+}
+
+.diag-table td {
+  padding: 14px 18px;
+  border-top: 1px solid var(--line);
+  vertical-align: top;
+}
+
+.diag-table tr.is-failed td {
+  background: var(--urgent-tint);
+}
+
+.diag-table .strong {
+  font-weight: 600;
+}
+
+.device-status {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+}
+
+.device-status .status-icon {
+  margin-top: 2px;
+}
+
+.device-status-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-width: 42ch;
+}
+
+.device-status-label {
+  font-weight: 500;
+}
+
+.status-text-failed {
+  color: var(--urgent-text);
+}
+
+.status-text-warning {
+  color: var(--accent-text);
+}
+
+.diag-action {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.diag-action > * + * {
+  margin-left: 8px;
+}
+
+.recent-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--line);
+}
+
+.recent-item {
+  display: grid;
+  grid-template-columns: 64px 180px minmax(0, 1fr);
+  gap: 16px;
+  align-items: baseline;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.recent-topic {
+  color: var(--accent-text);
+  overflow-wrap: anywhere;
+}
+
+.diag-settings {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 28px;
+}
+
+.check-row {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+}
+
+.check-row input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+  accent-color: var(--accent-line);
+}
+
+/* /install */
+
+.install-main {
+  width: 100%;
+  max-width: 560px;
+  margin: 0 auto;
+  padding: 32px 24px 48px;
+}
+
+.install-after {
+  margin-top: 24px;
+  text-align: center;
+}
+
+@media (max-width: 719.98px) {
+  .wizard .auth-header {
+    flex-wrap: nowrap;
+  }
+
+  .wizard .auth-theme {
+    display: none;
+  }
+
+  .check-line {
+    padding: 16px 20px;
+  }
+
+  .fix-area,
+  .checks > .fix-actions {
+    padding: 18px 20px 22px;
+  }
+
+  .check-note {
+    margin: 16px 20px 0;
+  }
+
+  .fix-actions .btn,
+  .fix-picker,
+  .fix-picker .select {
+    width: 100%;
+  }
+
+  .fix-picker .select,
+  .fix-actions .btn-large {
+    height: 48px;
+  }
+
+  .admin {
+    flex-direction: column;
+  }
+
+  .admin-nav {
+    flex: none;
+    width: auto;
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .admin-nav-inner {
+    position: static;
+    height: auto;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 20px;
+  }
+
+  .admin-foot {
+    flex-direction: row;
+    align-items: center;
+    margin-top: 0;
+    margin-left: auto;
+  }
+
+  .admin-foot .segmented {
+    display: none;
+  }
+
+  .diag-card {
+    padding: 20px;
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .diag-body {
+    padding: 24px 20px 40px;
+  }
+
+  .diag-detail .check-line,
+  .diag-detail > .fix,
+  .diag-detail > .trust {
+    padding-left: 20px;
+    padding-right: 20px;
+  }
+
+  .diag-error {
+    margin: 12px 20px 0;
+  }
+
+  .recent-item {
+    grid-template-columns: 56px minmax(0, 1fr);
+  }
+
+  .recent-item > span:last-child {
+    grid-column: 1 / -1;
+  }
+
+  .install-main {
+    padding: 16px 20px 40px;
+  }
+}

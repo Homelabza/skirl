@@ -1,0 +1,275 @@
+
+===== AM firing, one critical alert (alertmanager)
+event: firing
+title: DiskAlmostFull · nas01:9100
+message:
+    Volume 2 is at 91%
+    /volume2 on nas01 has 412 GB free of 4.6 TB. At the current rate it fills in 6 days.
+priority: 5
+tags: rotating_light,critical
+click: https://prom.example.com/graph?g0.expr=disk
+sequence_id: am-1ee9c0091a7b5e0b11ec
+action: [Open in Alertmanager] https://am.example.com <nil>
+
+===== AM resolved, same group (alertmanager)
+event: resolved
+title: Resolved: DiskAlmostFull · nas01:9100
+message: Volume 2 is at 91%
+priority: 2
+tags: white_check_mark,critical
+click: https://prom.example.com/graph?g0.expr=disk
+sequence_id: am-1ee9c0091a7b5e0b11ec
+action: [Open in Alertmanager] https://am.example.com <nil>
+
+===== AM firing, 10 warnings, no common instance (alertmanager)
+event: firing
+title: HostDown · 10 alerts
+message:
+    • web1 — No scrape for 5 minutes
+    • web2 — No scrape for 5 minutes
+    ✓ web3
+    • web4
+    • web5
+    • web6
+    • web7
+    • web8
+    …and 2 more
+priority: 3
+tags: warning
+click: https://prom/x
+sequence_id: am-1f016a4e0ffa3ecc7b3d
+action: [Open in Alertmanager] https://am.example.com <nil>
+
+===== AM bare minimum (no labels at all) (alertmanager)
+event: firing
+title: Alert
+message: No summary given.
+priority: 3
+tags: warning
+click: 
+sequence_id: am-a9dc16a7a3875d174c1a
+
+===== Grafana firing, no severity label (grafana)
+event: firing
+title: High CPU · pve-01
+message:
+    CPU above 90% for 10 minutes
+    [ var='A' labels={instance=pve-01} value=93.4 ]
+priority: 4
+tags: warning
+click: https://grafana.example.com/d/xyz?viewPanel=4
+sequence_id: gf-00d0ac5312e1943b68de
+action: [Open in Grafana] https://grafana.example.com/d/xyz?viewPanel=4 <nil>
+action: [Silence] https://grafana.example.com/alerting/silence/new?matcher=x <nil>
+
+===== Grafana resolved (grafana)
+event: resolved
+title: Resolved: High CPU · pve-01
+message: CPU above 90% for 10 minutes
+priority: 2
+tags: white_check_mark
+click: https://grafana.example.com/alerting/grafana/abc/view
+sequence_id: gf-00d0ac5312e1943b68de
+action: [Open in Grafana] https://grafana.example.com/alerting/grafana/abc/view <nil>
+
+===== GitHub ping (github)
+event: ping
+title: GitHub webhook connected · Homelabza/skirl
+message: Deliveries from GitHub will arrive in this topic.
+priority: 2
+tags: link,skirl
+click: https://github.com/Homelabza/skirl
+sequence_id: 
+
+===== GitHub push, 7 commits (github)
+event: push
+title: octocat pushed 7 commits to main · Homelabza/skirl
+message:
+    0358b9b Make pushes mutable
+    16909a6 Proxy tests: wait for the host network
+    fdb5f5d Only a password makes tokens
+    d219819 Screenshots
+    aaaaaaa Five
+    …and 2 more
+priority: 3
+tags: arrow_up,skirl
+click: https://github.com/Homelabza/skirl/compare/a...b
+sequence_id: 
+
+===== GitHub push that deletes a branch (github)
+event: "" -> skipped (200, nothing stored)
+
+===== GitHub PR merged (github)
+event: pr_merged
+title: PR #8 merged: M6b message features · Homelabza/skirl
+message: m6b-message-features → main, by octocat
+priority: 3
+tags: twisted_rightwards_arrows,skirl
+click: https://github.com/Homelabza/skirl/pull/8
+sequence_id: 
+
+===== GitHub PR synchronize (noise) (github)
+event: "" -> skipped (200, nothing stored)
+
+===== GitHub issue opened (github)
+event: issue_opened
+title: Issue #12 opened: Push fails behind Cloudflare · Homelabza/skirl
+message:
+    By sam
+    Steps to reproduce: …
+priority: 3
+tags: bug,skirl
+click: https://github.com/Homelabza/skirl/issues/12
+sequence_id: 
+
+===== GitHub workflow failed (github)
+event: ci_failed
+title: CI failed on main · Homelabza/skirl
+message: Run #214, started by octocat. Add M6c build spec
+priority: 4
+tags: x,skirl
+click: https://github.com/Homelabza/skirl/actions/runs/1
+sequence_id: gh-7124d2e871f153d1b8d9
+
+===== GitHub workflow passed (replaces the failure) (github)
+event: ci_passed
+title: CI passed on main · Homelabza/skirl
+message: Run #215, started by octocat. Fix the flaky test
+priority: 2
+tags: white_check_mark,skirl
+click: https://github.com/Homelabza/skirl/actions/runs/2
+sequence_id: gh-7124d2e871f153d1b8d9
+
+===== GitHub release (github)
+event: release
+title: Release Skirl 1.0 published · Homelabza/skirl
+message: First release.
+priority: 3
+tags: package,skirl
+click: https://github.com/Homelabza/skirl/releases/tag/v1.0.0
+sequence_id: 
+
+===== GitHub star (github)
+event: "star" -> skipped (200, nothing stored)
+
+===== GitHub unknown event (fork) (github)
+event: "" -> skipped (200, nothing stored)
+
+===== GitHub workflow passed, sender asked only for ci_failed (github)
+event: "ci_passed" -> skipped (200, nothing stored)
+
+===== AM resolved, sender asked only for firing (alertmanager)
+event: "resolved" -> skipped (200, nothing stored)
+
+===== Forgejo push (gitea)
+event: push
+title: ops pushed 2 commits to main · ops/infra
+message:
+    9f2c1d7 Rotate the backup key
+    1b2c3d4 Bump Traefik
+priority: 3
+tags: arrow_up,infra
+click: https://git.example.com/ops/infra/compare/a...b
+sequence_id: 
+
+===== Gitea PR merged (gitea)
+event: pr_merged
+title: PR #4 merged: Add nas02 · ops/infra
+message: nas02 → main, by sam
+priority: 3
+tags: twisted_rightwards_arrows,infra
+click: https://git.example.com/ops/infra/pulls/4
+sequence_id: 
+
+===== Gitea event not covered (fork) (gitea)
+event: "" -> skipped (200, nothing stored)
+
+===== GitLab push (gitlab)
+event: push
+title: jsmith pushed 2 commits to main · mike/diaspora
+message:
+    b6568db Update Catalan translation to e38cb41.
+    da15608 fixed readme
+priority: 3
+tags: arrow_up,Diaspora
+click: https://gitlab.example.com/mike/diaspora
+sequence_id: 
+
+===== GitLab pipeline failed (gitlab)
+event: pipeline_failed
+title: Pipeline failed on main · mike/diaspora
+message: Pipeline #31, by jsmith. test
+priority: 4
+tags: x,Diaspora
+click: https://gitlab.example.com/mike/diaspora/-/pipelines/31
+sequence_id: gl-4a22a86676187a180d57
+
+===== GitLab pipeline passed (replaces the failure) (gitlab)
+event: pipeline_passed
+title: Pipeline passed on main · mike/diaspora
+message: Pipeline #32, by jsmith. fix test
+priority: 2
+tags: white_check_mark,Diaspora
+click: https://gitlab.example.com/mike/diaspora/-/pipelines/32
+sequence_id: gl-4a22a86676187a180d57
+
+===== GitLab pipeline running (noise) (gitlab)
+event: "" -> skipped (200, nothing stored)
+
+===== GitLab merge request merged (gitlab)
+event: mr_merged
+title: MR !7 merged: Faster sync · mike/diaspora
+message: sync → main, by jsmith
+priority: 3
+tags: twisted_rightwards_arrows,Diaspora
+click: https://gitlab.example.com/mike/diaspora/-/merge_requests/7
+sequence_id: 
+
+===== Slack-style: text only (slack)
+title: 
+message: Backup of pve-01 finished: 14 VMs, no errors.
+priority: 3
+tags: 
+click: 
+sequence_id: 
+
+===== Slack-style: red attachment with fields (slack)
+title: Problem: High CPU on web1
+message:
+    CPU load is above 5 for 10 minutes
+    Host: web1
+    Severity: High
+priority: 4
+tags: 
+click: https://zabbix.example.com/tr_events.php?triggerid=1
+sequence_id: 
+
+===== Slack-style: blocks (slack)
+title: 
+message:
+    *Deploy finished*
+    Release 4.2.0 is live.
+priority: 3
+tags: 
+click: 
+sequence_id: 
+
+===== Discord-style: content only (discord)
+title: 
+message: Download complete: Dune (2021)
+priority: 3
+tags: 
+click: 
+sequence_id: 
+
+===== Discord-style: red embed with fields (discord)
+title: Health check failed
+message:
+    Indexer Nyaa is unavailable due to failures
+    Since: 21:52
+    Failures: 3
+    Sonarr 4.0
+priority: 4
+tags: 
+click: https://sonarr.example.com/system/status
+sequence_id: 

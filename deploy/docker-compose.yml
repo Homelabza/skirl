@@ -1,0 +1,40 @@
+# Skirl with Docker Compose. Start it:   docker compose up -d
+# then open http://<this machine>:8080 and create your admin account. The
+# setup wizard asks for the setup token Skirl prints in its log; until the
+# admin exists every start prints a new one and only the newest works:
+#   docker compose logs skirl | grep setup_token | tail -n 1
+# Upgrading: docker compose pull && docker compose up -d (a copy of the
+# database is taken before any migration; see docs/help/upgrading.md).
+services:
+  skirl:
+    image: ghcr.io/homelabza/skirl:1.0.0-rc.1
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    volumes:
+      - skirl-data:/data
+    # environment:
+    #   # A setup token of your own instead of the one Skirl prints: at least
+    #   # 24 random characters, such as the output of openssl rand -hex 32.
+    #   # Once an admin exists it does nothing.
+    #   SKIRL_SETUP_TOKEN: "<your own: openssl rand -hex 32>"
+    #   # The public address, if the wizard should not detect it:
+    #   SKIRL_BASE_URL: "https://notify.example.com"
+    # The image has its own health check (skirl health); this only shows it.
+    healthcheck:
+      test: ["CMD", "/skirl", "health"]
+      interval: 30s
+      timeout: 5s
+      start_period: 10s
+      retries: 3
+    # Behind a reverse proxy that runs in Docker: join its network and drop
+    # the ports above; the proxy then reaches Skirl as skirl:8080.
+    # networks:
+    #   - proxy
+
+volumes:
+  skirl-data:
+
+# networks:
+#   proxy:
+#     external: true

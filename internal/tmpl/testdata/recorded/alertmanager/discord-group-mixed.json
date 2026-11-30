@@ -1,0 +1,17 @@
+{
+ "source": "captured from a real prom/alertmanager:v0.35.1@sha256:4e3d029e69c7f61dd53a2b31a3dc427a2b81736cffca185c0854075e07969e36 container on 2026-11-26T02:05:35Z (alertmanager/drive.sh with alertmanager/alertmanager.yml; capture 1795658735090-0020-POST-discord_am_alerts.json). Secret and transport headers removed.",
+ "headers": {
+  "User-Agent": "Alertmanager/0.35.1",
+  "Content-Type": "application/json"
+ },
+ "body": {
+  "content": "",
+  "embeds": [
+   {
+    "title": "[FIRING:2] HostDown discord (node warning)",
+    "description": "\n\nAlerts Firing:\nLabels:\n - alertname = HostDown\n - instance = web1\n - job = node\n - severity = warning\n - via = discord\nAnnotations:\n - summary = No scrape of web1 for 5 minutes\nSource: http://prometheus.example:9090/graph?g0.expr=up%3D%3D0\nLabels:\n - alertname = HostDown\n - instance = web2\n - job = node\n - severity = warning\n - via = discord\nAnnotations:\n - summary = No scrape of web2 for 5 minutes\nSource: http://prometheus.example:9090/graph?g0.expr=up%3D%3D0\n\n\n\nAlerts Resolved:\nLabels:\n - alertname = HostDown\n - instance = web3\n - job = node\n - severity = warning\n - via = discord\nAnnotations:\n - summary = No scrape of web3 for 5 minutes\nSource: http://prometheus.example:9090/graph?g0.expr=up%3D%3D0\n\n\n",
+    "color": 10038562
+   }
+  ]
+ }
+}

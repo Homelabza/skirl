@@ -1,0 +1,94 @@
+# GitHub repository or organisation webhook. The event type comes from GitHub's own header.
+# `event` names what happened; anything it leaves empty, and anything the sender switched
+# off with ?events=, is accepted and dropped, so GitHub never shows a failed delivery.
+events:
+  - {id: ping,           label: "Webhook connected (GitHub's test)", default: true}
+  - {id: push,           label: "Pushes",                            default: true}
+  - {id: pr_opened,      label: "Pull request opened or reopened",   default: true}
+  - {id: pr_ready,       label: "Pull request ready for review",     default: true}
+  - {id: pr_merged,      label: "Pull request merged",               default: true}
+  - {id: pr_closed,      label: "Pull request closed without merge", default: true}
+  - {id: issue_opened,   label: "Issue opened or reopened",          default: true}
+  - {id: issue_closed,   label: "Issue closed",                      default: true}
+  - {id: comment,        label: "Comments on issues and pull requests", default: true}
+  - {id: release,        label: "Release published",                 default: true}
+  - {id: ci_failed,      label: "CI failed",                         default: true}
+  - {id: ci_passed,      label: "CI passed",                         default: true}
+  - {id: ci_cancelled,   label: "CI cancelled",                      default: false}
+  - {id: star,           label: "New star",                          default: false}
+event: |
+  {{- $e := header "X-GitHub-Event" -}}
+  {{- if eq $e "ping" }}ping
+  {{- else if eq $e "push" }}{{ if and (not .deleted) (gt (len .commits) 0) }}push{{ end }}
+  {{- else if eq $e "pull_request" }}
+    {{- if or (eq .action "opened") (eq .action "reopened") }}pr_opened
+    {{- else if eq .action "ready_for_review" }}pr_ready
+    {{- else if eq .action "closed" }}{{ if .pull_request.merged }}pr_merged{{ else }}pr_closed{{ end }}{{ end }}
+  {{- else if eq $e "issues" }}
+    {{- if or (eq .action "opened") (eq .action "reopened") }}issue_opened{{ else if eq .action "closed" }}issue_closed{{ end }}
+  {{- else if eq $e "issue_comment" }}{{ if eq .action "created" }}comment{{ end }}
+  {{- else if eq $e "release" }}{{ if eq .action "published" }}release{{ end }}
+  {{- else if eq $e "workflow_run" }}{{ if eq .action "completed" }}
+    {{- $c := .workflow_run.conclusion | default "" -}}
+    {{- if eq $c "success" }}ci_passed
+    {{- else if eq $c "cancelled" }}ci_cancelled
+    {{- else if or (eq $c "failure") (eq $c "timed_out") (eq $c "startup_failure") }}ci_failed{{ end }}{{ end }}
+  {{- else if eq $e "star" }}{{ if eq .action "created" }}star{{ end }}{{ end }}
+priority: |
+  {{- if eq event "ci_failed" }}4{{ else if or (eq event "ci_passed") (eq event "star") (eq event "ping") (eq event "ci_cancelled") }}2{{ else }}3{{ end }}
+tags: |
+  {{- if eq event "push" }}arrow_up
+  {{- else if eq event "pr_merged" }}twisted_rightwards_arrows
+  {{- else if or (eq event "pr_opened") (eq event "pr_ready") (eq event "pr_closed") }}arrow_heading_up
+  {{- else if eq event "issue_opened" }}bug
+  {{- else if or (eq event "issue_closed") (eq event "ci_passed") }}white_check_mark
+  {{- else if eq event "comment" }}speech_balloon
+  {{- else if eq event "release" }}package
+  {{- else if eq event "ci_failed" }}x
+  {{- else if eq event "ci_cancelled" }}no_entry_sign
+  {{- else if eq event "star" }}star
+  {{- else }}link{{ end }},{{ dig "repository" "name" "" . | default (dig "organization" "login" "github" .) }}
+title: |
+  {{- $repo := dig "repository" "full_name" "" . | default (dig "organization" "login" "GitHub" .) -}}
+  {{- if eq event "ping" }}GitHub webhook connected
+  {{- else if eq event "push" }}{{ $n := len .commits }}{{ .pusher.name }} pushed {{ $n }} commit{{ if ne $n 1 }}s{{ end }} to {{ .ref | trimPrefix "refs/heads/" | trimPrefix "refs/tags/" }}
+  {{- else if eq event "pr_opened" }}PR #{{ .number }} {{ .action }}: {{ .pull_request.title }}
+  {{- else if eq event "pr_ready" }}PR #{{ .number }} ready for review: {{ .pull_request.title }}
+  {{- else if eq event "pr_merged" }}PR #{{ .number }} merged: {{ .pull_request.title }}
+  {{- else if eq event "pr_closed" }}PR #{{ .number }} closed: {{ .pull_request.title }}
+  {{- else if or (eq event "issue_opened") (eq event "issue_closed") }}Issue #{{ .issue.number }} {{ .action }}: {{ .issue.title }}
+  {{- else if eq event "comment" }}{{ .comment.user.login }} commented on #{{ .issue.number }}: {{ .issue.title }}
+  {{- else if eq event "release" }}Release {{ .release.name | default .release.tag_name }} published
+  {{- else if eq event "ci_failed" }}{{ .workflow_run.name | default (dig "workflow" "name" "Workflow" .) }} failed on {{ .workflow_run.head_branch }}
+  {{- else if eq event "ci_passed" }}{{ .workflow_run.name | default (dig "workflow" "name" "Workflow" .) }} passed on {{ .workflow_run.head_branch }}
+  {{- else if eq event "ci_cancelled" }}{{ .workflow_run.name | default (dig "workflow" "name" "Workflow" .) }} cancelled on {{ .workflow_run.head_branch }}
+  {{- else if eq event "star" }}{{ .sender.login }} starred the repository{{ end }} · {{ $repo }}
+message: |
+  {{- if eq event "ping" }}Deliveries from GitHub will arrive in this topic.
+  {{- else if eq event "push" }}
+    {{- range $i, $c := .commits }}{{ if lt $i 5 }}
+  {{ $c.id | trunc 7 }} {{ splitList "\n" $c.message | first | shorten 100 }}
+    {{- end }}{{ end }}
+    {{- if gt (len .commits) 5 }}
+  …and {{ sub (len .commits) 5 }} more{{ end }}
+  {{- else if or (eq event "pr_opened") (eq event "pr_ready") (eq event "pr_merged") (eq event "pr_closed") }}{{ .pull_request.head.ref }} → {{ .pull_request.base.ref }}, by {{ .pull_request.user.login }}
+    {{- if and (eq event "pr_opened") .pull_request.body }}
+  {{ .pull_request.body | shorten 400 }}{{ end }}
+  {{- else if or (eq event "issue_opened") (eq event "issue_closed") }}By {{ dig "sender" "login" "someone" . }}
+    {{- if and (eq event "issue_opened") .issue.body }}
+  {{ .issue.body | shorten 400 }}{{ end }}
+  {{- else if eq event "comment" }}{{ .comment.body | shorten 600 }}
+  {{- else if eq event "release" }}{{ .release.body | default "No release notes." | shorten 600 }}
+  {{- else if or (eq event "ci_failed") (eq event "ci_passed") (eq event "ci_cancelled") }}Run #{{ .workflow_run.run_number }}, started by {{ dig "workflow_run" "actor" "login" "" . | default (dig "sender" "login" "someone" .) }}. {{ splitList "\n" (dig "workflow_run" "head_commit" "message" "" .) | first | shorten 100 }}
+  {{- else if eq event "star" }}{{ dig "repository" "stargazers_count" "" . }} stars now.{{ end }}
+click: |
+  {{- if eq event "push" }}{{ .compare }}
+  {{- else if or (eq event "pr_opened") (eq event "pr_ready") (eq event "pr_merged") (eq event "pr_closed") }}{{ .pull_request.html_url }}
+  {{- else if or (eq event "issue_opened") (eq event "issue_closed") }}{{ .issue.html_url }}
+  {{- else if eq event "comment" }}{{ .comment.html_url }}
+  {{- else if eq event "release" }}{{ .release.html_url }}
+  {{- else if or (eq event "ci_failed") (eq event "ci_passed") (eq event "ci_cancelled") }}{{ .workflow_run.html_url }}
+  {{- else }}{{ dig "repository" "html_url" "" . }}{{ end }}
+# A workflow's result on a branch replaces its previous result there: a pass replaces the failure.
+sequence_id: |
+  {{- if or (eq event "ci_failed") (eq event "ci_passed") (eq event "ci_cancelled") }}gh-{{ printf "%v-%v" .workflow_run.workflow_id .workflow_run.head_branch | sha256sum | trunc 20 }}{{ end }}

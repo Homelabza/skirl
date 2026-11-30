@@ -1,0 +1,55 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+
+/* Before an http button's request leaves: what and where, asked in the
+   row (ActionAsk; SEC2, XSS2). Clicks in it stay in it, not on the row. */
+.row .action-ask {
+  pointer-events: auto;
+  cursor: auto;
+  user-select: text;
+}
+
+.action-ask {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 640px;
+  padding: 10px 12px;
+  border: 1px solid var(--outline);
+  border-radius: 4px;
+  background: var(--ground);
+}
+
+.action-ask:focus-visible {
+  outline-offset: 2px;
+}
+
+.action-ask p {
+  margin: 0;
+}
+
+.action-ask-origin {
+  overflow-wrap: anywhere;
+}
+
+.action-ask-why {
+  font-size: 13px;
+}
+
+.action-ask-always {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  overflow-wrap: anywhere;
+}
+
+.action-ask-always input {
+  margin-top: 3px;
+  flex: none;
+}
+
+.action-ask-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}

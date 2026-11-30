@@ -1,0 +1,45 @@
+{
+ "tool": "Wazuh",
+ "kind": "rootcheck-hidden-file-dev",
+ "source": "captured from wazuh-manager 4.14.11-1 (arm64, the Ubuntu 24.04 package from packages.wazuh.com/4.x/apt) running alone in a disposable ubuntu:24.04 container on 2026-11-27: the alert as /var/ossec/logs/alerts/alerts.json held it, unchanged",
+ "retrieved": "2026-11-27",
+ "note": "How it was triggered: echo x > /dev/.skirl-hidden, then a restart",
+ "content_type": "application/json",
+ "body": {
+  "timestamp": "2026-11-27T18:18:39.112+0000",
+  "rule": {
+   "level": 7,
+   "description": "Host-based anomaly detection event (rootcheck).",
+   "id": "510",
+   "firedtimes": 2,
+   "mail": false,
+   "groups": [
+    "ossec",
+    "rootcheck"
+   ],
+   "pci_dss": [
+    "10.6.1"
+   ],
+   "gdpr": [
+    "IV_35.7.d"
+   ]
+  },
+  "agent": {
+   "id": "000",
+   "name": "wazuh-research"
+  },
+  "manager": {
+   "name": "wazuh-research"
+  },
+  "id": "1795803519.1207544",
+  "full_log": "File '/dev/.skirl-hidden' present on /dev. Possible hidden file.",
+  "decoder": {
+   "name": "rootcheck"
+  },
+  "data": {
+   "title": "File present on /dev.",
+   "file": "/dev/.skirl-hidden"
+  },
+  "location": "rootcheck"
+ }
+}

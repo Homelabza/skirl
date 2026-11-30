@@ -1,0 +1,19 @@
+#!/bin/sh
+# SPDX-License-Identifier: AGPL-3.0-only
+#
+# Skirl's Wazuh integration (docs/specs/T1b.md, section 3). Wazuh's
+# integrator runs this with the alert file, the <api_key> and the
+# <hook_url>; it runs custom-skirl.py, beside it, with Wazuh's own Python.
+# Install both in /var/ossec/integrations/, owned root:wazuh, mode 750.
+# By hand: custom-skirl --configure, --check-setup or --check-connection.
+dir=$(cd "$(dirname "$0")" && pwd -P)
+py="$dir/../framework/python/bin/python3"
+# Exit 1, never 127: on 127 the integrator logs the whole command line,
+# the token with it.
+if [ ! -x "$py" ]; then
+  echo "custom-skirl: Wazuh's Python is not at $py" >&2
+  # Not as root: the wazuh user may have made the log a link to any file.
+  [ "$(id -u)" = 0 ] || echo "$(date '+%Y/%m/%d %H:%M:%S') custom-skirl: Wazuh's Python is not at $py" >>"$dir/../logs/integrations.log"
+  exit 1
+fi
+exec "$py" "$dir/custom-skirl.py" "$@"

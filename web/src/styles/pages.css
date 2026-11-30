@@ -1,0 +1,426 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* Setup and sign-in (docs/design/mockups/wizard-*.html), topic, topics,
+   search and settings. */
+
+.auth {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+.auth-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  padding: 22px 48px;
+  border-bottom: 1px solid var(--line);
+}
+
+.auth-header .wordmark {
+  padding: 0;
+}
+
+.auth-header-end {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 20px;
+}
+
+.auth-step {
+  color: var(--dim);
+  font-family: var(--font-mono);
+  font-variant-ligatures: none;
+  font-size: 12px;
+}
+
+.auth-theme {
+  width: 210px;
+}
+
+.auth-main {
+  flex: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 64px;
+  width: 100%;
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 56px 48px;
+}
+
+.auth-lead {
+  flex: 1 1 380px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+.auth-title {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-weight: 700;
+  font-size: 52px;
+  line-height: 1.02;
+  letter-spacing: -0.03em;
+}
+
+.auth-text {
+  margin: 0;
+  max-width: 40ch;
+  color: var(--muted);
+  font-size: 16px;
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--panel);
+}
+
+.auth-panel {
+  flex: 2 1 520px;
+  min-width: 0;
+}
+
+.panel-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 22px 28px;
+  border-bottom: 1px solid var(--line);
+}
+
+.panel-title {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-weight: 700;
+  font-size: 22px;
+  letter-spacing: -0.01em;
+}
+
+.panel-body {
+  padding: 24px 28px 28px;
+}
+
+/* Topic view. */
+
+.topic-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.topic-layout {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+}
+
+.topic-messages {
+  flex: 3 1 520px;
+  min-width: 0;
+}
+
+.topic-aside {
+  flex: 1 1 300px;
+  min-width: 0;
+  position: sticky;
+  top: 0;
+  padding: 24px 36px 32px 0;
+}
+
+.section-bar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 36px;
+  border-bottom: 1px solid var(--line);
+}
+
+.composer {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--panel);
+}
+
+.composer-heading {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-weight: 700;
+  font-size: 20px;
+  letter-spacing: -0.01em;
+}
+
+.composer-intro {
+  margin: -6px 0 0;
+  color: var(--muted);
+}
+
+.composer-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 12px;
+}
+
+.field-inline {
+  flex: 1 1 140px;
+}
+
+/* No topics yet. */
+
+.empty-first {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 32px;
+  padding: 28px 36px 40px;
+}
+
+.empty-copy {
+  flex: 3 1 420px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.empty-copy p {
+  margin: 0;
+  max-width: 64ch;
+}
+
+.empty-first .composer {
+  flex: 2 1 320px;
+}
+
+/* Topics. */
+
+.topics-layout {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 32px;
+  padding: 24px 36px 40px;
+}
+
+.topic-table {
+  flex: 3 1 480px;
+  min-width: 0;
+}
+
+.topic-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--line);
+}
+
+.topic-item {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.topic-item-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.topic-item-name {
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-variant-ligatures: none;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+  text-decoration: none;
+}
+
+.topic-item-name:hover {
+  color: var(--text);
+  text-decoration: underline;
+}
+
+.topic-item-meta {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.topic-item-count {
+  color: var(--accent-text);
+  font-family: var(--font-mono);
+  font-variant-ligatures: none;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.topics-new {
+  flex: 2 1 320px;
+  min-width: 0;
+  scroll-margin-top: 16px;
+}
+
+/* Search. */
+
+.search-page-form {
+  flex: 0 1 360px;
+}
+
+/* On a wide screen the sidebar holds the search field. */
+@media (min-width: 720px) {
+  .search-page-form {
+    display: none;
+  }
+}
+
+/* Settings. */
+
+.settings {
+  display: flex;
+  flex-direction: column;
+  max-width: 720px;
+  padding: 8px 36px 40px;
+}
+
+.settings-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 24px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.settings-section p {
+  margin: 0;
+}
+
+/* The last section ends the page, not a divider: a list's own last rule is there (RC1). */
+.settings-section:last-child {
+  border-bottom: 0;
+}
+
+.settings-theme {
+  max-width: 320px;
+}
+
+.settings-form {
+  max-width: 420px;
+  gap: 14px;
+}
+
+@media (max-width: 719.98px) {
+  .auth-header {
+    padding: 16px 20px;
+  }
+
+  .auth-step {
+    display: none;
+  }
+
+  .auth-theme {
+    width: 200px;
+  }
+
+  .auth-main {
+    gap: 28px;
+    padding: 28px 20px 40px;
+  }
+
+  .auth-title {
+    font-size: 36px;
+  }
+
+  .auth-lead,
+  .auth-panel {
+    flex-basis: 100%;
+  }
+
+  .panel-head {
+    padding: 18px 20px;
+  }
+
+  .panel-body {
+    padding: 20px;
+  }
+
+  .topic-aside {
+    position: static;
+    flex-basis: 100%;
+    padding: 20px;
+  }
+
+  .section-bar {
+    padding: 12px 20px;
+  }
+
+  .empty-first,
+  .topics-layout {
+    padding: 20px;
+  }
+
+  .topic-item {
+    flex-wrap: wrap;
+  }
+
+  .search-page-form {
+    flex-basis: auto;
+  }
+
+  .settings {
+    padding: 0 20px 32px;
+  }
+}
+
+/* The empty inbox leads with "Connect a system" (routes/Inbox.tsx). */
+.connect-lead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px;
+  margin-bottom: 20px;
+  padding: 16px;
+  border: 1px solid var(--accent-line);
+  border-radius: 6px;
+  background: var(--panel);
+}
+
+.connect-lead p {
+  flex: 1 1 280px;
+  margin: 0;
+  color: var(--text);
+}
+
+/* "Learn more": a link to a help page (components/LearnMore.tsx). */
+.learn-more {
+  color: var(--accent-text);
+  white-space: nowrap;
+}
+
+/* Wazuh's level picker on Send to this topic (topic/SenderSetup.tsx). */
+.send-level {
+  max-width: 320px;
+}

@@ -1,0 +1,87 @@
+{
+ "tool": "Wazuh",
+ "kind": "test-trigger-active-responses-log",
+ "source": "captured from wazuh-manager 4.14.11-1 (arm64, the Ubuntu 24.04 package from packages.wazuh.com/4.x/apt) running alone in a disposable ubuntu:24.04 container on 2026-11-27: the alert as /var/ossec/logs/alerts/alerts.json held it, unchanged",
+ "retrieved": "2026-11-27",
+ "note": "How it was triggered: The one-line test trigger, with no config change: echo \"$(date '+%b %e %T') $(hostname) useradd[1]: new user: name=skirl-test, UID=9999, GID=9999, home=/nonexistent, shell=/usr/sbin/nologin\" >> /var/ossec/logs/active-responses.log",
+ "content_type": "application/json",
+ "body": {
+  "timestamp": "2026-11-27T18:19:48.030+0000",
+  "rule": {
+   "level": 8,
+   "description": "New user added to the system.",
+   "id": "5902",
+   "mitre": {
+    "id": [
+     "T1136"
+    ],
+    "tactic": [
+     "Persistence"
+    ],
+    "technique": [
+     "Create Account"
+    ]
+   },
+   "firedtimes": 2,
+   "mail": false,
+   "groups": [
+    "syslog",
+    "adduser"
+   ],
+   "pci_dss": [
+    "10.2.7",
+    "10.2.5",
+    "8.1.2"
+   ],
+   "gpg13": [
+    "4.13"
+   ],
+   "gdpr": [
+    "IV_35.7.d",
+    "IV_32.2"
+   ],
+   "hipaa": [
+    "164.312.b",
+    "164.312.a.2.I",
+    "164.312.a.2.II"
+   ],
+   "nist_800_53": [
+    "AU.14",
+    "AC.7",
+    "AC.2",
+    "IA.4"
+   ],
+   "tsc": [
+    "CC6.8",
+    "CC7.2",
+    "CC7.3"
+   ]
+  },
+  "agent": {
+   "id": "000",
+   "name": "wazuh-research"
+  },
+  "manager": {
+   "name": "wazuh-research"
+  },
+  "id": "1795803588.1208725",
+  "full_log": "Nov 27 18:19:47 wazuh-research useradd[1]: new user: name=skirl-test, UID=9999, GID=9999, home=/nonexistent, shell=/usr/sbin/nologin",
+  "predecoder": {
+   "program_name": "useradd",
+   "timestamp": "Nov 27 18:19:47",
+   "hostname": "wazuh-research"
+  },
+  "decoder": {
+   "parent": "useradd",
+   "name": "useradd"
+  },
+  "data": {
+   "dstuser": "skirl-test",
+   "uid": "9999",
+   "gid": "9999",
+   "home": "/nonexistent",
+   "shell": "/usr/sbin/nologin"
+  },
+  "location": "/var/ossec/logs/active-responses.log"
+ }
+}

@@ -1,0 +1,15 @@
+.git
+.github
+.claude
+**/node_modules
+web/dist
+/data
+/release
+/skirl
+/skirl.exe
+*.test
+*.out
+*.local
+.DS_Store
+web/e2e-results
+/skirl-e2e

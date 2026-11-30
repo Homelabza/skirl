@@ -1,0 +1,183 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+
+/* "Listen for a real message" (topic/CaptureBuilder.tsx): loaded with its chunk. */
+
+.capture {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px 20px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--panel);
+}
+
+.capture p {
+  margin: 0;
+}
+
+.capture-title {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.capture-sub {
+  margin: 0 0 10px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.capture-bar,
+.capture-bodies,
+.capture-use {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.capture-use {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 8px 10px;
+  border: 1px solid var(--accent-line);
+  border-radius: 4px;
+  background: var(--ground);
+}
+
+/* The tree beside what was picked; one under the other when narrow. */
+.capture-work {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+}
+
+@media (min-width: 1100px) {
+  .capture-work {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+
+.capture-tree,
+.capture-side {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.tree {
+  margin: 0;
+  padding-left: 16px;
+  list-style: none;
+  font-size: 13px;
+}
+
+.capture-tree > .tree {
+  padding-left: 0;
+}
+
+.tree li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+  padding: 2px 0;
+}
+
+.tree li > .tree {
+  flex-basis: 100%;
+}
+
+.tree-key {
+  color: var(--muted);
+}
+
+.tree-val {
+  min-height: 28px;
+  padding: 2px 6px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--text);
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.tree-val:hover {
+  border-color: var(--outline);
+}
+
+.tree-val[aria-pressed='true'] {
+  border-color: var(--accent-fill);
+  background: var(--raised);
+}
+
+.tree-mark {
+  padding: 0 6px;
+  border-radius: 3px;
+  background: var(--raised);
+  color: var(--accent-text);
+  font-size: 11px;
+}
+
+.capture-picks {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 8px 14px;
+  margin: 0;
+}
+
+.capture-picks dt {
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--dim);
+  padding-top: 4px;
+}
+
+.capture-picks dd {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  min-width: 0;
+}
+
+.capture-line,
+.capture-level {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+}
+
+.capture-line .input {
+  flex: 1 1 160px;
+  min-width: 160px;
+}
+
+.capture-levels {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.capture-level .select {
+  width: 180px;
+}
+
+.capture-save {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px 12px;
+}
+
+.capture-save .field {
+  flex: 1 1 220px;
+}

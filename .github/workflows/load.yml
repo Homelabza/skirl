@@ -1,0 +1,55 @@
+name: Load baseline
+
+# docs/specs/R1.md, section 7: test/load on the CI runner; its numbers are
+# in docs/performance.md. Run by hand, or when the load test changes.
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - test/load/**
+      - .github/workflows/load.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: load-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NODE_VERSION: "26"
+
+jobs:
+  load:
+    name: test/load (1,000 subscriptions publishing, 10,000 idle, 200,000 messages)
+    runs-on: ${{ fromJSON(vars.RUNS_ON || '"ubuntu-latest"') }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Clear what an earlier run left
+        run: bash "$GITHUB_WORKSPACE/scripts/ci/cleanup.sh"
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: ${{ runner.environment == 'github-hosted' }}
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Web app
+        run: npm ci && npm run build
+        working-directory: web
+      - name: Run it
+        run: go run ./test/load -json load.json | tee load.md
+      - run: cat load.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: load
+          path: |
+            load.json
+            load.md
+          retention-days: 30
+      - name: Leave nothing behind
+        if: always()
+        run: bash "$GITHUB_WORKSPACE/scripts/ci/cleanup.sh" --check

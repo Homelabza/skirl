@@ -1,0 +1,28 @@
+{
+  "_": "The revisions of the Wazuh integration's files, newest first: a number of their own, raised by one when their content changes and only then, whatever the release (revision 1 was the first files). Each says what changed and the steps of the Wazuh entry to repeat, by their ids (webhookSnippets.ts), on files older than it. reports_from: the first revision whose files say which they are (custom-skirl.py: REVISION, in its User-Agent and the first line of --check-setup); older files say nothing. Files that named a release instead are mapped in internal/api/senders.go. fingerprint, from reports_from on: the SHA-256 of the files, in this order, with the number of custom-skirl.py's REVISION line taken out. tools/senderSetup.test.ts fails when the files change without a new revision here, when a new revision has the fingerprint of the one before it (the number moved, the files did not), and when REVISION is not the newest.",
+  "files": ["deploy/wazuh/custom-skirl", "deploy/wazuh/custom-skirl.py"],
+  "reports_from": 5,
+  "revisions": [
+    {
+      "revision": 5,
+      "fingerprint": "bf2f69c46d564d3c9ec2e89cdcb434aec5edc29b71b1615e569c3b32a25ac5b6",
+      "changed": "Each delivery ends within its time however slowly a server answers, no redirect is followed, a plain http:// address to another machine is warned about, and the files tell Skirl which they are.",
+      "repeat": ["install", "owner", "check-setup", "check-connection"]
+    },
+    {
+      "revision": 4,
+      "changed": "The configure step, run as root, never follows a link in /var/ossec/etc or /var/ossec/logs, and never writes into a file it did not make.",
+      "repeat": ["install", "owner", "configure", "restart", "check-setup", "check-connection"]
+    },
+    {
+      "revision": 3,
+      "changed": "Running the configure step again keeps the first copy of ossec.conf, the one from before Skirl.",
+      "repeat": ["install", "owner"]
+    },
+    {
+      "revision": 2,
+      "changed": "The integration trusts the system's certificates, names a wrong address or token, and replaces Skirl's block in ossec.conf instead of adding another; the two checks are new.",
+      "repeat": ["install", "owner", "configure", "restart", "check-setup", "check-connection"]
+    }
+  ]
+}

@@ -1,0 +1,81 @@
+{
+ "source": "captured from a real prom/alertmanager:v0.35.1@sha256:4e3d029e69c7f61dd53a2b31a3dc427a2b81736cffca185c0854075e07969e36 container on 2026-11-26T02:04:48Z (alertmanager/drive.sh with alertmanager/alertmanager.yml; capture 1795658688789-0007-POST-am_alerts.json). Secret and transport headers removed.",
+ "headers": {
+  "User-Agent": "Alertmanager/0.35.1",
+  "Content-Type": "application/json"
+ },
+ "body": {
+  "receiver": "skirl-webhook",
+  "status": "firing",
+  "alerts": [
+   {
+    "status": "firing",
+    "labels": {
+     "alertname": "HostDown",
+     "instance": "web1",
+     "job": "node",
+     "severity": "warning",
+     "via": "webhook"
+    },
+    "annotations": {
+     "summary": "No scrape of web1 for 5 minutes"
+    },
+    "startsAt": "2026-11-26T02:04:08Z",
+    "endsAt": "0001-01-01T00:00:00Z",
+    "generatorURL": "http://prometheus.example:9090/graph?g0.expr=up%3D%3D0",
+    "fingerprint": "796cf20f672cb6f1"
+   },
+   {
+    "status": "firing",
+    "labels": {
+     "alertname": "HostDown",
+     "instance": "web2",
+     "job": "node",
+     "severity": "warning",
+     "via": "webhook"
+    },
+    "annotations": {
+     "summary": "No scrape of web2 for 5 minutes"
+    },
+    "startsAt": "2026-11-26T02:04:08Z",
+    "endsAt": "0001-01-01T00:00:00Z",
+    "generatorURL": "http://prometheus.example:9090/graph?g0.expr=up%3D%3D0",
+    "fingerprint": "af5b0a9312c9370a"
+   },
+   {
+    "status": "firing",
+    "labels": {
+     "alertname": "HostDown",
+     "instance": "web3",
+     "job": "node",
+     "severity": "warning",
+     "via": "webhook"
+    },
+    "annotations": {
+     "summary": "No scrape of web3 for 5 minutes"
+    },
+    "startsAt": "2026-11-26T02:04:08Z",
+    "endsAt": "0001-01-01T00:00:00Z",
+    "generatorURL": "http://prometheus.example:9090/graph?g0.expr=up%3D%3D0",
+    "fingerprint": "ca07cfcb4c5d4bd3"
+   }
+  ],
+  "notification_reason": "new alerts added",
+  "groupLabels": {
+   "alertname": "HostDown",
+   "via": "webhook"
+  },
+  "commonLabels": {
+   "alertname": "HostDown",
+   "job": "node",
+   "severity": "warning",
+   "via": "webhook"
+  },
+  "commonAnnotations": {},
+  "routeLabels": {},
+  "externalURL": "http://localhost:18210",
+  "version": "4",
+  "groupKey": "{}:{alertname=\"HostDown\", via=\"webhook\"}",
+  "truncatedAlerts": 0
+ }
+}

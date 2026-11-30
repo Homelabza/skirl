@@ -1,0 +1,73 @@
+{
+ "tool": "Wazuh",
+ "kind": "group-added",
+ "source": "captured from wazuh-manager 4.14.11-1 (arm64, the Ubuntu 24.04 package from packages.wazuh.com/4.x/apt) running alone in a disposable ubuntu:24.04 container on 2026-11-27: the alert as /var/ossec/logs/alerts/alerts.json held it, unchanged",
+ "retrieved": "2026-11-27",
+ "note": "How it was triggered: groupadd[4502]: new group: name=mallory, GID=1002",
+ "content_type": "application/json",
+ "body": {
+  "timestamp": "2026-11-27T18:15:17.850+0000",
+  "rule": {
+   "level": 8,
+   "description": "New group added to the system.",
+   "id": "5901",
+   "firedtimes": 1,
+   "mail": false,
+   "groups": [
+    "syslog",
+    "adduser"
+   ],
+   "pci_dss": [
+    "10.2.7",
+    "10.2.5",
+    "8.1.2"
+   ],
+   "gpg13": [
+    "4.13"
+   ],
+   "gdpr": [
+    "IV_35.7.d",
+    "IV_32.2"
+   ],
+   "hipaa": [
+    "164.312.b",
+    "164.312.a.2.I",
+    "164.312.a.2.II"
+   ],
+   "nist_800_53": [
+    "AU.14",
+    "AC.7",
+    "AC.2",
+    "IA.4"
+   ],
+   "tsc": [
+    "CC6.8",
+    "CC7.2",
+    "CC7.3"
+   ]
+  },
+  "agent": {
+   "id": "000",
+   "name": "wazuh-research"
+  },
+  "manager": {
+   "name": "wazuh-research"
+  },
+  "id": "1795803317.1190308",
+  "full_log": "Nov 27 18:15:17 web01 groupadd[4502]: new group: name=mallory, GID=1002",
+  "predecoder": {
+   "program_name": "groupadd",
+   "timestamp": "Nov 27 18:15:17",
+   "hostname": "web01"
+  },
+  "decoder": {
+   "parent": "groupadd",
+   "name": "groupadd"
+  },
+  "data": {
+   "dstuser": "mallory",
+   "gid": "1002"
+  },
+  "location": "/var/log/skirl-test.log"
+ }
+}

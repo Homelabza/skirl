@@ -1,0 +1,204 @@
+/* "Connect a system" (routes/Connect.tsx): loaded with its chunk. */
+
+.connect {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  /* 960 px of content, at the page's margins. */
+  max-width: calc(960px + 72px);
+  padding: 24px 36px 40px;
+}
+
+.connect-progress {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--muted);
+}
+
+.connect-progress li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.connect-progress-n {
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 1px solid var(--outline);
+  border-radius: 4px;
+  font-size: 13px;
+}
+
+.connect-progress li[aria-current='step'] {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.connect-progress li[aria-current='step'] .connect-progress-n {
+  border-color: var(--accent-fill);
+  background: var(--accent-fill);
+  color: var(--ink);
+}
+
+.connect-progress li.is-done .connect-progress-n {
+  border-color: var(--text-2);
+  color: var(--text);
+}
+
+.connect-step {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--panel);
+}
+
+.connect-search {
+  max-width: 420px;
+}
+
+.connect-group {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.connect-group-title {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text-2);
+}
+
+.connect-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.connect-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  width: 100%;
+  min-height: 44px;
+  height: 100%;
+  padding: 12px 14px;
+  border: 1px solid var(--control-line);
+  border-radius: 4px;
+  background: var(--ground);
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.connect-tile:hover {
+  border-color: var(--control-hover);
+}
+
+.connect-tile-name {
+  font-weight: 600;
+}
+
+.connect-tile-gets {
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.connect-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: 520px;
+}
+
+.connect-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.connect-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  color: var(--text-2);
+}
+
+/* The Send tab's setup, inside a step: no second frame. */
+.connect-step .send {
+  padding: 0;
+  border: 0;
+}
+
+.connect-done {
+  border-color: var(--ok);
+}
+
+.connect-message {
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--ground);
+}
+
+.connect-message p {
+  margin: 4px 0 0;
+  overflow-wrap: anywhere;
+}
+
+.connect-message-title {
+  margin: 0;
+  font-size: 15px;
+}
+
+.connect-reasons ol {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 8px 0 0;
+  padding-left: 20px;
+}
+
+.connect-reasons code {
+  font-family: var(--font-mono);
+  font-variant-ligatures: none;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 640px) {
+  .connect-step {
+    padding: 16px;
+  }
+  .connect-tiles {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 719.98px) {
+  .connect {
+    padding: 20px 20px 32px;
+  }
+}
+
+/* "Is yours missing?" under the grid (docs/specs/T1b.md, section 4). */
+.connect-missing {
+  margin: 0;
+}

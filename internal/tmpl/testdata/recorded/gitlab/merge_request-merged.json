@@ -1,0 +1,223 @@
+{
+ "source": "https://docs.gitlab.com/user/project/integrations/webhook_events/ section \"Merge request events > Complete payload example\" (https://gitlab.com/gitlab-org/gitlab/-/blob/v19.6.2-ee/doc/user/project/integrations/webhook_events.md line 1303, GitLab v19.6.2-ee) Changed from the example: object_attributes.action: open -> merge; state: merged; state_id: 3 (as the docs' state_id table); merged_at: updated_at; merge_user_id: user.id; detailed_merge_status: not_open; Why: the docs have only one complete merge request example (action open). Secret and transport headers removed.",
+ "headers": {
+  "Content-Type": "application/json",
+  "User-Agent": "GitLab/19.6.2-ee",
+  "X-Gitlab-Event": "Merge Request Hook",
+  "X-Gitlab-Instance": "https://gitlab.example.com",
+  "X-Gitlab-Webhook-UUID": "dbb25c77-9979-5549-83f3-2b3d85efa241",
+  "X-Gitlab-Event-UUID": "0f414b6b-9cca-5677-a44f-b84d3252965f",
+  "Idempotency-Key": "cc4cbeac-1528-592f-9e31-e415b78bbe0c",
+  "webhook-id": "cc4cbeac-1528-592f-9e31-e415b78bbe0c",
+  "webhook-timestamp": "1795600000"
+ },
+ "body": {
+  "object_kind": "merge_request",
+  "event_type": "merge_request",
+  "user": {
+   "id": 1,
+   "name": "Alex Garcia",
+   "username": "agarcia",
+   "avatar_url": "https://www.gravatar.com/avatar/1a29da0ccd099482194440fac762f5ccb4ec53227761d1859979367644a889a5?s=80&d=identicon",
+   "email": "agarcia@example.com"
+  },
+  "project": {
+   "id": 2,
+   "name": "Flight Management",
+   "description": "Flight management application for tracking aircraft status.",
+   "web_url": "http://gitlab.example.com/flightjs/flight-management",
+   "avatar_url": null,
+   "git_ssh_url": "ssh://git@gitlab.example.com:flightjs/flight-management.git",
+   "git_http_url": "http://gitlab.example.com/flightjs/flight-management.git",
+   "namespace": "Flightjs",
+   "visibility_level": 0,
+   "path_with_namespace": "flightjs/flight-management",
+   "default_branch": "main",
+   "ci_config_path": null
+  },
+  "object_attributes": {
+   "author_id": 1,
+   "created_at": "2026-01-16T05:56:22.000Z",
+   "description": "This merge request adds input validation to the booking form.",
+   "draft": false,
+   "head_pipeline_id": null,
+   "id": 93,
+   "iid": 16,
+   "last_edited_at": null,
+   "last_edited_by_id": null,
+   "merge_commit_sha": null,
+   "merged_at": "2026-01-16T05:56:25.000Z",
+   "merge_error": null,
+   "merge_params": {
+    "force_remove_source_branch": "1"
+   },
+   "merge_status": "can_be_merged",
+   "merge_user_id": 1,
+   "merge_when_pipeline_succeeds": false,
+   "milestone_id": 8,
+   "source_branch": "feature/booking-validation",
+   "source_project_id": 2,
+   "squash_commit_sha": null,
+   "state_id": 3,
+   "target_branch": "main",
+   "target_branch_protected": true,
+   "target_project_id": 2,
+   "time_estimate": 0,
+   "title": "Add input validation to booking form",
+   "updated_at": "2026-01-16T05:56:25.000Z",
+   "updated_by_id": null,
+   "prepared_at": "2026-01-16T05:56:25.000Z",
+   "assignee_ids": [
+    1
+   ],
+   "blocking_discussions_resolved": true,
+   "detailed_merge_status": "not_open",
+   "first_contribution": true,
+   "human_time_change": null,
+   "human_time_estimate": null,
+   "human_total_time_spent": null,
+   "labels": [
+    {
+     "id": 19,
+     "title": "enhancement",
+     "color": "#adb21a",
+     "project_id": null,
+     "created_at": "2026-01-07T00:03:52.000Z",
+     "updated_at": "2026-01-07T00:03:52.000Z",
+     "template": false,
+     "description": null,
+     "type": "GroupLabel",
+     "group_id": 24
+    }
+   ],
+   "last_commit": {
+    "id": "e59094b8de0f2f91abbe4760a52d9137260252d8",
+    "message": "Add email format validation",
+    "title": "Add email format validation",
+    "timestamp": "2026-01-16T05:01:10+00:00",
+    "url": "http://gitlab.example.com/flightjs/flight-management/-/commit/e59094b8de0f2f91abbe4760a52d9137260252d8",
+    "author": {
+     "name": "Alex Garcia",
+     "email": "agarcia@example.com"
+    }
+   },
+   "reviewer_ids": [
+    25
+   ],
+   "source": {
+    "id": 2,
+    "name": "Flight Management",
+    "description": "Flight management application for tracking aircraft status.",
+    "web_url": "http://gitlab.example.com/flightjs/flight-management",
+    "avatar_url": null,
+    "git_ssh_url": "ssh://git@gitlab.example.com:flightjs/flight-management.git",
+    "git_http_url": "http://gitlab.example.com/flightjs/flight-management.git",
+    "namespace": "Flightjs",
+    "visibility_level": 0,
+    "path_with_namespace": "flightjs/flight-management",
+    "default_branch": "main",
+    "ci_config_path": null
+   },
+   "state": "merged",
+   "system": false,
+   "target": {
+    "id": 2,
+    "name": "Flight Management",
+    "description": "Flight management application for tracking aircraft status.",
+    "web_url": "http://gitlab.example.com/flightjs/flight-management",
+    "avatar_url": null,
+    "git_ssh_url": "ssh://git@gitlab.example.com:flightjs/flight-management.git",
+    "git_http_url": "http://gitlab.example.com/flightjs/flight-management.git",
+    "namespace": "Flightjs",
+    "visibility_level": 0,
+    "path_with_namespace": "flightjs/flight-management",
+    "default_branch": "main",
+    "ci_config_path": null
+   },
+   "time_change": 0,
+   "total_time_spent": 0,
+   "url": "http://gitlab.example.com/flightjs/flight-management/-/merge_requests/16",
+   "approval_rules": [
+    {
+     "id": 4,
+     "approvals_required": 0,
+     "name": "All Members",
+     "rule_type": "any_approver",
+     "report_type": null,
+     "merge_request_id": 93,
+     "section": null,
+     "modified_from_project_rule": false,
+     "orchestration_policy_idx": null,
+     "vulnerabilities_allowed": 0,
+     "scanners": [],
+     "severity_levels": [],
+     "vulnerability_states": [
+      "new_needs_triage",
+      "new_dismissed"
+     ],
+     "security_orchestration_policy_configuration_id": null,
+     "scan_result_policy_id": null,
+     "applicable_post_merge": null,
+     "project_id": 2,
+     "approval_policy_rule_id": null,
+     "updated_at": "2026-01-16T05:56:22.000Z",
+     "created_at": "2026-01-16T05:56:22.000Z"
+    }
+   ],
+   "added_lines": null,
+   "deleted_lines": null,
+   "changed_lines": null,
+   "file_count": 3,
+   "action": "merge",
+   "actioned_at": "2026-01-16T05:56:26.000Z"
+  },
+  "labels": [
+   {
+    "id": 19,
+    "title": "enhancement",
+    "color": "#adb21a",
+    "project_id": null,
+    "created_at": "2026-01-07T00:03:52.000Z",
+    "updated_at": "2026-01-07T00:03:52.000Z",
+    "template": false,
+    "description": null,
+    "type": "GroupLabel",
+    "group_id": 24
+   }
+  ],
+  "changes": {
+   "merge_status": {
+    "previous": "preparing",
+    "current": "checking"
+   },
+   "updated_at": {
+    "previous": "2026-01-16T05:56:22.000Z",
+    "current": "2026-01-16T05:56:25.000Z"
+   },
+   "prepared_at": {
+    "previous": null,
+    "current": "2026-01-16T05:56:25.000Z"
+   }
+  },
+  "assignees": [
+   {
+    "id": 1,
+    "name": "Alex Garcia",
+    "username": "agarcia",
+    "avatar_url": "https://www.gravatar.com/avatar/1a29da0ccd099482194440fac762f5ccb4ec53227761d1859979367644a889a5?s=80&d=identicon",
+    "email": "[REDACTED]"
+   }
+  ],
+  "reviewers": [
+   {
+    "id": 25,
+    "name": "Sidney Jones",
+    "username": "sjones",
+    "avatar_url": "https://www.gravatar.com/avatar/1be419860e7f852e20ca2691e6b55949f7809177e7765181da42e4448491e367?s=80&d=identicon",
+    "email": "[REDACTED]",
+    "state": "unreviewed",
+    "re_requested": false
+   }
+  ]
+ }
+}

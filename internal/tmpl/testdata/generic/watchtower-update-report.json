@@ -1,0 +1,9 @@
+{
+  "tool": "Watchtower (Shoutrrr generic webhook)",
+  "kind": "update session report",
+  "source": "https://github.com/containrrr/watchtower/blob/v1.7.1/pkg/notifications/common_templates.go ('default' template) + https://github.com/containrrr/shoutrrr/blob/v0.8.0/pkg/services/generic/generic.go (getPayload: with no template the body is the bare message; generic_config.go: ContentType default 'application/json'); notifications documented at https://containrrr.dev/watchtower/notifications/",
+  "retrieved": "2026-11-27",
+  "note": "Reconstructed from source for WATCHTOWER_NOTIFICATION_URL=generic+https://notify.example.lan/hook (Shoutrrr generic service, no ?template=json): the body is the plain-text report even though Content-Type says application/json. Container names keep Docker's leading '/', image IDs are the 12-char short form; names/IDs invented. With ?template=json the body would instead be {\"message\": <this text>, \"title\": \"Watchtower updates on <host>\"}. Watchtower (containrrr) is archived since Dec 2025 but v1.7.1 is still widely deployed.",
+  "content_type": "application/json",
+  "body_text": "3 Scanned, 1 Updated, 0 Failed\n- /nextcloud (nextcloud:29-apache): 3d0c2c7a1f9e updated to 8a1b2c3d4e5f\n- /vaultwarden (vaultwarden/server:latest): Fresh\n- /caddy (caddy:2): Fresh"
+}

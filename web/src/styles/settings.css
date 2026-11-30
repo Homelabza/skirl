@@ -1,0 +1,220 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+
+/* Settings as a list of sections, each on a page of its own
+   (docs/specs/T1a-ui.md, section 1): Admin → Settings and the signed-in
+   user's own Settings (components/SettingsList.tsx). */
+
+.settings-body {
+  max-width: 760px;
+}
+
+.settings-list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--line);
+}
+
+.settings-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 64px;
+  padding: 14px 10px;
+  border-bottom: 1px solid var(--line);
+  color: var(--text);
+  text-decoration: none;
+}
+
+.settings-row:hover {
+  background: var(--raised);
+}
+
+.settings-row-text {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.settings-row-title {
+  font-weight: 600;
+  font-size: 15px;
+}
+
+.settings-row-what {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.settings-row-now {
+  color: var(--text-2);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.settings-row-go {
+  flex: none;
+  color: var(--dim);
+  font-size: 20px;
+  line-height: 1;
+}
+
+.settings-row:hover .settings-row-go {
+  color: var(--text);
+}
+
+/* The user's own Settings: the list below the header, as on Admin → Settings. */
+.settings > .settings-list {
+  margin-top: 24px;
+}
+
+/* A section's page: one column, fields no wider than about 420 px. */
+.settings-fields {
+  max-width: 640px;
+}
+
+.settings-fields > .field,
+.settings-fields > .check-row,
+.settings-fieldset .field {
+  max-width: 420px;
+}
+
+.settings-fieldset {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.settings-group {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+/* A legend does not take part in its fieldset's flex layout; this one is
+   made a block so the gap below it is the fields' own. */
+.settings-group-title {
+  float: left;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  font-family: var(--font-heading);
+  font-weight: 700;
+  font-size: 17px;
+}
+
+.settings-group-title + * {
+  clear: both;
+}
+
+/* A section fixed when Skirl was started (Rate limits under
+   --no-rate-limit): what is saved, as text, with no field to type in. */
+.fixed-settings {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
+.fixed-settings .note p {
+  margin: 0;
+}
+
+.fixed-settings .note p + p {
+  margin-top: 8px;
+}
+
+.fixed-values {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+}
+
+.fixed-values dd {
+  margin: 4px 0 0;
+  overflow-wrap: anywhere;
+}
+
+/* The way back to the list, above a page's title. */
+.page-back {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 28px;
+  margin-bottom: 4px;
+  color: var(--muted);
+  font-size: 13px;
+  text-decoration: none;
+}
+
+.page-back:hover {
+  color: var(--text);
+}
+
+/* "Leave without saving?" (components/LeaveGuard.tsx). */
+.dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  background: rgb(0 0 0 / 0.45);
+}
+
+.dialog {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  z-index: 41;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: min(440px, calc(100vw - 40px));
+  padding: 22px 24px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--panel);
+  color: var(--text);
+  transform: translate(-50%, -50%);
+}
+
+.dialog p {
+  margin: 0;
+}
+
+.dialog-title {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-weight: 700;
+  font-size: 20px;
+}
+
+.dialog-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding-top: 6px;
+}
+
+@media (max-width: 719.98px) {
+  .page-back {
+    flex-basis: 100%;
+    min-height: 44px;
+    margin-bottom: 0;
+  }
+
+  .settings-row {
+    padding: 14px 4px;
+  }
+}

@@ -1,0 +1,113 @@
+/*
+ * Design tokens, from docs/SPEC.md section 11.
+ *
+ * Theme selection: <html data-theme="dark"> or <html data-theme="light"> forces a
+ * theme. With no data-theme attribute (or any other value) the OS preference
+ * decides. Dark is the fallback when the browser reports no preference.
+ */
+
+:root {
+  color-scheme: dark;
+
+  --ground: #0d0f12;
+  --panel: #14171c;
+  --raised: #1b1f26;
+  --line: #262b33;
+  --line-soft: #1e2229;
+  --outline: #3a414c;
+  /* A form control's boundary (fields, outlined buttons, chips, segmented
+     choices), and its hover: at least 3:1 against ground, panel and raised
+     (WCAG 2.2 SC 1.4.11; e2e/contrastChecks.ts measures it on every page).
+     --line stays for what only separates. */
+  --control-line: #6b727d;
+  --control-hover: #8a919c;
+  --text: #ece8e1;
+  --text-2: #c9c5bd;
+  --muted: #a7adb7;
+  --dim: #8a919c;
+  --accent-fill: #ffb224;
+  --accent-text: #ffb224;
+  --urgent-fill: #ff6b4a;
+  --urgent-text: #ff6b4a;
+  --ok: #7cc4ff;
+  --urgent-tint: #1a1513;
+  --urgent-border: #3a2a24;
+  /* Text on accent and urgent fills is always the dark ink. */
+  --ink: #0d0f12;
+  /* From the mockups: the accent as an outline (the priority-4 square,
+     focus rings, a primary button's edge, a ticked checkbox or radio: at
+     least 3:1 against ground, panel and raised), its hover as link text,
+     and the outline of buttons on an urgent row (at least 3:1 against the
+     urgent tint, in the mockups' hue). */
+  --accent-line: #ffb224;
+  --accent-hover: #ffc95c;
+  --urgent-line: #886b5e;
+
+  --font-heading: 'Space Grotesk', system-ui, sans-serif;
+  --font-body: 'Inter', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+}
+
+/*
+ * The light values appear twice: once for an explicit data-theme="light" and once
+ * for "follow the OS". CSS cannot share one block between a selector and a media
+ * query; light-dark() could, but needs Safari 17.5+ and the PWA targets iOS 16.4+.
+ * Keep the two blocks identical.
+ */
+:root[data-theme='light'] {
+  color-scheme: light;
+
+  --ground: #ffffff;
+  --panel: #f6f6f4;
+  --raised: #e9e9e5;
+  --line: #e2e2dd;
+  --line-soft: #eeeeea;
+  --outline: #c9c9c3;
+  --control-line: #7d828a;
+  --control-hover: #565b64;
+  --text: #15171a;
+  --text-2: #3a3e45;
+  --muted: #565b64;
+  --dim: #646972;
+  --accent-fill: #ffb224;
+  --accent-text: #9a5b00;
+  --urgent-fill: #ff6b4a;
+  --urgent-text: #c2331a;
+  --ok: #0b6bcb;
+  --urgent-tint: #fff4f0;
+  --urgent-border: #f3cfc4;
+  --ink: #15171a;
+  --accent-line: #b06a00;
+  --accent-hover: #7a4700;
+  --urgent-line: #c06549;
+}
+
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme='dark']) {
+    color-scheme: light;
+
+    --ground: #ffffff;
+    --panel: #f6f6f4;
+    --raised: #e9e9e5;
+    --line: #e2e2dd;
+    --line-soft: #eeeeea;
+    --outline: #c9c9c3;
+    --control-line: #7d828a;
+    --control-hover: #565b64;
+    --text: #15171a;
+    --text-2: #3a3e45;
+    --muted: #565b64;
+    --dim: #646972;
+    --accent-fill: #ffb224;
+    --accent-text: #9a5b00;
+    --urgent-fill: #ff6b4a;
+    --urgent-text: #c2331a;
+    --ok: #0b6bcb;
+    --urgent-tint: #fff4f0;
+    --urgent-border: #f3cfc4;
+    --ink: #15171a;
+    --accent-line: #b06a00;
+    --accent-hover: #7a4700;
+    --urgent-line: #c06549;
+  }
+}

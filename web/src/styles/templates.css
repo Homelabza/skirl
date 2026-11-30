@@ -1,0 +1,354 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+
+/* Admin → Templates (docs/specs/M6c.md, section 4; docs/specs/T1a-ui.md,
+   section 2): the list in one readable column; each template on a page of
+   its own, the parts beside the help, sample and preview. */
+
+.tpl-page {
+  max-width: 760px;
+  gap: 32px;
+}
+
+.tpl-group {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.tpl-names {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid var(--line);
+}
+
+.tpl-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 10px;
+  min-height: 44px;
+  padding: 11px 10px;
+  border-bottom: 1px solid var(--line);
+  color: var(--text);
+  text-decoration: none;
+}
+
+.tpl-name:hover {
+  background: var(--raised);
+}
+
+.tpl-badge {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.tpl-new {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px 12px;
+}
+
+.tpl-new .field {
+  flex: 0 1 320px;
+}
+
+/* One template: two columns when there is room for both (the parts at
+   least 520 px, the side at least 320 px), else the side below. */
+.tpl-one {
+  container-type: inline-size;
+}
+
+.tpl-editor {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 32px;
+  align-items: start;
+}
+
+@container (min-width: 864px) {
+  .tpl-editor {
+    grid-template-columns: minmax(520px, 1fr) minmax(320px, 420px);
+  }
+}
+
+.tpl-parts,
+.tpl-side,
+.tpl-side-part {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.tpl-side {
+  gap: 28px;
+}
+
+/* Inputs are one line high; these show four lines at least and grow
+   with their text (components/AutoTextarea.tsx). */
+.tpl-text {
+  height: auto;
+  padding: 8px 12px;
+  font-size: 13px;
+  line-height: 1.45;
+  resize: vertical;
+}
+
+.tpl-rows {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+/* A button's label and address, an event's id and label: side by side
+   when both fit whole, one under the other when not. */
+.tpl-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.tpl-row-first {
+  flex: 1 1 170px;
+}
+
+.tpl-row-second {
+  flex: 3 1 290px;
+}
+
+.tpl-row-end {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+}
+
+.tpl-row-end .check-row {
+  align-items: center;
+}
+
+.tpl-row-end .check-row input {
+  margin-top: 0;
+}
+
+.tpl-rows > .btn {
+  align-self: flex-start;
+}
+
+.tpl-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding-top: 4px;
+}
+
+.tpl-actions .form-status {
+  flex: 1 1 100%;
+  margin: 0;
+}
+
+/* Saving over a template there already: asked first (ReplaceAsk, here and in Listen). */
+.replace-ask {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--outline);
+  border-radius: 4px;
+  background: var(--ground);
+}
+
+.replace-ask p {
+  margin: 0;
+}
+
+.replace-ask-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+/* What the upgrade renamed, until dismissed. */
+.tpl-renamed {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  border: 1px solid var(--accent-line);
+  border-radius: 4px;
+}
+
+.tpl-renamed p,
+.tpl-renamed ul {
+  margin: 0;
+}
+
+.tpl-renamed .btn {
+  align-self: flex-start;
+}
+
+.tpl-card {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 14px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+}
+
+.tpl-card-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.tpl-card-title {
+  margin: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.tpl-card-text {
+  margin: 0;
+  color: var(--muted);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.tpl-meta {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 2px 12px;
+  margin: 4px 0 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.tpl-meta dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.tpl-skipped {
+  margin: 0;
+  padding: 14px 16px;
+  border: 1px dashed var(--line);
+  border-radius: 8px;
+  color: var(--text-2);
+}
+
+.tpl-error-text {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 6px;
+  background: var(--raised);
+  font-family: var(--font-mono);
+  font-variant-ligatures: none;
+  font-size: 12px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* Admin → Templates' first paragraph, and the editor's help (TemplateHelp.tsx). */
+.tpl-intro {
+  margin: 0;
+  color: var(--text-2);
+}
+
+.tpl-help {
+  display: block;
+  min-width: 0;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--panel);
+}
+
+/* Folded, only the heading shows (TemplateHelp.tsx). */
+.tpl-help-summary {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  cursor: pointer;
+  list-style: none;
+}
+
+.tpl-help-summary::-webkit-details-marker {
+  display: none;
+}
+
+.tpl-help-fold {
+  text-decoration: underline;
+}
+
+.tpl-help > :not(summary) {
+  margin-top: 12px;
+}
+
+.tpl-help-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding-left: 18px;
+  font-size: 14px;
+}
+
+.tpl-help code,
+.tpl-fn-example {
+  font-family: var(--font-mono);
+  font-variant-ligatures: none;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.tpl-fns {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tpl-fn {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 10px;
+  border: 1px solid var(--line-soft);
+  border-radius: 4px;
+  background: var(--ground);
+}
+
+.tpl-fn p {
+  margin: 0;
+}
+
+.tpl-fn-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.tpl-fn-name {
+  font-weight: 600;
+}
+
+.tpl-fn-head .btn {
+  margin-left: auto;
+}

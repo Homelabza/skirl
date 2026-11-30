@@ -1,0 +1,83 @@
+{
+ "tool": "Wazuh",
+ "kind": "su-root-pam-session-opened",
+ "source": "captured from wazuh-manager 4.14.11-1 (arm64, the Ubuntu 24.04 package from packages.wazuh.com/4.x/apt) running alone in a disposable ubuntu:24.04 container on 2026-11-27: the alert as /var/ossec/logs/alerts/alerts.json held it, unchanged",
+ "retrieved": "2026-11-27",
+ "note": "How it was triggered: su[4320]: pam_unix(su:session): session opened for user root(uid=0) by alice(uid=1000). This is what a modern Ubuntu su to root produces",
+ "content_type": "application/json",
+ "body": {
+  "timestamp": "2026-11-27T18:16:46.007+0000",
+  "rule": {
+   "level": 3,
+   "description": "PAM: Login session opened.",
+   "id": "5501",
+   "mitre": {
+    "id": [
+     "T1078"
+    ],
+    "tactic": [
+     "Defense Evasion",
+     "Persistence",
+     "Privilege Escalation",
+     "Initial Access"
+    ],
+    "technique": [
+     "Valid Accounts"
+    ]
+   },
+   "firedtimes": 1,
+   "mail": false,
+   "groups": [
+    "pam",
+    "syslog",
+    "authentication_success"
+   ],
+   "pci_dss": [
+    "10.2.5"
+   ],
+   "gpg13": [
+    "7.8",
+    "7.9"
+   ],
+   "gdpr": [
+    "IV_32.2"
+   ],
+   "hipaa": [
+    "164.312.b"
+   ],
+   "nist_800_53": [
+    "AU.14",
+    "AC.7"
+   ],
+   "tsc": [
+    "CC6.8",
+    "CC7.2",
+    "CC7.3"
+   ]
+  },
+  "agent": {
+   "id": "000",
+   "name": "wazuh-research"
+  },
+  "manager": {
+   "name": "wazuh-research"
+  },
+  "id": "1795803406.1203406",
+  "full_log": "Nov 27 18:16:44 web01 su[4320]: pam_unix(su:session): session opened for user root(uid=0) by alice(uid=1000)",
+  "predecoder": {
+   "program_name": "su",
+   "timestamp": "Nov 27 18:16:44",
+   "hostname": "web01"
+  },
+  "decoder": {
+   "parent": "pam",
+   "name": "pam"
+  },
+  "data": {
+   "srcuser": "alice",
+   "dstuser": "root",
+   "uid": "1000"
+  },
+  "location": "/var/log/skirl-test.log"
+ }
+}

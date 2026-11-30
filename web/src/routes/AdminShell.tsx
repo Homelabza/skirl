@@ -1,0 +1,76 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+
+import { Link, NavLink, Outlet } from 'react-router'
+import { ApiError } from '../api/client.ts'
+import { useEventStream } from '../api/events.ts'
+import { useMe } from '../api/queries.ts'
+import { ThemeSwitch } from '../components/ThemeSwitch.tsx'
+import { Wordmark } from '../components/Wordmark.tsx'
+import { useClientReport } from '../push/useClientReport.ts'
+import { useAdminCount } from '../setup/useAdminCount.ts'
+import { ADMIN_SECTIONS } from '../admin/sections.ts'
+import { Loading } from './Root.tsx'
+
+
+/** The admin console's frame (docs/design/mockups/admin-diagnostics-*.html). */
+export function AdminShell() {
+  const me = useMe()
+  const admin = me.data?.role === 'admin'
+  useEventStream(me.isSuccess)
+  useClientReport()
+  const count = useAdminCount(admin)
+  if (me.isPending || (me.error instanceof ApiError && me.error.status === 401)) return <Loading />
+  if (me.isError) {
+    return (
+      <main className="center-message">
+        <p role="alert">The server did not answer. Reload the page to try again.</p>
+      </main>
+    )
+  }
+  if (!admin) {
+    return (
+      <main className="center-message">
+        <h1 className="page-title">Admins only</h1>
+        <p className="muted">
+          This part of Skirl is for admins. <Link to="/inbox">Go to the inbox</Link>
+        </p>
+      </main>
+    )
+  }
+  return (
+    <div className="admin">
+      <a className="skip-link" href="#main">
+        Skip to content
+      </a>
+      <nav className="admin-nav" aria-label="Admin">
+        <div className="admin-nav-inner">
+          <div className="admin-brand">
+            <Wordmark />
+            <span className="admin-chip">admin</span>
+          </div>
+          <div className="admin-links">
+            {ADMIN_SECTIONS.map(([to, label]) => (
+              <NavLink key={to} className="nav-link" to={to}>
+                <span>{label}</span>
+                {to === '/admin/diagnostics' && count > 0 && (
+                  <span className="nav-count accent" aria-label={`${count} need attention`}>
+                    {count}
+                  </span>
+                )}
+              </NavLink>
+            ))}
+          </div>
+          <div className="admin-foot">
+            <ThemeSwitch />
+            <Link className="nav-link" to="/inbox">
+              Back to inbox
+            </Link>
+          </div>
+        </div>
+      </nav>
+      <main id="main" className="admin-main" tabIndex={-1}>
+        <Outlet context={me.data} />
+      </main>
+    </div>
+  )
+}

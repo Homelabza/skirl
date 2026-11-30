@@ -1,0 +1,114 @@
+{
+  "_": "Every push the server sends, as it sends it: internal/push/links_test.go writes it (go test ./internal/push -run PushAddress -update-links). web/tools/appLinks.test.ts taps each in the service worker and resolves every address it opens.",
+  "cases": [
+    {
+      "case": "a message with a click address, a view action, an http action and a picture",
+      "payload": {
+        "web_push": 8030,
+        "mutable": true,
+        "notification": {
+          "title": "⚠️ Disk 3: reallocated sectors rising",
+          "body": "SMART attribute 5 went from 8 to 24.",
+          "navigate": "https://notify.example.com/m/hL8eRu7zKp2Q",
+          "tag": "t3:hL8eRu7zKp2Q",
+          "image": "https://notify.example.com/file/f1.png",
+          "silent": false,
+          "mutable": true,
+          "data": {
+            "skirl": {
+              "v": 1,
+              "id": "hL8eRu7zKp2Q",
+              "topic": "alerts",
+              "priority": 4,
+              "time": 1795669999,
+              "receipt": "AAAAAAAAAAAAAAAAAAAAAA",
+              "unread": 3,
+              "actions": [
+                {
+                  "label": "Open the NAS",
+                  "url": "https://nas.example.com/"
+                },
+                {
+                  "label": "Silence",
+                  "run": "h1"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "case": "a message without a title, in a sequence",
+      "payload": {
+        "web_push": 8030,
+        "mutable": true,
+        "notification": {
+          "title": "backups",
+          "body": "pve-01 → offsite. 14 VMs, no errors.",
+          "navigate": "https://notify.example.com/m/aB3dE5fG7hJ9",
+          "tag": "t4:nightly",
+          "silent": false,
+          "mutable": true,
+          "data": {
+            "skirl": {
+              "v": 1,
+              "id": "aB3dE5fG7hJ9",
+              "topic": "backups",
+              "priority": 3,
+              "time": 1795669000,
+              "receipt": "AAAAAAAAAAAAAAAAAAAAAA",
+              "unread": 0
+            }
+          }
+        }
+      }
+    },
+    {
+      "case": "a test notification (Send a test)",
+      "payload": {
+        "web_push": 8030,
+        "mutable": true,
+        "notification": {
+          "title": "Test notification",
+          "body": "This device is receiving notifications from Skirl.",
+          "navigate": "https://notify.example.com/settings",
+          "tag": "test-1795669999",
+          "silent": false,
+          "mutable": true,
+          "data": {
+            "skirl": {
+              "v": 1,
+              "id": "",
+              "topic": "",
+              "priority": 3,
+              "time": 1795669999,
+              "receipt": "AAAAAAAAAAAAAAAAAAAAAA",
+              "unread": 0
+            }
+          }
+        }
+      }
+    },
+    {
+      "case": "a withdrawal (deleted and cleared)",
+      "payload": {
+        "skirl": {
+          "v": 1,
+          "withdraw": [
+            {
+              "tag": "t3:hL8eRu7zKp2Q",
+              "time": 1795669999,
+              "why": "deleted"
+            },
+            {
+              "tag": "t4:nightly",
+              "time": 1795669000,
+              "why": "cleared"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,88 @@
+{
+ "tool": "Wazuh",
+ "kind": "ssh-invalid-user",
+ "source": "captured from wazuh-manager 4.14.11-1 (arm64, the Ubuntu 24.04 package from packages.wazuh.com/4.x/apt) running alone in a disposable ubuntu:24.04 container on 2026-11-27: the alert as /var/ossec/logs/alerts/alerts.json held it, unchanged",
+ "retrieved": "2026-11-27",
+ "note": "How it was triggered: sshd[4102]: Invalid user oracle from 198.51.100.23 port 40022",
+ "content_type": "application/json",
+ "body": {
+  "timestamp": "2026-11-27T18:15:01.822+0000",
+  "rule": {
+   "level": 5,
+   "description": "sshd: Attempt to login using a non-existent user",
+   "id": "5710",
+   "mitre": {
+    "id": [
+     "T1110.001",
+     "T1021.004"
+    ],
+    "tactic": [
+     "Credential Access",
+     "Lateral Movement"
+    ],
+    "technique": [
+     "Password Guessing",
+     "SSH"
+    ]
+   },
+   "firedtimes": 1,
+   "mail": false,
+   "groups": [
+    "syslog",
+    "sshd",
+    "authentication_failed",
+    "invalid_login"
+   ],
+   "gdpr": [
+    "IV_35.7.d",
+    "IV_32.2"
+   ],
+   "gpg13": [
+    "7.1"
+   ],
+   "hipaa": [
+    "164.312.b"
+   ],
+   "nist_800_53": [
+    "AU.14",
+    "AC.7",
+    "AU.6"
+   ],
+   "pci_dss": [
+    "10.2.4",
+    "10.2.5",
+    "10.6.1"
+   ],
+   "tsc": [
+    "CC6.1",
+    "CC6.8",
+    "CC7.2",
+    "CC7.3"
+   ]
+  },
+  "agent": {
+   "id": "000",
+   "name": "wazuh-research"
+  },
+  "manager": {
+   "name": "wazuh-research"
+  },
+  "id": "1795803301.1188296",
+  "full_log": "Nov 27 18:15:01 web01 sshd[4102]: Invalid user oracle from 198.51.100.23 port 40022",
+  "predecoder": {
+   "program_name": "sshd",
+   "timestamp": "Nov 27 18:15:01",
+   "hostname": "web01"
+  },
+  "decoder": {
+   "parent": "sshd",
+   "name": "sshd"
+  },
+  "data": {
+   "srcip": "198.51.100.23",
+   "srcport": "40022",
+   "srcuser": "oracle"
+  },
+  "location": "/var/log/skirl-test.log"
+ }
+}

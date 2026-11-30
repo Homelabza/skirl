@@ -1,0 +1,732 @@
+name: CI
+
+# Runners: every job's runs-on is the repository variable RUNS_ON (JSON),
+# GitHub's hosted ubuntu-latest when it is not set. While the repository is
+# private it is set to the Homelabza org's self-hosted runners:
+#   gh variable set RUNS_ON --body '["self-hosted","Linux","X64","RUNNER-LABEL"]'
+# That variable protects nothing: a fork's pull request runs its own copy
+# of this file and can name the runners' labels itself. What keeps a
+# stranger's code off them are GitHub's settings, listed with the commands
+# that show them in docs/security/going-public.md and checked, read-only, by
+# scripts/check-going-public.sh: every one must pass before the repository
+# is made public (RUNS_ON deleted is one of them). Those runners are permanent VMs,
+# so every job clears what an earlier run left (scripts/ci/cleanup.sh) and
+# checks at its end that nothing of Skirl's is left running or listening.
+# setup-go's cache is used on GitHub's runners only: a permanent runner keeps
+# Go's module and build caches itself, and unpacking the saved cache over
+# them fails (the module cache is read-only) after a 1.2 GB download.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CGO_ENABLED: "0"
+  # Keeps the names of two runs' test containers apart on one machine.
+  SKIRL_E2E_ID: -${{ github.run_id }}-${{ github.run_attempt }}
+  NODE_VERSION: "26"
+  GOLANGCI_LINT_VERSION: v2.15.0
+
+# Actions are pinned to commit SHAs; the comment names the release.
+jobs:
+  # CONTRIBUTING.md, "Versions": a pull request that changes what ships (Go,
+  # the web app, a Dockerfile, deploy/, docs/help/) raises VERSION and says
+  # what changed in CHANGELOG.md. Docs-only and CI-only ones need neither.
+  version:
+    name: Version (a change that ships raises VERSION and CHANGELOG.md)
+    if: github.event_name == 'pull_request'
+    runs-on: ${{ fromJSON(vars.RUNS_ON || '"ubuntu-latest"') }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Clear what an earlier run left
+        run: bash "$GITHUB_WORKSPACE/scripts/ci/cleanup.sh"
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: ${{ runner.environment == 'github-hosted' }}
+      - name: VERSION and CHANGELOG.md, if this changes what ships
+        env:
+          BASE: origin/${{ github.base_ref }}
+        run: |
+          out=$(go run ./scripts/release check-bump "$BASE" 2>&1) || { echo "::error::${out#release: }"; exit 1; }
+          echo "$out"
+      - name: Leave nothing behind
+        if: always()
+        run: bash "$GITHUB_WORKSPACE/scripts/ci/cleanup.sh" --check
+
+  web:
+    name: Web (lint, typecheck, build)
+    runs-on: ${{ fromJSON(vars.RUNS_ON || '"ubuntu-latest"') }}
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Clear what an earlier run left
+        run: bash "$GITHUB_WORKSPACE/scripts/ci/cleanup.sh"
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - name: Unit tests (Vitest)
+        run: npm test
+      - run: npm run build
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: web-dist
+          path: web/dist
+          if-no-files-found: error
+          retention-days: 3
+      - name: Leave nothing behind
+        if: always()
+        run: bash "$GITHUB_WORKSPACE/scripts/ci/cleanup.sh" --check
+
+  go:
+    name: Go (vet, golangci-lint, test)
+    needs: web
+    runs-on: ${{ fromJSON(vars.RUNS_ON || '"ubuntu-latest"') }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Clear what an earlier run left
+        run: bash "$GITHUB_WORKSPACE/scripts/ci/cleanup.sh"
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: ${{ runner.environment == 'github-hosted' }}
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: web-dist
+          path: web/dist
+      # For go test: scripts/release builds the web app twice and compares
+      # (TestSEC1_CI7), and reads every web package's licence for
+      # THIRD_PARTY_NOTICES.md (TestNoticesAreCurrent). Both fail, not skip,
+      # without web/node_modules when CI is set.
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: The web app's packages
+        run: npm ci
+        working-directory: web
+      - name: Licence headers
+        run: make spdx
+      # Every relative link and #anchor in the Markdown resolves (outside
+      # links: the weekly run in security.yml).
+      - name: Documentation links
+        run: go run ./scripts/linkcheck
+      # A Go upgrade must not leave the vendored template engine behind: the
+      # copy must be exactly what scripts/vendortemplate makes from go.mod's
+      # toolchain (docs/specs/R1.md). It says to run make vendor-template.
+      - name: Vendored text/template matches go.mod's Go
+        run: make vendor-template-check
+      - run: go vet ./...
+      - uses: golangci/golangci-lint-action@ba0d7d2ec06a0ea1cb5fa41b2e4a3ab91d21278a # v9.3.0
+        with:
+          version: ${{ env.GOLANGCI_LINT_VERSION }}
+      - name: Test (includes /test/compat against Skirl)
+        run: go test ./...
+      # The fuzz targets behind the fuzz tag (SEC1's input targets and the
+      # template engine's) on their seed corpora, so they build and pass on
+      # every change; their long runs are by hand
+      # (docs/security/review-2026-11.md, Fuzzing) and, for the template
+      # engine, weekly (security.yml). TestFuzzTaggedTestsRunInCI.
+      - name: The fuzz targets' seed corpora (-tags fuzz)
+        run: go test -tags fuzz -run '^Fuzz' ./...
+      # docs/specs/R1.md, section 5: a release build started with its
+      # defaults (the release dry run checks its own build the same way).
+      - name: Security posture of a release build
+        run: |
+          go build -trimpath -ldflags "-s -w" -o skirl-posture ./cmd/skirl
+          SKIRL_POSTURE_BIN="$PWD/skirl-posture" go test -count=1 -v ./test/posture
+      # docs/specs/M6c.md, section 1: the template guard and renderer with
+      # arbitrary templates and bodies, 60 s in all; a crash, hang or bound
+      # violation fails the job.
+      - name: Fuzz the template guard (30 s)
+        run: go test -run '^$' -fuzz '^FuzzGuard$' -fuzztime 30s ./internal/tmpl/
+      - name: Fuzz template rendering (30 s)
+        run: go test -run '^$' -fuzz '^FuzzRender$' -fuzztime 30s ./internal/tmpl/
+      - name: Leave nothing behind
+        if: always()
+        run: bash "$GITHUB_WORKSPACE/scripts/ci/cleanup.sh" --check
+
+  race:
+    name: Race detector (store, hub, auth, rate limiter, push, settings, diagnostics, API, server, CLI, compat)
+    needs: web
+    runs-on: ${{ fromJSON(vars.RUNS_ON || '"ubuntu-latest"') }}
+    env:
+      # The race detector needs cgo on Linux. Tests only; release builds stay cgo-free.
+      CGO_ENABLED: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Clear what an earlier run left
+        run: bash "$GITHUB_WORKSPACE/scripts/ci/cleanup.sh"
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: ${{ runner.environment == 'github-hosted' }}
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: web-dist
+          path: web/dist
+      - run: >-
+          go test -race -count=1 ./internal/store/ ./internal/hub/ ./internal/auth/ ./internal/ratelimit/
+          ./internal/push/ ./internal/settings/ ./internal/diagnostics/ ./internal/api/ ./internal/server/
+          ./cmd/skirl/ ./test/compat/
+      # The tests that open a stream, and those of a device's state while
+      # everything else is written to it, 50 times: an ordering fault that
+      # fails one run in hundreds shows here, not in a review (the T4
+      # round's, and the RC1 round's lost refusal).
+      - name: Stream tests and a device's state, 50 times
+        run: make race-streams
+      - name: Leave nothing behind
+        if: always()
+        run: bash "$GITHUB_WORKSPACE/scripts/ci/cleanup.sh" --check
+
+  e2e:
+    name: Web end to end (Playwright, Chromium, the e2epush build)
+    needs: web
+    runs-on: ${{ fromJSON(vars.RUNS_ON || '"ubuntu-latest"') }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Clear what an earlier run left
+        run: bash "$GITHUB_WORKSPACE/scripts/ci/cleanup.sh"
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: ${{ runner.environment == 'github-hosted' }}
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: web-dist
+          path: web/dist
+      # The release build plus -tags e2epush: it may also send pushes to the
+      # tests' fake push service on loopback (internal/push/unsafe_e2e.go).
+      - name: Build the test binary
+        run: go build -trimpath -tags e2epush -o skirl-e2e ./cmd/skirl
+      - run: npm ci
+        working-directory: web
+      - name: Install Chromium
+        run: |
+          # GitHub's runners get Chromium's system libraries here; a
+          # self-hosted one has them installed once by its owner (CONTRIBUTING.md).
+          if [ "$RUNNER_ENVIRONMENT" = github-hosted ]; then npx playwright install --with-deps chromium; else npx playwright install chromium; fi
+        working-directory: web
+      # firstload: a cold visit's bytes through a proxy that does not
+      # compress, and its budget; live: every page updates by itself, two
+      # browsers; help: the help pages, their commands and axe on /connect
+      # and /help (docs/specs/T1a.md); layout: every route at three desktop
+      # widths and a phone's, both themes (docs/specs/T1a-ui.md); capture:
+      # a template built by clicking on real payloads (docs/specs/T1b.md);
+      # sessions: the lock after inactivity, two tabs, shared computers and
+      # the installed app; device-sec: nothing left in the browser after
+      # Sign out; reader: what a message can do to its reader (XSS2, XSS3)
+      # (docs/specs/SEC2.md); reading: reading by link, Delete, a search too
+      # long; agree: Overview and Diagnostics agree, a proxy save that signs
+      # people out asks first (docs/specs/T3.md); streams: a live connection
+      # ends when its access does (SEC3, AUTHZ4); offline: the guards that
+      # fail a run which tries to contact anything outside this machine
+      # refuse and write down a meant attempt (RC1 review, item 12; every
+      # run is held to them: web/e2e/offline.ts). web/tools/e2eInCI.test.ts
+      # fails for a project no workflow runs.
+      - name: Flows, push, the wizard, the admin console, message features, templates, screenshots, the accessibility pass, first load, live pages, help, layout, the template builder, sessions, what a message can do to its reader, reading by link, Overview and Diagnostics, live connections, and nothing outside
+        run: npx playwright test --project=flows --project=visual --project=push --project=wizard --project=console --project=messages --project=templates --project=firstload --project=live --project=help --project=layout --project=capture --project=sessions --project=device-sec --project=reader --project=reading --project=agree --project=streams --project=offline
+        working-directory: web
+        env:
+          SKIRL_BIN: ../skirl-e2e
+      # Screenshots (inbox, topic tabs and every admin section, both themes,
+      # 1440 and 390 wide), the axe summaries, the HTML report and the test
+      # server's log.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: e2e-results
+          path: web/e2e-results
+          if-no-files-found: warn
+          retention-days: 14
+      - name: Leave nothing behind
+        if: always()
+        run: bash "$GITHUB_WORKSPACE/scripts/ci/cleanup.sh" --check
+
+  integrations:
+    name: Integration snippets (curl, shell, Python, Apprise, Home Assistant's aiontfy, Uptime Kuma; Grafana, Alertmanager, Gitea, GitHub, GitLab, Wazuh's script)
+    needs: web
+    runs-on: ${{ fromJSON(vars.RUNS_ON || '"ubuntu-latest"') }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Clear what an earlier run left
+        run: bash "$GITHUB_WORKSPACE/scripts/ci/cleanup.sh"
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: ${{ runner.environment == 'github-hosted' }}
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      # A self-hosted runner uses its own Python 3 (3.14 on the org's runners).
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        if: runner.environment == 'github-hosted'
+        with:
+          python-version: '3.13'
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: web-dist
+          path: web/dist
+      - name: Build the test binary
+        run: go build -trimpath -tags e2epush -o skirl-e2e ./cmd/skirl
+      - run: npm ci
+        working-directory: web
+      # Test-only tools, pinned: the Apprise CLI, and aiontfy at the version
+      # Home Assistant's ntfy integration requires (its manifest.json).
+      - name: Apprise and aiontfy
+        run: |
+          python3 -m venv "$RUNNER_TEMP/integrations"
+          "$RUNNER_TEMP/integrations/bin/pip" install --quiet apprise==2.3.0 aiontfy==0.8.6
+      # Each snippet from the app's table, filled in and run against Skirl
+      # behind TLS; the message must arrive (web/e2e/integrations.spec.ts).
+      - name: Run every snippet
+        run: npx playwright test --project=integrations
+        working-directory: web
+        env:
+          SKIRL_BIN: ../skirl-e2e
+          SKIRL_INT_VENV: ${{ runner.temp }}/integrations
+      # docs/specs/M6c.md, section 5: each webhook entry given to real
+      # Grafana, Alertmanager (webhook, Slack and Discord receivers) and Gitea
+      # containers, pinned by digest, and GitHub's and GitLab's recorded
+      # requests replayed (web/e2e/webhooks.spec.ts). SKIRL_E2E_WEBHOOKS
+      # makes a missing Docker a failure instead of a skip.
+      - name: Every webhook entry, with the real tools
+        run: npx playwright test --project=webhooks
+        working-directory: web
+        env:
+          SKIRL_BIN: ../skirl-e2e
+          SKIRL_E2E_WEBHOOKS: "1"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: integrations-results
+          path: web/e2e-results
+          if-no-files-found: warn
+          retention-days: 14
+      - name: Leave nothing behind
+        if: always()
+        run: bash "$GITHUB_WORKSPACE/scripts/ci/cleanup.sh" --check
+
+  proxies:
+    name: Proxy tests (real nginx, Caddy and Traefik in Docker)
+    needs: web
+    runs-on: ${{ fromJSON(vars.RUNS_ON || '"ubuntu-latest"') }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Clear what an earlier run left
+        run: bash "$GITHUB_WORKSPACE/scripts/ci/cleanup.sh"
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: ${{ runner.environment == 'github-hosted' }}
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: web-dist
+          path: web/dist
+      - name: Build the test binary
+        run: go build -trimpath -tags e2epush -o skirl-e2e ./cmd/skirl
+      - run: npm ci
+        working-directory: web
+      - name: Install Chromium
+        run: |
+          # GitHub's runners get Chromium's system libraries here; a
+          # self-hosted one has them installed once by its owner (CONTRIBUTING.md).
+          if [ "$RUNNER_ENVIRONMENT" = github-hosted ]; then npx playwright install --with-deps chromium; else npx playwright install chromium; fi
+        working-directory: web
+      # Pulls the pinned proxy images (web/e2e/proxies.ts) and runs one
+      # proxy container at a time in front of a Skirl of its own.
+      # SKIRL_E2E_PROXIES makes a missing Docker a failure instead of a skip.
+      - name: The connection test behind each proxy
+        run: npx playwright test --project=proxies
+        working-directory: web
+        env:
+          SKIRL_BIN: ../skirl-e2e
+          SKIRL_E2E_PROXIES: "1"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: proxies-results
+          path: web/e2e-results
+          if-no-files-found: warn
+          retention-days: 14
+      - name: Leave nothing behind
+        if: always()
+        run: bash "$GITHUB_WORKSPACE/scripts/ci/cleanup.sh" --check
+
+  # docs/specs/T1c.md, acceptance: the Docker companion against a real
+  # daemon, a docker:dind of its own (web/e2e/docker.spec.ts): both compose
+  # files the Docker entry shows, each case of section 2, the daemon
+  # restarting, Skirl away for 2 minutes, the proxy away and back, and the
+  # proxy refusing writes. No browser.
+  companion:
+    name: Docker companion (a real daemon in docker:dind, every case)
+    needs: web
+    runs-on: ${{ fromJSON(vars.RUNS_ON || '"ubuntu-latest"') }}
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Clear what an earlier run left
+        run: bash "$GITHUB_WORKSPACE/scripts/ci/cleanup.sh"
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: ${{ runner.environment == 'github-hosted' }}
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: web-dist
+          path: web/dist
+      - name: Build the test binary
+        run: go build -trimpath -tags e2epush -o skirl-e2e ./cmd/skirl
+      - run: npm ci
+        working-directory: web
+      - name: The companion against a real daemon
+        run: npx playwright test --project=docker
+        working-directory: web
+        env:
+          SKIRL_BIN: ../skirl-e2e
+          SKIRL_E2E_DOCKER: "1"
+          SKIRL_E2E_HOOK_PORT: "18590"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: companion-results
+          path: web/e2e-results
+          if-no-files-found: warn
+          retention-days: 14
+      - name: Leave nothing behind
+        if: always()
+        run: bash "$GITHUB_WORKSPACE/scripts/ci/cleanup.sh" --check
+
+  # docs/specs/R1.md, acceptance: from a clean machine with Docker, the
+  # README's one-liner starts Skirl, the health check goes green and the
+  # wizard appears. Run from the README's own text. Then
+  # deploy/docker-compose.yml, and every path of docs/install.md but the
+  # tunnel (docs/specs/T1a.md, section 8).
+  #
+  # All of it in a disposable machine, test/installbox: a privileged Ubuntu
+  # container with systemd as init and a Docker of its own. The guide's
+  # commands run in it unchanged (apt, sudo, /etc/hosts, the CA store,
+  # systemd units, ports 80, 443 and 8080), so a permanent runner keeps none
+  # of it, and the box is deleted at the end, whatever happened.
+  install:
+    name: Install paths (the README's docker run, Compose, and docs/install.md's paths)
+    needs: web
+    runs-on: ${{ fromJSON(vars.RUNS_ON || '"ubuntu-latest"') }}
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Clear what an earlier run left
+        run: bash scripts/ci/cleanup.sh
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: ${{ runner.environment == 'github-hosted' }}
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: web-dist
+          path: web/dist
+      # Nothing is published while a change is tested: build the image under
+      # exactly the names VERSION gives the README, deploy/ and the guide
+      # (scripts/release doc-images: a pre-release's own version, 1 and the
+      # version from 1.0.0 on), so their text runs unchanged. The box gets
+      # those and nothing else, refuses to start when a page names another,
+      # and cannot reach GitHub or its registry (test/installbox/run.sh).
+      - name: The image, under the names the docs give it
+        run: |
+          set -eu
+          names=$(go run ./scripts/release doc-images)
+          tags=()
+          for name in $names; do tags+=(-t "$name"); done
+          printf 'Building %s %s\n' "${tags[@]}"
+          docker build -q "${tags[@]}" --build-arg VERSION="$(go run ./scripts/release version)" .
+      - name: Start the disposable machine
+        run: test/installbox/run.sh start
+      - name: The README's quick start, exactly as written
+        run: |
+          set -eu
+          cmd=$(awk '/<!-- quickstart -->/{f=1;next} /<!-- \/quickstart -->/{f=0} f' README.md | sed '/^```/d')
+          printf 'Running: %s\n' "$cmd"
+          [ "$(printf '%s\n' "$cmd" | grep -c .)" = 1 ] || { echo "::error::the README's quick start is not one line"; exit 1; }
+          test/installbox/run.sh reader "$cmd"
+          test/installbox/run.sh reader 'for i in $(seq 1 60); do [ "$(docker inspect -f "{{.State.Health.Status}}" skirl)" = healthy ] && break; sleep 1; done; docker inspect -f "health: {{.State.Health.Status}}" skirl; [ "$(docker inspect -f "{{.State.Health.Status}}" skirl)" = healthy ]'
+          # A stranger cannot make the first admin (SEC2, AUTH4); the setup
+          # token is in the log, once.
+          test/installbox/run.sh reader 'set -eu
+          [ "$(curl -s -o /dev/null -w "%{http_code}" -X POST -H "Content-Type: application/json" -d "{\"username\":\"stranger\",\"password\":\"stranger-pass-123\"}" http://localhost:8080/api/v1/setup/admin)" = 403 ]
+          [ "$(docker logs skirl 2>&1 | grep -Ec "setup_token=[0-9a-f]{64}$")" = 1 ]'
+      - run: npm ci
+        working-directory: web
+      - name: Install Chromium
+        run: |
+          # GitHub's runners get Chromium's system libraries here; a
+          # self-hosted one has them installed once by its owner (CONTRIBUTING.md).
+          if [ "$RUNNER_ENVIRONMENT" = github-hosted ]; then npx playwright install --with-deps chromium; else npx playwright install chromium; fi
+        working-directory: web
+      - name: The wizard appears at the address
+        run: |
+          go build -trimpath -tags e2epush -o skirl-e2e ./cmd/skirl
+          url="http://$(test/installbox/run.sh port)"
+          cd web && SKIRL_BIN=../skirl-e2e SKIRL_QUICKSTART_URL="$url" npx playwright test --project=quickstart
+      - name: Docker Compose (deploy/docker-compose.yml)
+        run: |
+          test/installbox/run.sh reader 'set -eu
+          cd /src && docker rm -f skirl && docker volume rm skirl-data
+          docker compose -f deploy/docker-compose.yml up -d
+          id=$(docker compose -f deploy/docker-compose.yml ps -q skirl)
+          for i in $(seq 1 60); do [ "$(docker inspect -f "{{.State.Health.Status}}" "$id")" = healthy ] && break; sleep 1; done
+          [ "$(docker inspect -f "{{.State.Health.Status}}" "$id")" = healthy ]
+          curl -fsS http://localhost:8080/api/v1/setup/state | grep -q "\"needs_admin\":true"
+          [ "$(curl -s -o /dev/null -w "%{http_code}" -X POST -H "Content-Type: application/json" -d "{\"username\":\"stranger\",\"password\":\"stranger-pass-123\"}" http://localhost:8080/api/v1/setup/admin)" = 403 ]
+          [ "$(docker compose -f deploy/docker-compose.yml logs skirl | grep -Ec "setup_token=[0-9a-f]{64}$")" = 1 ]
+          docker compose -f deploy/docker-compose.yml down -v'
+      # Every path of docs/install.md but the Cloudflare Tunnel one (it needs
+      # a Cloudflare account), followed as written from an empty folder by
+      # scripts/installguide, which runs each step's check until it answers
+      # what the page says. -replace stands in for what a test machine cannot
+      # do as a reader's does.
+      - name: "Install guide: at home, no proxy"
+        run: |
+          test/installbox/run.sh path lan -replace '192.168.1.20=>127.0.0.1'
+          test/installbox/run.sh reader 'cd /opt/docker/skirl && docker compose down -v && sudo rm -rf /opt/docker/skirl'
+      # The proxy paths need notify.example.com: in the box it is the box,
+      # with a certificate from a test CA the box trusts.
+      - name: A test certificate for notify.example.com, in the box
+        run: |
+          test/installbox/run.sh root 'set -eu
+          d=/root/certs && mkdir -p $d && cd $d
+          openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes -days 2 -keyout ca.key -out ca.pem -subj /CN=skirl-test-ca 2>/dev/null
+          openssl req -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes -keyout key.pem -out req.csr -subj /CN=notify.example.com 2>/dev/null
+          printf "subjectAltName=DNS:notify.example.com\n" > ext
+          openssl x509 -req -in req.csr -CA ca.pem -CAkey ca.key -CAcreateserial -days 2 -out cert.pem -extfile ext 2>/dev/null
+          cp ca.pem /usr/local/share/ca-certificates/skirl-test.crt && update-ca-certificates >/dev/null
+          echo "127.0.0.1 notify.example.com" >> /etc/hosts
+          install -d -m 0755 /etc/ssl/skirl-test && install -m 0644 cert.pem key.pem /etc/ssl/skirl-test/'
+      # "Already running": a Traefik with the Docker provider, websecure on
+      # 443 doing TLS, on the network proxy (the path's assumptions).
+      - name: "Install guide: Traefik that is already running"
+        run: |
+          test/installbox/run.sh load traefik:v3.8.0
+          test/installbox/run.sh reader 'set -eu
+          docker network create proxy
+          mkdir -p ~/traefik && printf "tls:\n  stores:\n    default:\n      defaultCertificate:\n        certFile: /certs/cert.pem\n        keyFile: /certs/key.pem\n" > ~/traefik/tls.yml
+          docker run -d --name traefik --network proxy -p 443:443 -v /var/run/docker.sock:/var/run/docker.sock:ro \
+            -v /etc/ssl/skirl-test:/certs:ro -v ~/traefik:/dynamic:ro traefik:v3.8.0 \
+            --providers.docker=true --providers.docker.exposedbydefault=false --providers.file.directory=/dynamic \
+            --entrypoints.websecure.address=:443 --entrypoints.websecure.http.tls=true >/dev/null'
+          test/installbox/run.sh path traefik
+          test/installbox/run.sh reader 'cd /opt/docker/skirl && docker compose down -v && sudo rm -rf /opt/docker/skirl && docker rm -f traefik && docker network rm proxy'
+      # The page says to install Caddy as caddyserver.com says; here it is
+      # Ubuntu's package, with the test certificate in place of Let's Encrypt.
+      - name: "Install guide: Caddy"
+        run: |
+          test/installbox/run.sh root 'apt-get update -q >/dev/null && apt-get install -y -q caddy >/dev/null && systemctl start caddy'
+          test/installbox/run.sh path caddy -replace 'notify.example.com {=>notify.example.com {\n    tls /etc/ssl/skirl-test/cert.pem /etc/ssl/skirl-test/key.pem'
+          test/installbox/run.sh reader 'cd /opt/docker/skirl && docker compose down -v && sudo rm -rf /opt/docker/skirl && sudo systemctl disable --now caddy'
+      # The test certificate where certbot would put Let's Encrypt's.
+      - name: "Install guide: nginx"
+        run: |
+          test/installbox/run.sh root 'set -eu
+          apt-get install -y -q nginx >/dev/null && systemctl start nginx
+          install -d /etc/letsencrypt/live/notify.example.com
+          cp /etc/ssl/skirl-test/cert.pem /etc/letsencrypt/live/notify.example.com/fullchain.pem
+          cp /etc/ssl/skirl-test/key.pem /etc/letsencrypt/live/notify.example.com/privkey.pem'
+          test/installbox/run.sh path nginx
+          test/installbox/run.sh reader 'cd /opt/docker/skirl && docker compose down -v && sudo rm -rf /opt/docker/skirl && sudo systemctl disable --now nginx'
+      # The release's archive of the version the page downloads (VERSION's,
+      # written there by scripts/release install-docs), made here and served
+      # from the box in place of GitHub, then the page's own commands under
+      # the box's systemd (deploy/skirl.service). A download of any other
+      # version is left pointing at GitHub, which the box cannot reach.
+      - name: "Install guide: the binary with systemd"
+        run: |
+          set -eu
+          version=$(go run ./scripts/release version file)
+          go run ./scripts/release build "$version" "$RUNNER_TEMP/release"
+          cp deploy/skirl.service "$RUNNER_TEMP/release/"
+          tar -C "$RUNNER_TEMP" -cf - release | test/installbox/run.sh root 'tar -xf - -C /home/reader && chown -R reader: /home/reader/release'
+          test/installbox/run.sh reader 'cd ~/release && (python3 -m http.server 8099 --bind 127.0.0.1 >/dev/null 2>&1 &)'
+          test/installbox/run.sh path systemd \
+            -replace "https://github.com/homelabza/skirl/releases/download/v$version/=>http://127.0.0.1:8099/" \
+            -replace 'https://raw.githubusercontent.com/homelabza/skirl/main/deploy/=>http://127.0.0.1:8099/'
+          test/installbox/run.sh root 'set -eu
+          test -f /var/lib/skirl/skirl.db
+          [ "$(stat -c %U:%a /var/lib/skirl)" = skirl:700 ]
+          sudo -u skirl skirl user list --data-dir /var/lib/skirl
+          systemd-analyze security skirl | tail -1
+          systemctl stop skirl
+          systemctl show -p Result -p ExecMainStatus skirl | tee /dev/stderr | grep -qx ExecMainStatus=0'
+      - name: Delete the disposable machine
+        if: always()
+        run: test/installbox/run.sh stop
+      - name: Leave nothing behind
+        if: always()
+        run: bash scripts/ci/cleanup.sh --check
+
+  # docs/help/backup.md's backup and restore in Docker, followed as written
+  # on Linux (docs/specs/T3.md, section H): its marked commands, the chown
+  # step included, against a real container, run from a folder only its
+  # owner may open, as a home folder on Ubuntu is. scripts/ci/docker-restore.sh
+  # sets up what the page takes for granted and checks what came back.
+  restore:
+    name: Backup and restore in Docker (docs/help/backup.md, as written)
+    runs-on: ${{ fromJSON(vars.RUNS_ON || '"ubuntu-latest"') }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Clear what an earlier run left
+        run: bash "$GITHUB_WORKSPACE/scripts/ci/cleanup.sh"
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: ${{ runner.environment == 'github-hosted' }}
+      # Nothing is published while a change is tested: the image under the
+      # names VERSION gives the page (scripts/release doc-images), and
+      # docker-restore.sh fails if the page names another.
+      - name: The image, under the names the page gives it
+        run: |
+          set -eu
+          names=$(go run ./scripts/release doc-images)
+          tags=()
+          for name in $names; do tags+=(-t "$name"); done
+          docker build -q "${tags[@]}" --build-arg VERSION="$(go run ./scripts/release version)" .
+      - name: The page's backup and restore in Docker
+        run: bash scripts/ci/docker-restore.sh
+      - name: Leave nothing behind
+        if: always()
+        run: bash "$GITHUB_WORKSPACE/scripts/ci/cleanup.sh" --check
+
+  golden:
+    name: Golden check (/test/compat against ntfy, open and with auth)
+    runs-on: ${{ fromJSON(vars.RUNS_ON || '"ubuntu-latest"') }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Clear what an earlier run left
+        run: bash "$GITHUB_WORKSPACE/scripts/ci/cleanup.sh"
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: ${{ runner.environment == 'github-hosted' }}
+      - name: Publish and subscribe tests against an open ntfy
+        run: make compat-golden-open
+      - name: Auth tests against ntfy with auth-default-access deny-all
+        run: make compat-golden-auth
+      - name: Leave nothing behind
+        if: always()
+        run: bash "$GITHUB_WORKSPACE/scripts/ci/cleanup.sh" --check
+
+  cross:
+    name: Build ${{ matrix.goos }}/${{ matrix.goarch }}${{ matrix.goarm && format('/v{0}', matrix.goarm) || '' }}
+    needs: web
+    runs-on: ${{ fromJSON(vars.RUNS_ON || '"ubuntu-latest"') }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { goos: linux, goarch: amd64 }
+          - { goos: linux, goarch: arm64 }
+          - { goos: linux, goarch: arm, goarm: "7" }
+          - { goos: darwin, goarch: arm64 }
+          - { goos: darwin, goarch: amd64 }
+          - { goos: windows, goarch: amd64 }
+    env:
+      GOOS: ${{ matrix.goos }}
+      GOARCH: ${{ matrix.goarch }}
+      GOARM: ${{ matrix.goarm }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Clear what an earlier run left
+        run: bash "$GITHUB_WORKSPACE/scripts/ci/cleanup.sh"
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: ${{ runner.environment == 'github-hosted' }}
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: web-dist
+          path: web/dist
+      - name: Build
+        run: go build -trimpath -o skirl-bin ./cmd/skirl
+      - name: Check the binary was built without cgo
+        run: |
+          go version -m skirl-bin | tee buildinfo.txt
+          grep -Eq '^\s+build\s+CGO_ENABLED=0$' buildinfo.txt
+      - name: Leave nothing behind
+        if: always()
+        run: bash "$GITHUB_WORKSPACE/scripts/ci/cleanup.sh" --check
+
+  docker:
+    name: Docker image (no push)
+    runs-on: ${{ fromJSON(vars.RUNS_ON || '"ubuntu-latest"') }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Clear what an earlier run left
+        run: bash "$GITHUB_WORKSPACE/scripts/ci/cleanup.sh"
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: ${{ runner.environment == 'github-hosted' }}
+      - name: The version (VERSION, with +<commit>)
+        id: v
+        run: echo "version=$(go run ./scripts/release version)" >> "$GITHUB_OUTPUT"
+      # The release's BuildKit, pinned by digest, not buildx's moving default
+      # (.github/tools/Dockerfile, SEC1 CI4).
+      - name: The BuildKit image
+        id: tools
+        run: scripts/ci/pinned-images.sh .github/tools/Dockerfile >> "$GITHUB_OUTPUT"
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+        with:
+          driver-opts: image=${{ steps.tools.outputs.buildkit }}
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: false
+          build-args: |
+            VERSION=${{ steps.v.outputs.version }}
+            COMMIT=${{ github.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: Leave nothing behind
+        if: always()
+        run: bash "$GITHUB_WORKSPACE/scripts/ci/cleanup.sh" --check

@@ -1,0 +1,19 @@
+{
+ "tool": "skirl-docker",
+ "kind": "recovered",
+ "source": "made by skirl-docker's rules: the scripted crash's container running again for 10 s (internal/dockerwatch/rules_test.go)",
+ "retrieved": "2026-11-27",
+ "note": "the recovery that replaces crash.json's message",
+ "content_type": "application/json",
+ "events": "crash,oom,unhealthy,recovered,restart_loop",
+ "body": {
+  "event": "recovered",
+  "host": "pve01",
+  "container": "nextcloud",
+  "container_id": "nextcloud000",
+  "image": "nextcloud:29",
+  "time": "2026-11-27T15:12:11Z",
+  "was": "crash",
+  "now": "running again"
+ }
+}

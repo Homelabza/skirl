@@ -1,0 +1,52 @@
+{
+ "source": "captured from a real prom/alertmanager:v0.35.1@sha256:4e3d029e69c7f61dd53a2b31a3dc427a2b81736cffca185c0854075e07969e36 container on 2026-11-26T02:04:47Z (alertmanager/drive.sh with alertmanager/alertmanager.yml; capture 1795658687031-0006-POST-am_alerts.json). Secret and transport headers removed.",
+ "headers": {
+  "User-Agent": "Alertmanager/0.35.1",
+  "Content-Type": "application/json"
+ },
+ "body": {
+  "receiver": "skirl-webhook",
+  "status": "resolved",
+  "alerts": [
+   {
+    "status": "resolved",
+    "labels": {
+     "alertname": "DiskAlmostFull",
+     "instance": "nas01:9100",
+     "job": "node",
+     "severity": "critical",
+     "via": "webhook"
+    },
+    "annotations": {
+     "description": "/volume2 on nas01 has 412 GB free of 4.6 TB.",
+     "summary": "Volume 2 is at 91%"
+    },
+    "startsAt": "2026-11-26T02:04:08Z",
+    "endsAt": "2026-11-26T02:04:41Z",
+    "generatorURL": "http://prometheus.example:9090/graph?g0.expr=node_filesystem_avail_bytes",
+    "fingerprint": "143f3ad7bec9b3a6"
+   }
+  ],
+  "notification_reason": "all alerts resolved",
+  "groupLabels": {
+   "alertname": "DiskAlmostFull",
+   "via": "webhook"
+  },
+  "commonLabels": {
+   "alertname": "DiskAlmostFull",
+   "instance": "nas01:9100",
+   "job": "node",
+   "severity": "critical",
+   "via": "webhook"
+  },
+  "commonAnnotations": {
+   "description": "/volume2 on nas01 has 412 GB free of 4.6 TB.",
+   "summary": "Volume 2 is at 91%"
+  },
+  "routeLabels": {},
+  "externalURL": "http://localhost:18210",
+  "version": "4",
+  "groupKey": "{}:{alertname=\"DiskAlmostFull\", via=\"webhook\"}",
+  "truncatedAlerts": 0
+ }
+}

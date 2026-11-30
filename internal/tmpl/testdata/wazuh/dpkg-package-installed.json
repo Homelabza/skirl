@@ -1,0 +1,65 @@
+{
+ "tool": "Wazuh",
+ "kind": "dpkg-package-installed",
+ "source": "captured from wazuh-manager 4.14.11-1 (arm64, the Ubuntu 24.04 package from packages.wazuh.com/4.x/apt) running alone in a disposable ubuntu:24.04 container on 2026-11-27: the alert as /var/ossec/logs/alerts/alerts.json held it, unchanged",
+ "retrieved": "2026-11-27",
+ "note": "How it was triggered: A real apt-get install unzip zip in the container, which wrote to /var/log/dpkg.log (monitored by default). That install also produced 2901 (L3) and 2904 (L7, half configured), which are in alerts-all.jsonl",
+ "content_type": "application/json",
+ "body": {
+  "timestamp": "2026-11-27T18:23:34.516+0000",
+  "rule": {
+   "level": 7,
+   "description": "New dpkg (Debian Package) installed.",
+   "id": "2902",
+   "firedtimes": 2,
+   "mail": false,
+   "groups": [
+    "syslog",
+    "dpkg",
+    "config_changed"
+   ],
+   "pci_dss": [
+    "10.6.1",
+    "10.2.7"
+   ],
+   "gpg13": [
+    "4.10"
+   ],
+   "gdpr": [
+    "IV_35.7.d"
+   ],
+   "hipaa": [
+    "164.312.b"
+   ],
+   "nist_800_53": [
+    "AU.6",
+    "AU.14"
+   ],
+   "tsc": [
+    "CC7.2",
+    "CC7.3",
+    "CC6.8",
+    "CC8.1"
+   ]
+  },
+  "agent": {
+   "id": "000",
+   "name": "wazuh-research"
+  },
+  "manager": {
+   "name": "wazuh-research"
+  },
+  "id": "1795803814.1213143",
+  "full_log": "2026-11-27 18:23:33 status installed unzip:arm64 6.0-28ubuntu4.1",
+  "decoder": {
+   "name": "dpkg-decoder"
+  },
+  "data": {
+   "dpkg_status": "status installed",
+   "package": "unzip",
+   "arch": "arm64",
+   "version": "6.0-28ubuntu4.1"
+  },
+  "location": "/var/log/dpkg.log"
+ }
+}

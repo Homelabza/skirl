@@ -1,0 +1,12 @@
+{
+  "tool": "Home Assistant (RESTful notify)",
+  "kind": "notification (method POST_JSON)",
+  "source": "https://www.home-assistant.io/integrations/notify.rest/ (configuration variables: method GET|POST|POST_JSON, message_param_name default 'message', title_param_name) and https://github.com/home-assistant/core/blob/2026.11.3/homeassistant/components/rest/notify.py (RestNotificationService.async_send_message); default title ATTR_TITLE_DEFAULT = 'Home Assistant' in homeassistant/components/notify/__init__.py @ 2026.11.3",
+  "retrieved": "2026-11-27",
+  "note": "Reconstructed from source (the docs show no request body). Config assumed: platform rest, method POST_JSON, title_param_name: title; action notify.<name> called with message 'The garage door has been open for 10 minutes.' and no title, so title falls back to 'Home Assistant'. Without title_param_name the body has only 'message'; data/data_template keys would be merged in at top level. NOTE the integration's default method is GET, which sends message (and title) as URL query parameters with no body at all.",
+  "content_type": "application/json",
+  "body": {
+    "message": "The garage door has been open for 10 minutes.",
+    "title": "Home Assistant"
+  }
+}

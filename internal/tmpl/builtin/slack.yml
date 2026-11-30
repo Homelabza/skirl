@@ -1,0 +1,23 @@
+# Anything that can post to a Slack "incoming webhook": point it at Skirl instead.
+# Understands text, the first attachment (title, text, link, colour, fields) and section blocks.
+# Each part is shortened to its length, and a long post to fit (4096 bytes): never refused.
+priority: |
+  {{- $c := dig "color" "" (first (.attachments | default list) | default dict) | lower -}}
+  {{- if or (eq $c "danger") (eq $c "#ff0000") (eq $c "#d00000") (eq $c "#e01e5a") (eq $c "red") }}4
+  {{- else if or (eq $c "good") (eq $c "#36a64f") (eq $c "#2eb886") (eq $c "green") }}2
+  {{- else }}3{{ end }}
+title: |
+  {{- $a := first (.attachments | default list) | default dict -}}
+  {{- $a.title | default $a.pretext | default .username | default "" | toString | shorten 250 }}
+message: |
+  {{- $a := first (.attachments | default list) | default dict -}}
+  {{- with .text }}{{ . | shorten 1500 }}
+  {{ end }}
+  {{- with $a.text | default $a.fallback }}{{ . | shorten 1500 }}
+  {{ end }}
+  {{- range $i, $f := ($a.fields | default list) }}{{ if lt $i 10 }}{{ $f.title }}: {{ $f.value | toString | shorten 200 }}
+  {{ end }}{{ end }}
+  {{- range $i, $b := (.blocks | default list) }}{{ if lt $i 10 }}{{ with dig "text" "text" "" $b }}{{ . | shorten 600 }}
+  {{ end }}{{ end }}{{ end }}
+click: '{{ dig "title_link" "" (first (.attachments | default list) | default dict) }}'
+reply: ok

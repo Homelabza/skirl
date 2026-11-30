@@ -1,0 +1,268 @@
+{
+  "cloudflare-health-check-healthy.json": {
+    "tool": "Cloudflare Notifications (generic webhook)",
+    "kind": "origin health check healthy again (ALERT_STATE_EVENT_END)",
+    "title": "Example Cloudflare Notification",
+    "message": "The description of my Cloudflare notification.",
+    "priority": "2"
+  },
+  "cloudflare-health-check-unhealthy.json": {
+    "tool": "Cloudflare Notifications (generic webhook)",
+    "kind": "origin health check unhealthy (ALERT_STATE_EVENT_START)",
+    "title": "Example Cloudflare Notification",
+    "message": "The description of my Cloudflare notification.",
+    "priority": "5",
+    "tags": [
+      "warning"
+    ]
+  },
+  "docker-hub-push.json": {
+    "tool": "Docker Hub",
+    "kind": "image push",
+    "title": "exampleuser/testhook",
+    "message": "push_data.pushed_at: 1417566161\npush_data.pusher: trustedbuilder\npush_data.tag: latest\nrepository.comment_count: 0\nrepository.date_created: 1417494799\nrepository.full_description: Docker Hub based automated build from a GitHub repo\nrepository.is_official: false\nrepository.is_private: true\nrepository.is_trusted: true\nrepository.name: testhook\nrepository.namespace: exampleuser\nrepository.owner: exampleuser\n…and 2 more",
+    "priority": "",
+    "click": "https://registry.hub.docker.com/u/exampleuser/testhook/"
+  },
+  "gatus-resolved.json": {
+    "tool": "Gatus (custom alert provider)",
+    "kind": "alert resolved",
+    "title": "",
+    "message": "RESOLVED:  - website - health check failed -",
+    "priority": ""
+  },
+  "gatus-triggered.json": {
+    "tool": "Gatus (custom alert provider)",
+    "kind": "alert triggered",
+    "title": "",
+    "message": "TRIGGERED:  - website - health check failed - Get \"https://twin.sh/health\": context deadline exceeded (Client.Timeout exceeded while awaiting headers)",
+    "priority": ""
+  },
+  "healthchecks-down.json": {
+    "tool": "Healthchecks.io",
+    "kind": "check down",
+    "title": "Database Backup",
+    "message": "Runs ~/db-backup.sh",
+    "priority": "4",
+    "tags": [
+      "warning"
+    ],
+    "sequence_id": "auto-0bb7f2c61090ba5e8b02"
+  },
+  "healthchecks-up.json": {
+    "tool": "Healthchecks.io",
+    "kind": "check up (recovery)",
+    "title": "Database Backup",
+    "message": "Runs ~/db-backup.sh",
+    "priority": "2",
+    "tags": [
+      "white_check_mark"
+    ],
+    "sequence_id": "auto-0bb7f2c61090ba5e8b02"
+  },
+  "home-assistant-rest-post-form.json": {
+    "tool": "Home Assistant (RESTful notify)",
+    "kind": "notification (method POST, form-encoded)",
+    "title": "Home Assistant",
+    "message": "The garage door has been open for 10 minutes.",
+    "priority": ""
+  },
+  "home-assistant-rest-post-json.json": {
+    "tool": "Home Assistant (RESTful notify)",
+    "kind": "notification (method POST_JSON)",
+    "title": "Home Assistant",
+    "message": "The garage door has been open for 10 minutes.",
+    "priority": ""
+  },
+  "jellyseerr-media-available.json": {
+    "tool": "Jellyseerr (Seerr)",
+    "kind": "requested media now available (MEDIA_AVAILABLE)",
+    "title": "The Matrix (1999)",
+    "message": "Set in the 22nd century, The Matrix tells the story of a computer hacker who joins a group of underground insurgents fighting the vast and powerful computers who now rule the earth.",
+    "priority": ""
+  },
+  "jellyseerr-media-pending.json": {
+    "tool": "Jellyseerr (Seerr)",
+    "kind": "new request pending approval (MEDIA_PENDING)",
+    "title": "The Matrix (1999)",
+    "message": "Set in the 22nd century, The Matrix tells the story of a computer hacker who joins a group of underground insurgents fighting the vast and powerful computers who now rule the earth.",
+    "priority": ""
+  },
+  "netdata-alert-clear.json": {
+    "tool": "Netdata (Cloud webhook)",
+    "kind": "alert clear (recovery)",
+    "title": "disk_space_usage",
+    "message": "Alert cleared on pve01: disk_space_usage = 71.4%",
+    "priority": "2",
+    "tags": [
+      "white_check_mark"
+    ],
+    "click": "https://app.netdata.cloud/spaces/homelab/rooms/all-nodes/alerts/disk_space_usage"
+  },
+  "netdata-alert-critical.json": {
+    "tool": "Netdata (Cloud webhook)",
+    "kind": "alert critical",
+    "title": "disk_space_usage",
+    "message": "Critical alert on pve01: disk_space_usage = 96.2%",
+    "priority": "5",
+    "tags": [
+      "warning"
+    ],
+    "click": "https://app.netdata.cloud/spaces/homelab/rooms/all-nodes/alerts/disk_space_usage"
+  },
+  "netdata-reachability-unreachable.json": {
+    "tool": "Netdata (Cloud webhook)",
+    "kind": "reachability: node unreachable",
+    "title": "pve01",
+    "message": "pve01 is unreachable",
+    "priority": "5",
+    "tags": [
+      "warning"
+    ],
+    "click": "https://app.netdata.cloud/spaces/homelab/rooms/all-nodes/nodes/4f3e2d1c-0b9a-4876-9543-210fedcba987"
+  },
+  "pagerduty-incident-priority-updated.json": {
+    "tool": "PagerDuty (V3 webhooks)",
+    "kind": "incident.priority_updated",
+    "title": "A little bump in the road",
+    "message": "event.data.id: PGR0VU2\nevent.data.type: incident\nevent.data.number: 2\nevent.data.status: triggered\nevent.data.incident_key: d3640fbd41094207a1c11e58e46b1662\nevent.data.created_at: 2020-04-09T15:16:27Z\nevent.data.reopened_at: 2020-10-02T18:45:22Z\nevent.data.urgency: high\nevent.id: 5ac64822-4adc-4fda-ade0-410becf0de4f\nevent.event_type: incident.priority_updated\nevent.resource_type: incident\nevent.occurred_at: 2020-10-02T18:45:22.169Z",
+    "priority": "4",
+    "click": "https://acme.pagerduty.com/incidents/PGR0VU2"
+  },
+  "proxmox-ve-backup-failed.json": {
+    "tool": "Proxmox VE 8.x",
+    "kind": "backup failed (vzdump, severity error)",
+    "title": "",
+    "message": "Details\n=======\nVMID    Name         Status    Time      Size         Filename                                                                \n100     nextcloud    ok        1m 52s    2.104 GiB    /mnt/pve/nas-backup/dump/vzdump-qemu-100-2026_11_27-02_00_02.vma.zst    \n101     pihole       err       3s        0 B          null                                                                    \n\nTotal running time: 1m 55s\nTotal size: 2.104 GiB\n\nLogs\n====\nvzdump 100 101 --storage nas-backup --mode snapshot --compress zstd --notes-template '{{guestname}}' --fleecing 0 --node pve01 --notification-mode notification-system --prune-backups 'keep-daily=7,keep-weekly=4'\n\n100: 2026-11-27 02:00:02 INFO: Starting Backup of VM 100 (qemu)\n100: 2026-11-27 02:00:02 INFO: status = running\n100: 2026-11-27 02:00:02 INFO: VM Name: nextcloud\n100: 2026-11-27 02:00:02 INFO: include disk 'scsi0' 'local-lvm:vm-100-disk-0' 64G\n100: 2026-11-27 02:00:02 INFO: backup mode: snapshot\n100: 2026-11-27 02:00:02 INFO: ionice priority: 7\n100: 2026-11-27 02:00:02 INFO: creating vzdump archive '/mnt/pve/nas-backup/dump/vzdump-qemu-100-2026_11_27-02_00_02.vma.zst'\n100: 2026-11-27 02:01:54 INFO: transferred 64.00 GiB in 111 seconds (590.4 MiB/s)\n100: 2026-11-27 02:01:54 INFO: archive file size: 2.10GB\n100: 2026-11-27 02:01:54 INFO: adding notes to backup\n100: 2026-11-27 02:01:54 INFO: Finished Backup of VM 100 (00:01:52)\n\n101: 2026-11-27 02:01:54 INFO: Starting Backup of VM 101 (lxc)\n101: 2026-11-27 02:01:54 INFO: status = running\n101: 2026-11-27 02:01:54 INFO: CT Name: pihole\n101: 2026-11-27 02:01:57 ERROR: Backup of VM 101 failed - unable to create temporary directory '/mnt/pve/nas-backup/dump/vzdump-lxc-101-2026_11_27-02_01_54.tmp' at /usr/share/perl5/PVE/VZDump.pm line 1055.",
+    "priority": ""
+  },
+  "proxmox-ve-backup-successful.json": {
+    "tool": "Proxmox VE 8.x",
+    "kind": "backup successful (vzdump, severity info)",
+    "title": "",
+    "message": "Details\n=======\nVMID    Name         Status    Time      Size         Filename                                                                \n100     nextcloud    ok        1m 52s    2.104 GiB    /mnt/pve/nas-backup/dump/vzdump-qemu-100-2026_11_27-02_00_02.vma.zst    \n\nTotal running time: 1m 53s\nTotal size: 2.104 GiB\n\nLogs\n====\nvzdump 100 --storage nas-backup --mode snapshot --compress zstd --notes-template '{{guestname}}' --fleecing 0 --node pve01 --notification-mode notification-system --prune-backups 'keep-daily=7,keep-weekly=4'\n\n100: 2026-11-27 02:00:02 INFO: Starting Backup of VM 100 (qemu)\n100: 2026-11-27 02:00:02 INFO: status = running\n100: 2026-11-27 02:00:02 INFO: VM Name: nextcloud\n100: 2026-11-27 02:00:02 INFO: include disk 'scsi0' 'local-lvm:vm-100-disk-0' 64G\n100: 2026-11-27 02:00:02 INFO: backup mode: snapshot\n100: 2026-11-27 02:00:02 INFO: ionice priority: 7\n100: 2026-11-27 02:00:02 INFO: creating vzdump archive '/mnt/pve/nas-backup/dump/vzdump-qemu-100-2026_11_27-02_00_02.vma.zst'\n100: 2026-11-27 02:01:54 INFO: transferred 64.00 GiB in 111 seconds (590.4 MiB/s)\n100: 2026-11-27 02:01:54 INFO: archive file size: 2.10GB\n100: 2026-11-27 02:01:54 INFO: adding notes to backup\n100: 2026-11-27 02:01:54 INFO: Finished Backup of VM 100 (00:01:52)",
+    "priority": ""
+  },
+  "sentry-issue-created.json": {
+    "tool": "Sentry",
+    "kind": "issue created (integration platform, Sentry-Hook-Resource: issue)",
+    "title": "Error generated with event_id: 495d375a-1df6-45c0-9890-34dae8e1b6a4(Priority: HIGH)",
+    "message": "data.issue.id: 1234567890\ndata.issue.shortId: PYTHON-Y\ndata.issue.culprit: test-transaction-0-41e49cd3-7252-441f-8d27-63a9ad697b0a\ndata.issue.logger: edge-function\ndata.issue.level: fatal\ndata.issue.status: unresolved\ndata.issue.substatus: new\ndata.issue.isPublic: false\ndata.issue.platform: javascript\ndata.issue.type: default\ndata.issue.numComments: 0\ndata.issue.isBookmarked: false\n…and 11 more",
+    "priority": "4",
+    "click": "https://sentry.io/api/0/organizations/example-org/issues/1234567890/"
+  },
+  "sentry-metric-alert-resolved.json": {
+    "tool": "Sentry",
+    "kind": "metric alert resolved (Sentry-Hook-Resource: metric_alert)",
+    "title": "Resolved: Too many errors",
+    "message": "1000 events in the last 10 minutes\nFilter: level:error",
+    "priority": "2",
+    "tags": [
+      "white_check_mark"
+    ],
+    "click": "https://sentry.io/organizations/baz/alerts/1/"
+  },
+  "sonarr-health.json": {
+    "tool": "Sonarr",
+    "kind": "health issue",
+    "title": "Health",
+    "message": "Unable to communicate with qBittorrent. Connection refused (localhost:8080)",
+    "priority": "4",
+    "tags": [
+      "warning"
+    ]
+  },
+  "sonarr-healthrestored.json": {
+    "tool": "Sonarr",
+    "kind": "health restored",
+    "title": "HealthRestored",
+    "message": "Unable to communicate with qBittorrent. Connection refused (localhost:8080)",
+    "priority": "2",
+    "tags": [
+      "white_check_mark"
+    ]
+  },
+  "sonarr-test.json": {
+    "tool": "Sonarr",
+    "kind": "test (connection Test button)",
+    "title": "Test",
+    "message": "instanceName: Sonarr",
+    "priority": ""
+  },
+  "stripe-invoice-payment-failed.json": {
+    "tool": "Stripe",
+    "kind": "invoice.payment_failed event",
+    "title": "invoice.payment_failed",
+    "message": "data.object.id: in_1MtHbELkdIwHu7ixl4OzzPMv\ndata.object.object: invoice\ndata.object.account_country: US\ndata.object.account_name: Stripe Docs\ndata.object.amount_due: 0\ndata.object.amount_paid: 0\ndata.object.amount_overpaid: 0\ndata.object.amount_remaining: 0\ndata.object.amount_shipping: 0\ndata.object.attempt_count: 0\ndata.object.attempted: false\ndata.object.auto_advance: false\n…and 26 more",
+    "priority": ""
+  },
+  "tailscale-batch.json": {
+    "tool": "Tailscale",
+    "kind": "events batch (test, nodeCreated, nodeNeedsApproval, nodeApproved, nodeDeleted, policyUpdate, nodeKeyExpiringInOneDay, nodeKeyExpired, userRoleUpdated)",
+    "title": "test · 9 items",
+    "message": "• test — This is a test event\n• nodeCreated — Node alice-workstation1.yak-bebop.ts.net created\n• nodeNeedsApproval — Node alice-workstation1.yak-bebop.ts.net needs approval\n• nodeApproved — Node alice-workstation1.yak-bebop.ts.net approved\n• nodeDeleted — Node alice-workstation1.yak-bebop.ts.net deleted\n…and 4 more",
+    "priority": "",
+    "click": "https://console.tailscale.com/admin/machines/100.12.345.67"
+  },
+  "tailscale-nodeNeedsApproval.json": {
+    "tool": "Tailscale",
+    "kind": "nodeNeedsApproval (single-event delivery)",
+    "title": "nodeNeedsApproval",
+    "message": "Node alice-workstation1.yak-bebop.ts.net needs approval",
+    "priority": "",
+    "click": "https://console.tailscale.com/admin/machines/100.12.345.67"
+  },
+  "truenas-alert-cleared.json": {
+    "tool": "TrueNAS (Slack alert service)",
+    "kind": "alert cleared",
+    "title": "",
+    "message": "TrueNAS @ truenas  \n  \nThe following alert has been cleared:\n\n  * Pool tank state is DEGRADED: One or more devices are faulted in response to persistent errors. Sufficient replicas exist for the pool to continue functioning in a degraded state.  \nThe following devices are not healthy:\n\n    * Disk 11520393743839234145 is FAULTED",
+    "priority": ""
+  },
+  "truenas-alert-new.json": {
+    "tool": "TrueNAS (Slack alert service)",
+    "kind": "new alert (pool degraded, CRITICAL)",
+    "title": "",
+    "message": "TrueNAS @ truenas  \n  \nNew alerts:\n\n  * Pool tank state is DEGRADED: One or more devices are faulted in response to persistent errors. Sufficient replicas exist for the pool to continue functioning in a degraded state.  \nThe following devices are not healthy:\n\n    * Disk 11520393743839234145 is FAULTED\n\nCurrent alerts:\n\n  * Pool tank state is DEGRADED: One or more devices are faulted in response to persistent errors. Sufficient replicas exist for the pool to continue functioning in a degraded state.  \nThe following devices are not healthy:\n\n    * Disk 11520393743839234145 is FAULTED",
+    "priority": ""
+  },
+  "uptime-kuma-down.json": {
+    "tool": "Uptime Kuma",
+    "kind": "monitor down",
+    "title": "Nextcloud",
+    "message": "[Nextcloud] [🔴 Down] Request failed with status code 500",
+    "priority": "",
+    "click": "http://nextcloud.lan:8080/health"
+  },
+  "uptime-kuma-up.json": {
+    "tool": "Uptime Kuma",
+    "kind": "monitor up",
+    "title": "Nextcloud",
+    "message": "[Nextcloud] [✅ Up] 200 - OK",
+    "priority": "",
+    "click": "http://nextcloud.lan:8080/health"
+  },
+  "watchtower-update-report.json": {
+    "tool": "Watchtower (Shoutrrr generic webhook)",
+    "kind": "update session report",
+    "title": "",
+    "message": "3 Scanned, 1 Updated, 0 Failed\n- /nextcloud (nextcloud:29-apache): 3d0c2c7a1f9e updated to 8a1b2c3d4e5f\n- /vaultwarden (vaultwarden/server:latest): Fresh\n- /caddy (caddy:2): Fresh",
+    "priority": ""
+  },
+  "zabbix-problem.json": {
+    "tool": "Zabbix 7.0",
+    "kind": "problem (trigger fired)",
+    "title": "Problem: Linux: High CPU utilization (over 90% for 5m)",
+    "message": "Problem started at 09:41:07 on 2026.11.27\nProblem name: Linux: High CPU utilization (over 90% for 5m)\nHost: web01\nSeverity: Warning\nOperational data: Current utilization: 97.2 %\nOriginal problem ID: 38214",
+    "priority": "",
+    "click": "https://notify.example.lan/hook/zabbix"
+  },
+  "zabbix-resolved.json": {
+    "tool": "Zabbix 7.0",
+    "kind": "problem recovery (resolved)",
+    "title": "Resolved in 12m 4s: Linux: High CPU utilization (over 90% for 5m)",
+    "message": "Problem has been resolved at 09:53:11 on 2026.11.27\nProblem name: Linux: High CPU utilization (over 90% for 5m)\nProblem duration: 12m 4s\nHost: web01\nSeverity: Warning\nOriginal problem ID: 38214",
+    "priority": "",
+    "click": "https://notify.example.lan/hook/zabbix"
+  }
+}

@@ -1,0 +1,353 @@
+/* Help (routes/Help.tsx): loaded with its chunk. */
+
+.help {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  gap: 32px;
+  align-items: start;
+  /* The page's margins (docs/specs/T1a-ui.md, section 4): the list of
+     pages was against the sidebar, the title against the top. */
+  max-width: calc(1100px + 72px);
+  padding: 30px 36px 48px;
+}
+
+.help-nav {
+  position: sticky;
+  top: 30px;
+}
+
+.help-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-height: calc(100vh - 60px);
+  overflow-y: auto;
+}
+
+.help-nav ul {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0 0 8px;
+  padding: 0;
+  list-style: none;
+}
+
+/* The three groups' names (docs/specs/T2.md, section 3). */
+.help-nav-title {
+  margin: 4px 0 2px;
+  padding: 0 10px;
+  color: var(--text-2);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+/* On a phone the index is the list of pages: a page links back to it. */
+.help-nav-all {
+  display: none;
+  color: var(--accent-text);
+}
+
+.help-search {
+  margin: 0;
+}
+
+.help-nav-link {
+  display: flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 6px 10px;
+  border-radius: 4px;
+  color: var(--text-2);
+  text-decoration: none;
+}
+
+.help-nav-link:hover {
+  background: var(--raised);
+  color: var(--text);
+}
+
+.help-nav-link[aria-current='page'] {
+  background: var(--raised);
+  color: var(--text);
+  font-weight: 600;
+}
+
+.help-page {
+  min-width: 0;
+  max-width: 760px;
+}
+
+/* The foot of every page: the licences, and the version (admins). */
+.help-foot {
+  margin-top: 40px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+.help-foot p {
+  margin: 0 0 4px;
+}
+
+.help-md {
+  line-height: 1.6;
+  color: var(--text);
+}
+
+.help-md h1 {
+  margin: 0 0 12px;
+  font-family: var(--font-heading);
+  font-size: 28px;
+  font-weight: 700;
+}
+
+.help-md h2 {
+  margin: 32px 0 8px;
+  font-family: var(--font-heading);
+  font-size: 20px;
+  font-weight: 500;
+}
+
+.help-md h3 {
+  margin: 24px 0 6px;
+  font-family: var(--font-heading);
+  font-size: 16px;
+  font-weight: 500;
+}
+
+.help-md h1,
+.help-md h2,
+.help-md h3,
+.help-md h4 {
+  scroll-margin-top: 16px;
+}
+
+/* A heading and its own link, which copies its address. */
+.help-heading {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.help-heading-1 {
+  margin: 0 0 12px;
+}
+
+.help-heading-2 {
+  margin: 32px 0 8px;
+}
+
+.help-heading-3,
+.help-heading-4 {
+  margin: 24px 0 6px;
+}
+
+.help-md .help-heading h1,
+.help-md .help-heading h2,
+.help-md .help-heading h3,
+.help-md .help-heading h4 {
+  margin: 0;
+}
+
+.help-md h4 {
+  font-family: var(--font-heading);
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.heading-link {
+  flex: none;
+  padding: 0 4px;
+  border-radius: 4px;
+  color: var(--text-2);
+  font-size: 14px;
+  text-decoration: none;
+}
+
+.heading-link:hover,
+.heading-link:focus-visible {
+  color: var(--accent-text);
+}
+
+/* What a command prints: apart from it, nothing to copy, so it wraps. */
+.help-md .code-output .code-head {
+  min-height: 32px;
+}
+
+.help-md .code-output .code {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* The index: every page under its group, with one line. */
+.help-index-title {
+  margin: 28px 0 8px;
+  font-family: var(--font-heading);
+  font-size: 18px;
+  font-weight: 500;
+}
+
+.help-index-list {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.help-index-list li {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.help-index-list a,
+.help-result-link {
+  color: var(--accent-text);
+  font-weight: 500;
+}
+
+/* Search results: the page, the heading and the line that matched. */
+.help-result-list {
+  display: grid;
+  gap: 16px;
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.help-result-line {
+  margin: 4px 0 0;
+  color: var(--text-2);
+  overflow-wrap: anywhere;
+}
+
+.help-md p,
+.help-md ul,
+.help-md ol {
+  margin: 0 0 12px;
+}
+
+/* A long address in a sentence or an example message breaks at the edge. */
+.help-md p,
+.help-md li,
+.help-md blockquote {
+  overflow-wrap: break-word;
+}
+
+.help-md li {
+  margin-bottom: 4px;
+}
+
+.help-md a {
+  color: var(--accent-text);
+}
+
+.help-md code {
+  font-family: var(--font-mono);
+  font-variant-ligatures: none;
+  font-size: 0.92em;
+  /* A long flag or address breaks at the edge; in a table, its column keeps it whole (RC1). */
+  overflow-wrap: break-word;
+}
+
+.help-md .code-block {
+  margin: 0 0 16px;
+}
+
+.help-md table {
+  display: block;
+  max-width: 100%;
+  margin: 0 0 16px;
+  overflow-x: auto;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.help-md th,
+.help-md td {
+  /* A long address breaks at the edge, but a column is never narrower
+     than its words (RC1: anywhere stood an error code one digit to a
+     line); on a phone, below, any word may break. */
+  overflow-wrap: break-word;
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+
+.help-md th {
+  background: var(--panel);
+  font-weight: 600;
+}
+
+@media (max-width: 760px) {
+  .help {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+  /* A phone's width: a long word or address breaks rather than widen the table. */
+  .help-md th,
+  .help-md td,
+  .help-md code {
+    overflow-wrap: anywhere;
+  }
+  .help-nav {
+    position: static;
+    max-height: none;
+    overflow: visible;
+  }
+  .help-nav-groups {
+    display: none;
+  }
+  .help-nav-all {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+}
+
+@media (max-width: 719.98px) {
+  .help {
+    padding: 24px 20px 40px;
+  }
+}
+
+/* SEC3, A3: where to set a sender up, at the top of its page (help/SetupHere.tsx). */
+.setup-here {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 4px 0 20px;
+  padding: 14px 18px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--panel);
+}
+
+.setup-here p {
+  margin: 0;
+}
+
+.setup-here-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* Links inside .help-md take its link colour; these are buttons. A long
+   topic name wraps rather than widening the page. */
+.setup-here-actions .btn {
+  max-width: 100%;
+  height: auto;
+  min-height: 38px;
+  color: var(--text);
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.setup-here-actions .btn-primary {
+  color: var(--ink);
+}

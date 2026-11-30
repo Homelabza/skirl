@@ -1,0 +1,27 @@
+{
+ "source": "captured from a real prom/alertmanager:v0.35.1@sha256:4e3d029e69c7f61dd53a2b31a3dc427a2b81736cffca185c0854075e07969e36 container on 2026-11-26T02:05:18Z (alertmanager/drive.sh with alertmanager/alertmanager.yml; capture 1795658718026-0015-POST-slack_am_alerts.json). Secret and transport headers removed.",
+ "headers": {
+  "User-Agent": "Alertmanager/0.35.1",
+  "Content-Type": "application/json"
+ },
+ "body": {
+  "username": "Alertmanager",
+  "attachments": [
+   {
+    "title": "[RESOLVED] HostDown slack (node warning)",
+    "title_link": "http://localhost:18210/#/alerts?receiver=skirl-slack",
+    "text": "",
+    "fallback": "[RESOLVED] HostDown slack (node warning) | http://localhost:18210/#/alerts?receiver=skirl-slack",
+    "callback_id": "",
+    "footer": "",
+    "color": "good",
+    "mrkdwn_in": [
+     "fallback",
+     "pretext",
+     "text"
+    ]
+   }
+  ],
+  "channel": "#alerts"
+ }
+}

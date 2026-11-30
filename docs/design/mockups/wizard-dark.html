@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>First-run setup</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Static mockup, reference only. Fonts fall back to system fonts here; the app uses the self-hosted files. -->
+<style>
+body{margin:0;background:#0D0F12}
+a{color:#FFB224}a:hover{color:#FFC95C}
+button{font:inherit;cursor:pointer}
+</style>
+</head>
+<body>
+<div style="min-height: 100vh; box-sizing: border-box; background: #0D0F12; color: #ECE8E1; font-family: Inter, system-ui, sans-serif; font-size: 14px; line-height: 1.5; display: flex; flex-direction: column">
+
+<header style="display: flex; justify-content: space-between; align-items: center; padding: 22px 48px; border-bottom: 1px solid #262B33">
+<div style="display: flex; align-items: center; gap: 10px; font-family: 'JetBrains Mono', ui-monospace, monospace; font-weight: 500; font-size: 15px">
+<span aria-hidden="true" style="width: 10px; height: 10px; background: #FFB224; display: inline-block"></span>
+<span>skirl</span>
+</div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 20px">
+<span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12px; color: #8A919C">Setup · step 3 of 5</span>
+<div role="group" aria-label="Theme" style="display: flex; border: 1px solid #262B33; border-radius: 4px; overflow: hidden; width: 150px">
+<a href="Wizard.dc.html" aria-current="true" style="flex: 1; height: 34px; display: flex; align-items: center; justify-content: center; background: #1B1F26; color: #ECE8E1; text-decoration: none; font-size: 13px; font-weight: 600">Dark</a>
+<a href="WizardLight.dc.html" style="flex: 1; height: 34px; display: flex; align-items: center; justify-content: center; color: #A7ADB7; text-decoration: none; font-size: 13px">Light</a>
+</div>
+</div>
+</header>
+
+<div style="flex: 1; display: flex; flex-wrap: wrap; max-width: 1280px; width: 100%; margin: 0 auto; box-sizing: border-box; padding: 56px 48px; gap: 64px">
+
+<div style="flex: 1 1 380px; display: flex; flex-direction: column; gap: 36px; min-width: 0">
+<div style="display: flex; flex-direction: column; gap: 14px">
+<h1 style="margin: 0; font-family: 'Space Grotesk', system-ui, sans-serif; font-weight: 700; font-size: 52px; line-height: 1.02; letter-spacing: -0.03em">Five checks,<br>then you're live.</h1>
+<p style="margin: 0; color: #A7ADB7; font-size: 16px; max-width: 40ch">No config file. Each step tests itself and tells you what to fix.</p>
+</div>
+
+<ol style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column">
+<li style="display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 14px; padding: 14px 0; border-top: 1px solid #262B33">
+<svg width="20" height="20" viewBox="0 0 16 16" fill="none" stroke="#7CC4FF" stroke-width="1.6" aria-hidden="true" style="margin-top: 1px"><circle cx="8" cy="8" r="6.5"></circle><path d="M5 8.2l2 2 4-4.4"></path></svg>
+<div style="display: flex; flex-direction: column; gap: 2px">
+<span style="font-weight: 600">Admin account</span>
+<span style="color: #8A919C; font-size: 13px">Created · admin</span>
+</div>
+</li>
+<li style="display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 14px; padding: 14px 0; border-top: 1px solid #262B33">
+<svg width="20" height="20" viewBox="0 0 16 16" fill="none" stroke="#7CC4FF" stroke-width="1.6" aria-hidden="true" style="margin-top: 1px"><circle cx="8" cy="8" r="6.5"></circle><path d="M5 8.2l2 2 4-4.4"></path></svg>
+<div style="display: flex; flex-direction: column; gap: 2px">
+<span style="font-weight: 600">Public address</span>
+<span style="color: #8A919C; font-size: 13px; font-family: 'JetBrains Mono', ui-monospace, monospace">https://notify.example.com</span>
+</div>
+</li>
+<li aria-current="step" style="display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 14px; padding: 14px 0; border-top: 1px solid #FFB224">
+<span aria-hidden="true" style="width: 20px; height: 20px; box-sizing: border-box; background: #FFB224; color: #0D0F12; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12px; font-weight: 500; display: flex; align-items: center; justify-content: center; border-radius: 2px; margin-top: 1px">3</span>
+<div style="display: flex; flex-direction: column; gap: 2px">
+<span style="font-weight: 600; color: #FFB224">Connection test</span>
+<span style="color: #A7ADB7; font-size: 13px">1 of 3 checks needs a fix</span>
+</div>
+</li>
+<li style="display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 14px; padding: 14px 0; border-top: 1px solid #262B33">
+<span aria-hidden="true" style="width: 20px; height: 20px; box-sizing: border-box; border: 1px solid #3A414C; color: #8A919C; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12px; display: flex; align-items: center; justify-content: center; border-radius: 2px; margin-top: 1px">4</span>
+<div style="display: flex; flex-direction: column; gap: 2px">
+<span style="color: #A7ADB7">Push keys</span>
+<span style="color: #8A919C; font-size: 13px">Generated for you, nothing to paste</span>
+</div>
+</li>
+<li style="display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 14px; padding: 14px 0; border-top: 1px solid #262B33; border-bottom: 1px solid #262B33">
+<span aria-hidden="true" style="width: 20px; height: 20px; box-sizing: border-box; border: 1px solid #3A414C; color: #8A919C; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12px; display: flex; align-items: center; justify-content: center; border-radius: 2px; margin-top: 1px">5</span>
+<div style="display: flex; flex-direction: column; gap: 2px">
+<span style="color: #A7ADB7">Test notification</span>
+<span style="color: #8A919C; font-size: 13px">Sent to this browser and your phone</span>
+</div>
+</li>
+</ol>
+</div>
+
+<section aria-label="Connection test" style="flex: 2 1 520px; min-width: 0; background: #14171C; border: 1px solid #262B33; border-radius: 6px; display: flex; flex-direction: column">
+<div style="display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; align-items: center; padding: 22px 28px; border-bottom: 1px solid #262B33">
+<h2 style="margin: 0; font-family: 'Space Grotesk', system-ui, sans-serif; font-weight: 700; font-size: 22px; letter-spacing: -0.01em">Connection test</h2>
+<span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12px; color: #8A919C">browser → nginx → server</span>
+</div>
+
+<div style="display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 14px; padding: 18px 28px; border-bottom: 1px solid #1E2229">
+<svg width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="#7CC4FF" stroke-width="1.6" aria-hidden="true" style="margin-top: 2px"><circle cx="8" cy="8" r="6.5"></circle><path d="M5 8.2l2 2 4-4.4"></path></svg>
+<div style="display: flex; flex-direction: column; gap: 2px">
+<span style="font-weight: 600">HTTPS certificate is valid</span>
+<span style="color: #A7ADB7; font-size: 13px">Needed for push on phones and desktops.</span>
+</div>
+</div>
+
+<div style="display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 14px; padding: 18px 28px; border-bottom: 1px solid #1E2229">
+<svg width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="#7CC4FF" stroke-width="1.6" aria-hidden="true" style="margin-top: 2px"><circle cx="8" cy="8" r="6.5"></circle><path d="M5 8.2l2 2 4-4.4"></path></svg>
+<div style="display: flex; flex-direction: column; gap: 2px">
+<span style="font-weight: 600">Visitor addresses are passed through</span>
+<span style="color: #A7ADB7; font-size: 13px">The proxy sends X-Forwarded-For, so rate limits apply per person.</span>
+</div>
+</div>
+
+<div style="display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 14px; padding: 20px 28px 24px; background: #1A1513">
+<svg width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="#FF6B4A" stroke-width="1.6" aria-hidden="true" style="margin-top: 2px"><circle cx="8" cy="8" r="6.5"></circle><path d="M5.6 5.6l4.8 4.8M10.4 5.6l-4.8 4.8"></path></svg>
+<div style="display: flex; flex-direction: column; gap: 12px; min-width: 0">
+<div style="display: flex; flex-direction: column; gap: 2px">
+<span style="font-weight: 600; color: #FF6B4A">Live connection is blocked by the proxy</span>
+<span style="color: #C9C5BD; font-size: 13px; max-width: 62ch">nginx is not forwarding WebSocket upgrades. Messages would still arrive, but only when the page reloads. Add these lines to the server block, then test again.</span>
+</div>
+<div style="background: #0D0F12; border: 1px solid #3A2A24; border-radius: 4px; display: flex; flex-direction: column">
+<div style="display: flex; justify-content: space-between; align-items: center; padding: 8px 8px 8px 14px; border-bottom: 1px solid #262B33">
+<span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12px; color: #8A919C">nginx · location /</span>
+<button type="button" style="height: 30px; padding: 0 12px; background: transparent; color: #ECE8E1; border: 1px solid #3A414C; border-radius: 4px; font-size: 13px">Copy</button>
+</div>
+<pre style="margin: 0; padding: 14px; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 1.6; color: #ECE8E1; overflow-x: auto">proxy_http_version 1.1;
+proxy_set_header Upgrade $http_upgrade;
+proxy_set_header Connection "upgrade";</pre>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center">
+<button type="button" style="height: 42px; padding: 0 20px; background: #FFB224; color: #0D0F12; border: 0; font-weight: 600; border-radius: 4px">Test again</button>
+<button type="button" style="height: 42px; padding: 0 16px; background: transparent; color: #ECE8E1; border: 1px solid #4A3A33; border-radius: 4px">Show for Caddy or Traefik</button>
+<button type="button" style="height: 42px; padding: 0 16px; background: transparent; color: #A7ADB7; border: 1px solid transparent; border-radius: 4px">Continue without it</button>
+</div>
+</div>
+</div>
+</section>
+</div>
+</div>
+</body>
+</html>

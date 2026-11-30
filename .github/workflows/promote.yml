@@ -1,0 +1,131 @@
+name: Move the image tags
+
+# SEC1 CI6. release.yml pushes each image under its exact version alone
+# (ghcr.io/homelabza/skirl:1.2.3) and leaves a draft release. The tags that
+# move, MAJOR.MINOR, MAJOR and latest, move here, and only when:
+# 1. the owner has published that draft by hand: publishing it is what
+#    starts this workflow (a release made or published with GITHUB_TOKEN
+#    starts nothing, so no workflow can do it for him);
+# 2. every job of the release run for that tag passed;
+# 3. the images under the exact version are the ones that run attested,
+#    checked with the documented command (docs/install.md, Checking a
+#    download), and the tags are moved to those digests, which is checked
+#    after.
+# A pre-release (1.2.3-rc.N) moves none. Which tags move:
+# scripts/release/tags.go (a fix for an older line moves only its own
+# MAJOR.MINOR). If it failed, run it again from the Actions tab
+# (workflow_dispatch) with the tag, once the cause is fixed.
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "The version tag of a published release (v1.2.3)"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: promote
+  cancel-in-progress: false
+
+env:
+  IMAGE: ghcr.io/homelabza/skirl
+  COMPANION_IMAGE: ghcr.io/homelabza/skirl-docker
+
+# Actions are pinned to commit SHAs; the comment names the release.
+jobs:
+  tags:
+    name: Move MAJOR.MINOR, MAJOR and latest to the published release's images
+    # GitHub's own runners, whatever RUNS_ON says: this job may write packages.
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      actions: read
+      packages: write
+      attestations: read
+    steps:
+      - name: The tag, as release.yml accepts it
+        id: tag
+        env:
+          EVENT_TAG: ${{ github.event.release.tag_name }}
+          INPUT_TAG: ${{ inputs.tag }}
+        run: |
+          set -eu
+          tag=${EVENT_TAG:-$INPUT_TAG}
+          if ! printf '%s' "$tag" | grep -Eq '^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-rc\.[0-9]+)?$'; then
+            echo "::error::Refusing: $tag is not vMAJOR.MINOR.PATCH or vMAJOR.MINOR.PATCH-rc.N."; exit 1
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "version=${tag#v}" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/tags/${{ steps.tag.outputs.tag }}
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+      - name: The release is published, and every job of its run passed
+        id: checks
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.tag.outputs.tag }}
+          VERSION: ${{ steps.tag.outputs.version }}
+        run: |
+          set -eu
+          draft=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG" --jq .draft)
+          if [ "$draft" != false ]; then
+            echo "::error::Refusing: the release $TAG is not published (draft: $draft). Publish it by hand first."; exit 1
+          fi
+          # The tag is on the commit checked out, and it is v + VERSION there.
+          sha=$(git rev-parse HEAD)
+          [ "v$(go run ./scripts/release version file)" = "$TAG" ] || { echo "::error::Refusing: VERSION at $TAG is not ${TAG#v}."; exit 1; }
+          # The newest release.yml run for this tag and commit, and it passed:
+          # a failed or cancelled job fails the run. Published while its last
+          # job still runs: wait for it, up to 10 minutes.
+          for i in $(seq 1 30); do
+            run=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/release.yml/runs?event=push&head_sha=$sha&per_page=100" \
+              --jq "[.workflow_runs[] | select(.head_branch == \"$TAG\")] | sort_by(.run_number) | last | {id, status, conclusion}")
+            [ "$(printf '%s' "$run" | jq -r .status)" = completed ] && break
+            sleep 20
+          done
+          echo "release.yml run for $TAG: $run"
+          [ "$(printf '%s' "$run" | jq -r .status)" = completed ] && [ "$(printf '%s' "$run" | jq -r .conclusion)" = success ] || {
+            echo "::error::Refusing: the newest release.yml run for $TAG did not pass ($run). Fix it and re-run it first."; exit 1; }
+          # Which tags move: none for a pre-release; against the releases
+          # already published, so an older line's fix moves only its own.
+          published=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[] | select(.draft | not) | select(.prerelease | not) | .tag_name')
+          tags=$(go run ./scripts/release moving-tags "$VERSION" $published | tr '\n' ' ')
+          echo "tags=$tags" >> "$GITHUB_OUTPUT"
+          echo "### $TAG: $([ -n "$tags" ] && echo "moving $tags" || echo "no tag moves")" >> "$GITHUB_STEP_SUMMARY"
+      - name: Move them to the attested images
+        if: steps.checks.outputs.tags != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ACTOR: ${{ github.actor }}
+          VERSION: ${{ steps.tag.outputs.version }}
+          TAGS: ${{ steps.checks.outputs.tags }}
+        # The same gh attestation verify as docs/install.md and release.yml,
+        # flag for flag, on the digest the exact version names now; then the
+        # tags are pointed at that digest, and read back.
+        run: |
+          set -eu
+          printf '%s' "$GH_TOKEN" | docker login ghcr.io -u "$ACTOR" --password-stdin
+          for image in "$IMAGE" "$COMPANION_IMAGE"; do
+            digest=$(docker buildx imagetools inspect "$image:$VERSION" --format '{{.Manifest.Digest}}')
+            gh attestation verify "oci://$image@$digest" --repo homelabza/skirl --cert-identity https://github.com/homelabza/skirl/.github/workflows/release.yml@refs/tags/v"$VERSION" --source-ref refs/tags/v"$VERSION" --deny-self-hosted-runners
+            args=""
+            for t in $TAGS; do args="$args --tag $image:$t"; done
+            # One source, no annotations: the index is pushed as it is, same digest.
+            docker buildx imagetools create $args "$image@$digest"
+            for t in $TAGS; do
+              now=$(docker buildx imagetools inspect "$image:$t" --format '{{.Manifest.Digest}}')
+              [ "$now" = "$digest" ] || { echo "::error::$image:$t is $now, not $digest"; exit 1; }
+              echo "$image:$t → $digest" >> "$GITHUB_STEP_SUMMARY"
+            done
+          done

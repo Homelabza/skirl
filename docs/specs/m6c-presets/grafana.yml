@@ -1,0 +1,42 @@
+# Grafana alerting webhook contact point. Same idea as alertmanager, plus Grafana's own links.
+events:
+  - {id: firing,   label: "Alert firing",   default: true}
+  - {id: resolved, label: "Alert resolved", default: true}
+event: '{{ if eq .status "resolved" }}resolved{{ else }}firing{{ end }}'
+sequence_id: 'gf-{{ .groupKey | sha256sum | trunc 20 }}'
+priority: |
+  {{- $sev := dig "commonLabels" "severity" "" . | lower -}}
+  {{- if eq .status "resolved" }}2
+  {{- else if or (eq $sev "critical") (eq $sev "page") (eq $sev "emergency") }}5
+  {{- else if or (eq $sev "info") (eq $sev "none") (eq $sev "low") }}2
+  {{- else if or (eq $sev "warning") (eq $sev "warn") }}3
+  {{- else }}4{{ end }}
+tags: |
+  {{- if eq .status "resolved" }}white_check_mark{{ else if eq (dig "commonLabels" "severity" "" . | lower) "critical" }}rotating_light{{ else }}warning{{ end }}
+  {{- $sev := dig "commonLabels" "severity" "" . }}{{ if and $sev (ne ($sev | lower) "warning") }},{{ $sev }}{{ end }}
+title: |
+  {{- $n := len .alerts -}}
+  {{- $name := dig "commonLabels" "alertname" "" . | default (dig "labels" "alertname" "" (first .alerts)) | default "Alert" -}}
+  {{- if eq .status "resolved" }}Resolved: {{ end }}{{ $name }}
+  {{- if eq $n 1 }}{{ with dig "labels" "instance" "" (first .alerts) }} · {{ . }}{{ end }}{{ else }} · {{ $n }} alerts{{ end }}
+message: |
+  {{- $n := len .alerts -}}
+  {{- if eq $n 1 }}{{ with first .alerts }}
+  {{- .annotations.summary | default .annotations.description | default "No summary given." }}
+  {{- if and .annotations.summary .annotations.description }}
+  {{ .annotations.description | trunc 600 }}{{ end }}
+  {{- with .valueString }}
+  {{ . | trunc 200 }}{{ end }}
+  {{- end }}{{ else }}
+  {{- range $i, $a := .alerts }}{{ if lt $i 8 }}
+  {{ if eq $a.status "resolved" }}✓{{ else }}•{{ end }} {{ $a.labels.instance | default $a.labels.alertname }}{{ with $a.annotations.summary | default $a.annotations.description }} — {{ . | trunc 140 }}{{ end }}
+  {{- end }}{{ end }}
+  {{- if gt $n 8 }}
+  …and {{ sub $n 8 }} more{{ end }}
+  {{- end }}
+click: '{{ with first .alerts }}{{ .panelURL | default .dashboardURL | default .generatorURL }}{{ end }}'
+actions:
+  - label: Open in Grafana
+    url: '{{ with first .alerts }}{{ .panelURL | default .dashboardURL | default .generatorURL }}{{ end }}'
+  - label: Silence
+    url: '{{ if eq .status "firing" }}{{ (first .alerts).silenceURL }}{{ end }}'

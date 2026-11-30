@@ -1,0 +1,11 @@
+{
+  "tool": "Gatus (custom alert provider)",
+  "kind": "alert triggered",
+  "source": "https://github.com/TwiN/gatus/blob/v5.38.0/README.md , section 'Configuring custom alerts' (example body {\"text\": \"[ALERT_TRIGGERED_OR_RESOLVED]: [ENDPOINT_GROUP] - [ENDPOINT_NAME] - [ALERT_DESCRIPTION] - [RESULT_ERRORS]\"} with endpoint 'website' / description 'health check failed'); substitution per alerting/provider/custom/custom.go buildHTTPRequest @ v5.38.0",
+  "retrieved": "2026-11-27",
+  "note": "Placeholders filled the way custom.go does it: the README example endpoint has no group, so [ENDPOINT_GROUP] is empty (double space); [RESULT_ERRORS] = result.Errors joined with ',' and '\"' escaped - an invented but typical Go client timeout error for the triggered alert, empty for the resolved one. Gatus sets NO Content-Type header unless alerting.custom.headers adds one, hence content_type is empty. On the wire the body is the README's YAML block scalar, i.e. '{\\n  \"text\": \"...\"\\n}\\n' (2-space indent, trailing newline). No id field; pair by endpoint name (+ group).",
+  "content_type": "",
+  "body": {
+    "text": "TRIGGERED:  - website - health check failed - Get \"https://twin.sh/health\": context deadline exceeded (Client.Timeout exceeded while awaiting headers)"
+  }
+}
