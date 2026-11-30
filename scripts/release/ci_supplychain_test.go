@@ -337,6 +337,96 @@ func TestSEC1_CI5_DependabotWatchesDockerImages(t *testing.T) {
 	}
 }
 
+// dependabotName is an image's name as Dependabot gives it: without its tag
+// or digest, and without its registry (the first part, when it has a dot or
+// a port or is localhost). Its docker_compose job logs "Checking if
+// homelabza/skirl 1.0.0-rc.1 needs updating" for ghcr.io/homelabza/skirl,
+// and wollomatic/socket-proxy for docker.io/wollomatic/socket-proxy.
+func dependabotName(ref string) string {
+	ref, _, _ = strings.Cut(ref, "@")
+	if i := strings.LastIndex(ref, ":"); i > strings.LastIndex(ref, "/") {
+		ref = ref[:i]
+	}
+	if first, rest, ok := strings.Cut(ref, "/"); ok && (strings.ContainsAny(first, ".:") || first == "localhost") {
+		ref = rest
+	}
+	return ref
+}
+
+// The deploy examples' images, as Dependabot's docker-compose ecosystem
+// reads them: it may look up only the images that are not Skirl's, each
+// named in its allow list as Dependabot names it, and never Skirl's own,
+// whose tags do not exist before a release (the job failed with "Image not
+// found at ghcr.io" on every run while it only ignored them, and the
+// ignore, written with the registry, never matched). No dependency-name of
+// the image ecosystems carries a registry, as none would match.
+func TestDependabotNamesTheDeployImagesAsItReadsThem(t *testing.T) {
+	for ref, want := range map[string]string{
+		"ghcr.io/homelabza/skirl:1.0.0-rc.1": "homelabza/skirl",
+		"docker.io/wollomatic/socket-proxy:1.14.0@sha256:fead157c4de4092461267092be49c993c2e6dd296a54c89ed04b8c870016b045": "wollomatic/socket-proxy",
+		"cloudflare/cloudflared:2026.11.2": "cloudflare/cloudflared",
+		"ubuntu:26.04":                     "ubuntu",
+		"localhost:5000/skirl:dev":         "skirl",
+	} {
+		if got := dependabotName(ref); got != want {
+			t.Errorf("%s: %q, want %q", ref, got, want)
+		}
+	}
+	lines := ciReadLines(t, ".github/dependabot.yml")
+	allowed := map[string]bool{}
+	eco := ""
+	for i, l := range lines {
+		s := strings.TrimSpace(l)
+		if v, ok := strings.CutPrefix(s, "- package-ecosystem:"); ok {
+			eco = strings.Trim(strings.TrimSpace(v), `"`)
+			continue
+		}
+		if eco != "docker" && eco != "docker-compose" {
+			continue
+		}
+		if v, ok := strings.CutPrefix(strings.TrimPrefix(s, "- "), "dependency-name:"); ok {
+			if name := strings.Trim(strings.TrimSpace(v), `"'`); dependabotName(name+":x") != name {
+				t.Errorf(".github/dependabot.yml:%d: %s names the registry, and Dependabot names images without it (%s): it matches nothing", i+1, name, dependabotName(name+":x"))
+			}
+		}
+		if eco == "docker-compose" && s == "allow:" {
+			for _, d := range block(lines, i) {
+				if v, ok := strings.CutPrefix(strings.TrimSpace(d), "- dependency-name:"); ok {
+					allowed[strings.Trim(strings.TrimSpace(v), `"'`)] = true
+				}
+			}
+		}
+	}
+	files, _ := filepath.Glob(filepath.Join(ciRepoRoot, "deploy", "*", "compose*.yml"))
+	used := map[string]bool{}
+	for _, f := range files {
+		rel, _ := filepath.Rel(ciRepoRoot, f)
+		for _, l := range ciReadLines(t, rel) {
+			v, ok := strings.CutPrefix(strings.TrimSpace(l), "image:")
+			if !ok {
+				continue
+			}
+			ref := strings.TrimSpace(v)
+			name := dependabotName(ref)
+			used[name] = true
+			switch skirl := strings.HasPrefix(ref, "ghcr.io/homelabza/"); {
+			case skirl && allowed[name]:
+				t.Errorf("%s: Dependabot may look up %s, Skirl's own image, whose tags exist only after a release", rel, ref)
+			case !skirl && !allowed[name]:
+				t.Errorf("%s runs %s, and .github/dependabot.yml's docker-compose ecosystem does not allow %s: it never gets an update pull request", rel, ref, name)
+			}
+		}
+	}
+	for name := range allowed {
+		if !used[name] {
+			t.Errorf(".github/dependabot.yml allows %s, which no deploy example runs", name)
+		}
+	}
+	if len(allowed) == 0 {
+		t.Error(".github/dependabot.yml: the docker-compose ecosystem has no allow list, so Dependabot looks up Skirl's own images too")
+	}
+}
+
 // CI6 (attacker 9: whatever goes wrong in a release run, or anyone but the
 // owner). The moving tags (MAJOR.MINOR, MAJOR, latest) change only after
 // every job of the release run passed and the owner published its draft:

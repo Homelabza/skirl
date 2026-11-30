@@ -1,5 +1,7 @@
 # skirl
 
+[![ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/O5X02BH52W)
+
 Skirl is a self-hosted notification server: your scripts, servers and tools
 send a message, and it reaches your phone and your laptop. Anything that can
 send to [ntfy](https://ntfy.sh) can send to Skirl by changing the address.
