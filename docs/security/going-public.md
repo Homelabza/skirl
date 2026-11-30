@@ -4,6 +4,8 @@ How `homelabza/skirl` becomes public: the owner's steps in order, each with its 
 
 The public repository is a new one, made from a single commit of the finished tree ([RC1](../specs/RC1.md), section 6, the owner's decision of 2026-11-29). Today's repository is renamed and stays private as the archive. Nothing of the old history, its pull requests, its branches or its CI runs is published. The old history names the runners' label and the owner's live server, carries the owner's own e-mail address in the last three commits made by merging in the web interface, and the runs' logs name the self-hosted runners; a fresh repository carries none of it.
 
+It went public on 2026-11-30 by these steps. Where GitHub answered otherwise than this page first said, the step now says what it answered, and the order is the one that worked on GitHub's free plan: a private repository there refuses settings 4, 10 and 11, so they are applied in the minutes after it becomes public (step 9).
+
 ## Why settings, not the workflows
 
 A `pull_request` run uses the workflow file of the pull request's merge commit, so a fork's pull request runs the workflow as the fork wrote it ([Events that trigger workflows](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#pull_request)). It can replace any job's `runs-on` with the self-hosted runners' labels, and nothing in a workflow file can stop that: the fork edits the file. Deleting the `RUNS_ON` variable changes nothing for such a pull request.
@@ -119,7 +121,7 @@ commit=$(GIT_AUTHOR_NAME="$name" GIT_AUTHOR_EMAIL="$addr" GIT_COMMITTER_NAME="$n
 git push https://github.com/homelabza/skirl.git "${commit}:refs/heads/main"
 ```
 
-Expect `* [new branch] <commit> -> main`. The address is the project's commit address (step 0), verified on the owner's account, so GitHub shows the commit as his; author and committer are both set, as the committer would otherwise be the clone's own `user.email`. Check what GitHub holds:
+Expect `* [new branch] <commit> -> main`. The first push may also answer `This repository moved`, with `https://github.com/Homelabza/skirl.git` as the new location. That is the same new repository, with the organisation's name as GitHub writes it (a capital H), not the archive: the archive is `skirl-history`, and the old name stopped leading there when step 2 took it (step 1). The commands below show what the new repository holds. The address is the project's commit address (step 0), verified on the owner's account, so GitHub shows the commit as his; author and committer are both set, as the committer would otherwise be the clone's own `user.email`. Check what GitHub holds:
 
 ```sh
 gh api repos/homelabza/skirl/commits --jq 'length'
@@ -141,7 +143,7 @@ Expect one line. Make Claude Code sessions work in this clone from now on, never
 
 ### 4. Run CI there on the self-hosted runners while it is still private
 
-The push to `main` started CI and CodeQL on the runners (`RUNS_ON`, step 2): a `push` event "runs your workflow when you push a commit or tag", and GitHub takes the workflow files "present in the associated commit SHA or Git ref of the event", here the single commit's `.github/workflows/` ([Events that trigger workflows: push](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#push); [Workflows](https://docs.github.com/en/actions/concepts/workflows-and-actions/workflows)). That run is the one the release gate needs for the tag (step 8). Run the release workflow's dry run too:
+The push to `main` started CI and CodeQL on the runners (`RUNS_ON`, step 2): a `push` event "runs your workflow when you push a commit or tag", and GitHub takes the workflow files "present in the associated commit SHA or Git ref of the event", here the single commit's `.github/workflows/` ([Events that trigger workflows: push](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#push); [Workflows](https://docs.github.com/en/actions/concepts/workflows-and-actions/workflows)). It shows the tree passes on the runners before anything is public. Run the release workflow's dry run too:
 
 ```sh
 gh run list --repo homelabza/skirl --branch main --event push
@@ -151,23 +153,24 @@ gh run list --repo homelabza/skirl --workflow release.yml --limit 1
 
 Expect CI and CodeQL `completed` / `success` for the commit, and the dry run likewise (it publishes nothing). CodeQL prints its findings in the log while the repository is private, and uploads them once it is public (`codeql.yml`). Dependabot may open its first pull requests now (`.github/dependabot.yml`); their CI runs on the runners too.
 
-These runs are published with the repository at step 7: "Actions history and logs will be visible to everyone" ([Setting repository visibility](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/managing-repository-settings/setting-repository-visibility)), and each job's record names its runner, runner group and labels (`runner_name`, `runner_group_name`, `labels` in the [workflow jobs API](https://docs.github.com/en/rest/actions/workflow-jobs)), so the runners' label and names are published with them. With settings 1 to 3 they let nobody in. If they must not be published, delete the runs before step 7:
+These runs are deleted in step 7, before the repository is public (see there). The release gate then has no CI run to point to, which step 10 deals with.
 
-```sh
-gh run list --repo homelabza/skirl --limit 200 --json databaseId --jq '.[].databaseId' | xargs -n1 gh run delete --repo homelabza/skirl
-```
+### 5. Apply the settings a private repository accepts
 
-But the release gate needs a CI run on `main` that passed for the tagged commit (`release.yml`, plan job: `event=push`, `branch=main`), and only a push to `main` starts one: with the runs deleted, the tag in step 8 is refused until a new commit reaches `main` and passes CI on GitHub's runners. The other way round: leave `RUNS_ON` unset in the new repository (skip it in step 2), so these first runs are on GitHub's runners (they count against the organisation's minutes while private) and name no runner of the owner's; the same tree has passed on the self-hosted runners in the archive already (the RC1 pull request's CI).
+Apply settings 1, 2, 5, 7, 8 and 13 now, each with the command under it ([The settings](#the-settings)): the organisation's (1, 2), who may open pull requests (5), the repository's Actions settings (7, 8) and immutable releases (13). The others wait:
 
-### 5. Apply each setting
+- **Setting 4** (approval for outside contributors' runs): a private repository refuses it, `422` "Fork PR approval is not allowed for private repositories."
+- **Settings 10 and 11** (the rulesets): on GitHub's free plan a private repository has none, `403` "Upgrade to GitHub Pro or make this repository public to enable this feature."
+- **Settings 12 and 14** exist only for a public repository.
+- **Setting 15** needs the images a release publishes (step 11).
 
-Apply settings 1 to 11 and 13 now, each with the command under it ([The settings](#the-settings)): the organisation's (1, 2), the repository's Actions settings (4, 7, 8), who may open pull requests (5), the rulesets (10, 11) and immutable releases (13). Settings 12 and 14 exist only once the repository is public (step 7), and 15 once a release has published the images (step 9). Then recreate whatever else the archive's settings hold ([below](#what-only-the-old-repositorys-settings-hold)), and run the script in the fresh clone:
+4, 10, 11, 12 and 14 are applied at once after the switch (step 9). Then recreate whatever else the archive's settings hold ([below](#what-only-the-old-repositorys-settings-hold)), and run the script in the fresh clone:
 
 ```sh
 scripts/check-going-public.sh
 ```
 
-Expect every line to pass but setting 9 (`RUNS_ON` is still set: step 6), 12 and 14 (off: step 7) and 15 (`cannot check`: nothing published yet). Setting 7's list of actions takes effect only once the repository is public: GitHub documents `patterns_allowed` as applying to public repositories only ([Actions permissions API](https://docs.github.com/en/rest/actions/permissions)).
+Expect every line to pass but 4, 10, 11, 12 and 14 (step 9), 9 (`RUNS_ON` is still set: step 6) and 15 (`cannot check`: nothing published yet). Setting 7's list of actions takes effect only once the repository is public: GitHub documents `patterns_allowed` as applying to public repositories only ([Actions permissions API](https://docs.github.com/en/rest/actions/permissions)).
 
 ### 6. Delete RUNS_ON
 
@@ -179,7 +182,18 @@ gh api repos/homelabza/skirl/actions/organization-variables --jq '.variables[].n
 
 Neither list may name `RUNS_ON` (setting 9). From now on every job runs on GitHub's hosted runners.
 
-### 7. Make it public
+### 7. Delete every workflow run
+
+Every run so far was on the self-hosted runners, and each job's record names its runner, runner group and labels (`runner_name`, `runner_group_name`, `labels` in the [workflow jobs API](https://docs.github.com/en/rest/actions/workflow-jobs)). Making the repository public publishes them: "Actions history and logs will be visible to everyone" ([Setting repository visibility](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/managing-repository-settings/setting-repository-visibility)). Delete them all, Dependabot's included:
+
+```sh
+gh run list --repo homelabza/skirl --limit 1000 --json databaseId --jq '.[].databaseId' | xargs -n1 gh run delete --repo homelabza/skirl
+gh api repos/homelabza/skirl/actions/runs --jq .total_count
+```
+
+Expect `0`. `gh run delete` only asks GitHub to delete a run, and the run goes some time later: repeat both until the count is `0`, and only then make the repository public. This also deletes the CI run that passed on `main`, which the tag needs (step 10).
+
+### 8. Make it public
 
 ```sh
 gh repo edit homelabza/skirl --visibility public --accept-visibility-change-consequences
@@ -188,11 +202,25 @@ gh api repos/homelabza/skirl --jq .visibility
 
 Expect `public`. Settings → **Danger Zone** → **Change visibility** does the same. GitHub warns, among others: "Actions history and logs will be visible to everyone", "Anyone can fork your repository", "All push rulesets will be disabled", and the repository "will automatically gain access to GitHub Advanced Security features" ([Setting repository visibility](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/managing-repository-settings/setting-repository-visibility)).
 
-Then, at once, the settings only a public repository has: 12 (private vulnerability reporting, for public repositories only) and 14 (secret scanning and push protection, free for public repositories; Dependabot's alerts and security updates). Run the script again: expect every line to pass but 15.
+### 9. At once, the settings only a public repository accepts
 
-### 8. Tag v1.0.0-rc.1
+Straight after step 8, apply settings 4 (approval for outside contributors' runs), 10 and 11 (the rulesets on the version tags and on `main`), 12 (private vulnerability reporting) and 14 (secret scanning, push protection, Dependabot's alerts and security updates), each with the command under it. In the minutes between, setting 5 already stops strangers opening pull requests, and settings 1 to 3 keep every job off the self-hosted runners. Then run the script:
 
-In the fresh clone, on `main` as GitHub has it:
+```sh
+scripts/check-going-public.sh
+```
+
+Expect every line to pass but 15 (`cannot check`: nothing published yet).
+
+### 10. Tag v1.0.0-rc.1
+
+The tag needs a new push to `main` through a pull request first. The release workflow's plan job refuses a tag unless CI passed for the tagged commit on `main` (`release.yml`: a run with `event=push` and `branch=main`). Step 7 deleted that run, and `ci.yml` has no manual trigger: it runs only on a push to `main` and on pull requests. So make a change by pull request (setting 11 refuses a direct push): its CI is the first on GitHub's runners, and merging it pushes a new commit to `main`, whose CI is the run the tag needs. Then check it passed:
+
+```sh
+gh run list --repo homelabza/skirl --workflow ci.yml --branch main --event push --limit 1
+```
+
+Expect `completed` and `success`, for the commit at the tip of `main`. Then, in the fresh clone, on `main` as GitHub has it:
 
 ```sh
 git pull --ff-only
@@ -202,9 +230,9 @@ git push origin refs/tags/v1.0.0-rc.1
 gh run list --repo homelabza/skirl --workflow release.yml --limit 1
 ```
 
-Expect `1.0.0-rc.1`, then a `release.yml` run for the tag, on GitHub's runners. Tag only now: artifact attestations work only in public repositories on GitHub Free, Pro and Team ([actions/attest-build-provenance](https://github.com/actions/attest-build-provenance)). Its plan job refuses unless the tag is `vMAJOR.MINOR.PATCH-rc.N`, equals `v` + `VERSION`, names a commit on `main`, and CI passed for that commit on `main` (step 4). Then it builds everything twice and compares, pushes both images under `1.0.0-rc.1` alone, attests them and the archives, makes a draft release marked as a pre-release, and checks what it published with the documented commands. Only the owner can push the tag (setting 10).
+Expect `1.0.0-rc.1`, then a `release.yml` run for the tag, on GitHub's runners. Tag only now: artifact attestations work only in public repositories on GitHub Free, Pro and Team ([actions/attest-build-provenance](https://github.com/actions/attest-build-provenance)). Its plan job refuses unless the tag is `vMAJOR.MINOR.PATCH-rc.N`, equals `v` + `VERSION`, names a commit on `main`, and CI passed for that commit on `main` (above). Then it builds everything twice and compares, pushes both images under `1.0.0-rc.1` alone, attests them and the archives, makes a draft release marked as a pre-release, and checks what it published with the documented commands. Only the owner can push the tag (setting 10).
 
-### 9. Check the draft release and the published images
+### 11. Check the draft release and the published images
 
 ```sh
 gh release view v1.0.0-rc.1 --repo homelabza/skirl --json isDraft,isPrerelease,assets --jq '{isDraft, isPrerelease, assets: [.assets[].name]}'
@@ -222,7 +250,7 @@ docker buildx imagetools inspect ghcr.io/homelabza/skirl:latest
 
 Expect three platforms (linux amd64, arm64, arm/v7) for each image, both attestations verified, and no `latest` (nor `1`, `1.0`): a pre-release moves no tag. Check a downloaded archive the same way ([Checking a download](../install.md#checking-a-download), with `v1.0.0-rc.1`). The script now passes on every line. Publish the draft (Releases → the draft → **Publish release**) when the install below works: `promote.yml` then runs and moves no tag, as it is a pre-release, and the release becomes immutable (setting 13).
 
-### 10. Install from them
+### 12. Install from them
 
 Follow `docs/testing/release-candidate.md`: `1.0.0-rc.1` from the published image into an empty folder on the owner's server, beside the test install, and what to check there.
 
@@ -272,7 +300,7 @@ gh api repos/homelabza/skirl/actions/permissions/fork-pr-contributor-approval --
 
 `all_external_contributors` ([Actions permissions API](https://docs.github.com/en/rest/actions/permissions)). On its own this is not enough: once someone approves a run, the fork's workflow runs as written, `runs-on` included, and with the weaker policies "a user that has had any commit or pull request merged into the repository will not require approval" ([Managing GitHub Actions settings for a repository](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/enabling-features-for-your-repository/managing-github-actions-settings-for-a-repository)). Read a fork's workflow changes before approving a run.
 
-Set it: `gh api -X PUT repos/homelabza/skirl/actions/permissions/fork-pr-contributor-approval -f approval_policy=all_external_contributors`.
+Set it, once the repository is public (step 9): `gh api -X PUT repos/homelabza/skirl/actions/permissions/fork-pr-contributor-approval -f approval_policy=all_external_contributors`. A private repository refuses it: `422` "Fork PR approval is not allowed for private repositories.".
 
 ### 5. Only collaborators may open pull requests
 
@@ -348,7 +376,7 @@ gh api repos/homelabza/skirl/rulesets/<id>
 
 One with `"target": "tag"`, `"enforcement": "active"`, `refs/tags/v*` in `conditions.ref_name.include`, and rules of type `creation`, `update` and `deletion` ([rulesets API](https://docs.github.com/en/rest/repos/rules)).
 
-Set it, with the owner himself as the bypass (a user may be one since [2026-05-07](https://github.blog/changelog/2026-05-07-repository-rulesets-user-bypass-and-branch-renaming)):
+On GitHub's free plan a private repository has no rulesets: `403` "Upgrade to GitHub Pro or make this repository public to enable this feature." Set it once the repository is public (step 9), with the owner himself as the bypass (a user may be one since [2026-05-07](https://github.blog/changelog/2026-05-07-repository-rulesets-user-bypass-and-branch-renaming)):
 
 ```sh
 gh api -X POST repos/homelabza/skirl/rulesets --input - <<EOF
@@ -363,7 +391,7 @@ If the archive has one, copying it is the same: `gh api repos/homelabza/skirl-hi
 
 ### 11. `main` takes changes only by pull request, and is never forced or deleted
 
-A release tag must be on `main`, and CI must have passed for its commit there (`release.yml`'s plan job). That means something only if nothing reaches `main` without a pull request and nothing rewrites it. Repository **Settings → Rules → Rulesets → New ruleset → New branch ruleset**: enforcement **Active**, targeting the default branch, with **Restrict deletions**, **Block force pushes** and **Require a pull request before merging** (also **Require status checks to pass**, with CI's jobs, though the script does not ask for it). Classic branch protection with the same three passes too. Make it after step 3: it would refuse that push.
+A release tag must be on `main`, and CI must have passed for its commit there (`release.yml`'s plan job). That means something only if nothing reaches `main` without a pull request and nothing rewrites it. Repository **Settings → Rules → Rulesets → New ruleset → New branch ruleset**: enforcement **Active**, targeting the default branch, with **Restrict deletions**, **Block force pushes** and **Require a pull request before merging** (also **Require status checks to pass**, with CI's jobs, though the script does not ask for it). Classic branch protection with the same three passes too. Like setting 10, it waits until the repository is public on GitHub's free plan (step 9); it would refuse step 3's push in any case.
 
 ```sh
 gh api 'repos/homelabza/skirl/rules/branches/main?per_page=100' --jq '.[].type'
@@ -371,7 +399,7 @@ gh api 'repos/homelabza/skirl/rules/branches/main?per_page=100' --jq '.[].type'
 
 `pull_request`, `non_fast_forward` and `deletion` among them ([rules for a branch](https://docs.github.com/en/rest/repos/rules#get-rules-for-a-branch); [branch protection](https://docs.github.com/en/rest/branches/branch-protection#get-branch-protection)).
 
-Set it, then add CI's jobs as required checks in the ruleset's page (they are offered once CI has run, step 4), or copy the archive's ruleset as in setting 10:
+Set it, then add CI's jobs as required checks in the ruleset's page (they are offered once CI has run in the repository: after step 7, step 10's pull request is the first), or copy the archive's ruleset as in setting 10:
 
 ```sh
 gh api -X POST repos/homelabza/skirl/rulesets --input - <<'EOF'
@@ -385,7 +413,7 @@ EOF
 
 ### 12. Security problems can be reported privately
 
-[SECURITY.md](../../SECURITY.md) tells people to report a problem through GitHub's private reporting, which exists for public repositories only ("Owners and administrators of public repositories can allow security researchers to report vulnerabilities securely"). Repository **Settings → Advanced Security** (under "Security and quality") **→ Private vulnerability reporting**: **Enable** ([Configuring private vulnerability reporting](https://docs.github.com/en/code-security/how-tos/report-and-fix-vulnerabilities/configure-vulnerability-reporting/configuring-private-vulnerability-reporting-for-a-repository)). Step 7.
+[SECURITY.md](../../SECURITY.md) tells people to report a problem through GitHub's private reporting, which exists for public repositories only ("Owners and administrators of public repositories can allow security researchers to report vulnerabilities securely"). Repository **Settings → Advanced Security** (under "Security and quality") **→ Private vulnerability reporting**: **Enable** ([Configuring private vulnerability reporting](https://docs.github.com/en/code-security/how-tos/report-and-fix-vulnerabilities/configure-vulnerability-reporting/configuring-private-vulnerability-reporting-for-a-repository)). Step 9.
 
 ```sh
 gh api repos/homelabza/skirl/private-vulnerability-reporting
@@ -409,7 +437,7 @@ Set it: `gh api -X PUT repos/homelabza/skirl/immutable-releases`.
 
 ### 14. Secret scanning, push protection and Dependabot's security updates are on
 
-A token pushed by mistake is found, or refused at the push; a dependency with an advisory gets its pull request ([.github/dependabot.yml](../../.github/dependabot.yml) relies on that setting). For a public repository "Secret scanning runs automatically for free"; a private organisation repository needs GitHub Secret Protection ([About secret scanning](https://docs.github.com/en/code-security/secret-scanning/introduction/about-secret-scanning)). Step 7. Repository **Settings → Advanced Security** (under "Security and quality"): **Secret Protection** → **Enable**, then **Push protection** → **Enable** ([Enabling push protection](https://docs.github.com/en/code-security/how-tos/secure-your-secrets/prevent-future-leaks/enabling-push-protection-for-your-repository)); **Dependabot alerts** and **Dependabot security updates** → **Enable** ([Configuring Dependabot security updates](https://docs.github.com/en/code-security/how-tos/secure-your-supply-chain/secure-your-dependencies/configuring-dependabot-security-updates)).
+A token pushed by mistake is found, or refused at the push; a dependency with an advisory gets its pull request ([.github/dependabot.yml](../../.github/dependabot.yml) relies on that setting). For a public repository "Secret scanning runs automatically for free"; a private organisation repository needs GitHub Secret Protection ([About secret scanning](https://docs.github.com/en/code-security/secret-scanning/introduction/about-secret-scanning)). Step 9. Repository **Settings → Advanced Security** (under "Security and quality"): **Secret Protection** → **Enable**, then **Push protection** → **Enable** ([Enabling push protection](https://docs.github.com/en/code-security/how-tos/secure-your-secrets/prevent-future-leaks/enabling-push-protection-for-your-repository)); **Dependabot alerts** and **Dependabot security updates** → **Enable** ([Configuring Dependabot security updates](https://docs.github.com/en/code-security/how-tos/secure-your-supply-chain/secure-your-dependencies/configuring-dependabot-security-updates)).
 
 ```sh
 gh api repos/homelabza/skirl --jq .security_and_analysis
@@ -427,7 +455,7 @@ gh api -X PUT repos/homelabza/skirl/automated-security-fixes
 
 ### 15. The images are public and belong to this repository
 
-The install guide names `ghcr.io/homelabza/skirl` and `ghcr.io/homelabza/skirl-docker`. A new package is private; each must be public, and linked to this repository so that only its workflows may write it. For each image, the package's **Package settings**: under **Manage Actions access**, only `skirl`; under **Danger Zone**, **Change visibility** → **Public**. "Once you make a package public, you cannot make it private again" ([Configuring a package's access control and visibility](https://docs.github.com/en/packages/learn-github-packages/configuring-a-packages-access-control-and-visibility)). Step 9.
+The install guide names `ghcr.io/homelabza/skirl` and `ghcr.io/homelabza/skirl-docker`. A new package is private; each must be public, and linked to this repository so that only its workflows may write it. For each image, the package's **Package settings**: under **Manage Actions access**, only `skirl`; under **Danger Zone**, **Change visibility** → **Public**. "Once you make a package public, you cannot make it private again" ([Configuring a package's access control and visibility](https://docs.github.com/en/packages/learn-github-packages/configuring-a-packages-access-control-and-visibility)). Step 11.
 
 ```sh
 gh api orgs/homelabza/packages/container/skirl --jq '{visibility, repository: .repository.full_name}'
@@ -501,7 +529,7 @@ The owner decided both on 2026-11-29 ([RC1](../specs/RC1.md), section 6); no che
 
 These have no setting to read:
 
-- **The new repository's Actions history becomes public** with it, the runs of step 4 included (see there).
+- **The new repository's Actions history is public.** Step 7 deleted the runs on the self-hosted runners before the switch; every run since is on GitHub's runners, and anyone can read it.
 - **The archive keeps running**: its scheduled workflows (CodeQL weekly, `wazuh.yml`) on the runners, and Dependabot's pull requests. Stop its workflows if they are not wanted: `gh api -X PUT repos/homelabza/skirl-history/actions/permissions -F enabled=false`. Archiving it (`gh repo archive homelabza/skirl-history --yes`) makes it read-only; GitHub's page does not say whether that stops workflows ([Archiving repositories](https://docs.github.com/en/repositories/archiving-a-github-repository/archiving-repositories)).
 - **The runners themselves** (CI2) stay permanent, shared and privileged for the other repositories that use them. Once this repository is public and `RUNS_ON` is gone, none of its jobs runs on them.
 - **Who may write the images.** Besides this repository's workflows, the organisation's owners, and anyone given a role on the package, can push a tag to it. The REST API does not list them: in each package's **Package settings → Manage access**, nobody but the owner. The moving tags (`1.0`, `1`, `latest`) are moved only by `promote.yml`, after the owner publishes a release ([Images and tags](../install.md#images-and-tags)); someone who could write the package could still move them, which is what the attestation check and pinning by digest are for.

@@ -81,7 +81,12 @@ updates:
   # here fails web/tools/deployExamples.test.ts until the new version is put
   # there too (CONTRIBUTING.md, generated documentation). Skirl's own images
   # there follow their moving tag on purpose (docs/install.md, Images and
-  # tags).
+  # tags), so only the two others are allowed. Not an ignore rule: Dependabot
+  # reads an image's tags before it decides whether an update is ignored, and
+  # until a release has published Skirl's images that read fails ("Image not
+  # found at ghcr.io") and fails the whole job. Dependabot names an image
+  # without its registry: wollomatic/socket-proxy, homelabza/skirl
+  # (TestDependabotNamesTheDeployImagesAsItReadsThem).
   - package-ecosystem: docker-compose
     directories:
       - /deploy/docker-companion
@@ -89,5 +94,6 @@ updates:
     schedule:
       interval: weekly
       day: monday
-    ignore:
-      - dependency-name: ghcr.io/homelabza/*
+    allow:
+      - dependency-name: wollomatic/socket-proxy
+      - dependency-name: cloudflare/cloudflared
