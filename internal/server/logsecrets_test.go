@@ -10,6 +10,7 @@ import (
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strings"
@@ -120,11 +121,22 @@ func TestLogKeepsSecretsOut(t *testing.T) {
 	do(http.MethodPost, "/api/v1/topics/alerts/capture", "", map[string]string{"Cookie": session.String()}, 200)
 	do(http.MethodPost, "/alerts?template=generic&auth="+authParam, `{"title":"Disk","api_key":"webhook-body-secret"}`, jsonBody, 200)
 
+	// SEC4: an error that holds a secret is the client's answer, never a
+	// line of the log (writeError logs only what is not an API error): a
+	// body that is not JSON around a password, and an inline template that
+	// fails on the body's secret, which Go's message quotes to the sender.
+	do(http.MethodPost, "/api/v1/auth/login", `{"username":"admin","password":"bad-json-password-not-for-the-log"`, jsonBody, 400)
+	rec = do(http.MethodPost, "/alerts?template=yes&message="+url.QueryEscape("{{ fail .api_key }}")+"&auth="+authParam, `{"api_key":"template-error-secret"}`, jsonBody, 400)
+	if !strings.Contains(rec.Body.String(), "template-error-secret") {
+		t.Fatalf("the template's error does not quote the body: %s", rec.Body)
+	}
+
 	log := logged.String()
 	for name, secret := range map[string]string{
 		"setup token": setupToken, "wrong setup token": "a-wrong-setup-guess", "password": "admin-password-not-for-the-log",
 		"token": tok, "auth parameter": authParam, "file id": id[:7], "receipt token": receipt[:4],
 		"webhook body": "webhook-body-secret", "session": session.Value, "handler message": "handler-message-not-for-the-log",
+		"password in a body that is not JSON": "bad-json-password-not-for-the-log", "body a template's error quotes": "template-error-secret",
 	} {
 		if strings.Contains(log, secret) {
 			t.Errorf("the log holds the %s %q:\n%s", name, secret, log)
