@@ -61,5 +61,11 @@ No release has yet been a final one: every tag so far was a pre-release, so `pro
 ## 6. The version
 `VERSION` is `1.0.0-rc.4`, with a changelog entry for a person upgrading from rc.3: the Wazuh files are revision 7 and why it matters to them, and nothing else needs doing. The release dry run passes for `v1.0.0-rc.4`.
 
+## 7. Notifications blocked in a Dock web app
+Skirl run from the macOS Dock (Safari's File → Add to Dock) with notifications blocked shows: "In Safari, open Settings, then Websites, then Notifications, and set this site to Allow. Then reload this page." (`web/src/push/state.ts`). That is wrong there: a Dock web app is separate from Safari and does not use Safari's website settings. The owner followed it, the site was already allowed in Safari, and the Dock app still said blocked.
+1. Research on a real Mac if you can, otherwise from Apple's documentation (support.apple.com/104996 and the Safari User Guide's "Change Privacy settings for a web app"): where a Dock web app's notification permission lives (System Settings → Notifications → the app's name), what `Notification.permission` reads in each state (never asked, allowed, declined in the app, turned off in System Settings), whether a declined prompt can be asked again, and from which macOS version.
+2. Make the blocked message right for where Skirl is running: Safari in a tab, a Dock app on macOS, a Home Screen app on iPhone and iPad, and check the other browsers' wording the same way (Chrome and Edge installed as apps on macOS also have a system-level permission). One table of environment → instruction, held by a test.
+3. Help → Phones and the device checklist's Safari section say the same thing as the app.
+
 ## Report
 For each numbered item: what was done, how it was proven, and anything left. For section 1, the research findings in full. The list of files under `deploy/` whose content changed. CI times per job.
