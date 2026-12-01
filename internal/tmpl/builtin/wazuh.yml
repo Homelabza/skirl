@@ -1,5 +1,5 @@
-# Wazuh (docs/specs/T1b.md, section 3): each alert the manager hands Skirl's
-# integration (deploy/wazuh/custom-skirl), as Wazuh wrote it. The title is
+# Wazuh (the Wazuh page of Help, in your Skirl): each alert the manager
+# hands Skirl's integration, custom-skirl, as Wazuh wrote it. The title is
 # the rule's description; the message names the agent, the rule and where
 # it happened, then what matters for the kind of alert, then the log line.
 # The priority is the rule's level (0 to 16) in five bands: 0-3 min, 4-6

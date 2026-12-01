@@ -309,10 +309,11 @@ func TestFuzzTaggedTestsRunInCI(t *testing.T) {
 // The repeated tests (Makefile, race-streams) run 50 times on every push and
 // pull request, however CI's jobs share them out (docs/specs/P1.md, section
 // 2): a make race-streams… line runs RACE_REPEATS times, 50 without it, once
-// for each entry of its job's matrix, and race-streams is both of its halves.
+// for each entry of its job's matrix, and race-streams is all of its parts.
 // Splitting the runs across jobs side by side cannot quietly run fewer.
 func TestRepeatedTestsRunFiftyTimesInCI(t *testing.T) {
-	call := regexp.MustCompile(`\bmake (race-streams(?:-api|-push)?)\b(?:.*\bRACE_REPEATS=(\d+))?`)
+	parts := []string{"api", "push", "tmpl"}
+	call := regexp.MustCompile(`\bmake (race-streams(?:-` + strings.Join(parts, "|-") + `)?)(?:[^\w-]|$)(?:.*\bRACE_REPEATS=(\d+))?`)
 	list := regexp.MustCompile(`^\s+[\w-]+: \[(.+)\]$`)
 	runs := map[string]int{}
 	for _, job := range workflowJobs(t, ".github/workflows/ci.yml") {
@@ -335,16 +336,16 @@ func TestRepeatedTestsRunFiftyTimesInCI(t *testing.T) {
 			if m[2] != "" {
 				n, _ = strconv.Atoi(m[2])
 			}
-			for _, half := range []string{"api", "push"} {
-				if m[1] == "race-streams" || m[1] == "race-streams-"+half {
-					runs[half] += n * copies
+			for _, part := range parts {
+				if m[1] == "race-streams" || m[1] == "race-streams-"+part {
+					runs[part] += n * copies
 				}
 			}
 		}
 	}
-	for _, half := range []string{"api", "push"} {
-		if runs[half] != 50 {
-			t.Errorf("ci.yml runs the tests of make race-streams-%s %d times in all, not 50", half, runs[half])
+	for _, part := range parts {
+		if runs[part] != 50 {
+			t.Errorf("ci.yml runs the tests of make race-streams-%s %d times in all, not 50", part, runs[part])
 		}
 	}
 }

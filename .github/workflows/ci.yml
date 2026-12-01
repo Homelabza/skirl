@@ -167,7 +167,8 @@ jobs:
 
   # The race detector over every package once, then the tests that are
   # repeated: those of a device's state while everything else is written
-  # to it here, and the API's in the race-streams job beside it. Each of
+  # to it and of a render's deadline here, and the API's in the
+  # race-streams job beside it. Each of
   # them runs 50 times on every push and pull request, so an ordering fault
   # that fails one run in hundreds shows here, not in a review (the T4
   # round's stream fault, the RC1 round's lost refusal); release.yml
@@ -179,7 +180,8 @@ jobs:
     needs: web
     runs-on: ${{ fromJSON(vars.RUNS_ON || '"ubuntu-latest"') }}
     # Measured on GitHub's runners: 9.5 minutes for the packages once and
-    # 11.5 for the 50 runs of a device's state, about 22 in all.
+    # 11.5 for the 50 runs of a device's state, about 22 in all. The 50 runs
+    # of a render's deadline took 22 s on a laptop.
     timeout-minutes: 35
     env:
       # The race detector needs cgo on Linux. Tests only; release builds stay cgo-free.
@@ -204,6 +206,8 @@ jobs:
           ./cmd/skirl/ ./test/compat/
       - name: A device's state while everything else is written to it, 50 times
         run: make race-streams-push
+      - name: A render stopped by its deadline, 50 times
+        run: make race-streams-tmpl
       - name: Leave nothing behind
         if: always()
         run: bash "$GITHUB_WORKSPACE/scripts/ci/cleanup.sh" --check

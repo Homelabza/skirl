@@ -46,6 +46,11 @@ func parseYAML(src string) (map[string]node, error) {
 		if indent(line) != 0 {
 			return nil, fmt.Errorf("line %d: expected a key at the start of the line", i+1)
 		}
+		// The first colon ends the key, with or without a space after it.
+		// YAML needs the space, and ntfy v2.38.2 (yaml.v2) refuses a file
+		// with "priority:4" (400 40048); Skirl reads it as "priority: 4",
+		// on purpose (yaml_test.go, TestKeyValueWithoutSpace; the golden
+		// run's template files; docs/ntfy-compat.md).
 		key, rest, ok := strings.Cut(line, ":")
 		key = strings.TrimSpace(key)
 		if !ok || key == "" || strings.ContainsAny(key, " \t\"'{}[]") {

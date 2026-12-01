@@ -1,0 +1,6 @@
+# The tests in internal/tmpl of an order between goroutines: which of a
+# render's watchers sees its deadline first is the machine's. CI's race job
+# runs them 50 times (make race-streams-tmpl), so an ordering fault that
+# fails one run in hundreds shows before a review. TestRepeatedTestsExist
+# keeps every name here a test of this package.
+TestDeadlineStopsTheRender
