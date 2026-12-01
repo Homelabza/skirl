@@ -233,7 +233,7 @@ The tested setups for each proxy are in the [reverse proxy guide](../reverse-pro
 
 ## The devices list
 
-Every active person's devices: **Person**, **Device**, **Skirl build**, **Last delivered** (the last notification it confirmed) and **Status**, with the reason. A person with no device receiving also gets a line saying what their browser last reported.
+Every active person's devices: **Person**, **Device**, **Skirl build**, **Last delivered** (the last notification it confirmed) and **Status**, with the reason. A person with no device receiving also gets a line saying what their browser last reported. That browser is not a device (a device is a browser or phone with notifications on), so the line beside the heading counts it apart: "0 devices, 2 people, 2 browsers without notifications".
 
 - **Skirl build** is the build of Skirl's code on the device, as it last told the server when it confirmed a notification; "not reported yet" until it has (code from before this was added never tells it). **Needs to open Skirl once to update** under it means that build is not the server's, or the device was sent a notification and its code never told a build (older code does not): the device gets the new code the next time Skirl is opened there ([Skirl's code on each device](phones.md#skirls-code-on-each-device)).
 - **Last error**, under the status, is the newest step that failed in Skirl's code on that device, with when: "Last error, 3 h ago: Skirl's code on the device failed at setting the app badge: TypeError (…)" ([Shown, but Skirl's code on the device failed](delivery.md#shown-but-skirls-code-on-the-device-failed)).

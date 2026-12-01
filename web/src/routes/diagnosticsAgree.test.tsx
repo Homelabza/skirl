@@ -104,7 +104,7 @@ function Count() {
 }
 
 type Line = { check: string; status: string; title: string; found: string }
-type Row = { person: string; device: boolean; status: string; marks: string; texts: string }
+type Row = { person: string; device: boolean; label: string; status: string; marks: string; texts: string }
 type Places = {
   headline: string
   checked: string
@@ -161,6 +161,7 @@ function render(c: Case): Places {
   const rows = all(first(table ?? page, (e) => e.tag === 'tbody') ?? { tag: 'none', attrs: {}, children: [] }, (e) => e.tag === 'tr').map((tr) => ({
     person: text(cell(tr, 'Person')),
     device: !!first(cell(tr, 'Skirl build')!, hasClass('mono')),
+    label: text(cell(tr, 'Device')),
     status: text(first(tr, hasClass('device-status-label'))),
     marks: text(cell(tr, 'Skirl build')),
     texts: text(cell(tr, 'Status')),
@@ -309,7 +310,10 @@ function devices(p: Places, line: (id: string) => Line | undefined, people: numb
               ? plural(untied, 'device needs Skirl opened once', 'devices need Skirl opened once')
               : 'Everyone receiving'
   say(card.title === title, `Devices says "${card.title}", the list "${title}"`)
-  say(p.header === `${plural(rows.length, 'device', 'devices')}, ${plural(persons.length, 'person', 'people')}`, `the list's header "${p.header}", its rows ${rows.length} devices of ${persons.length}`)
+  // A line that is no device names the browser that reported, or says there is none yet: the browsers are counted apart (RC4).
+  const browsers = p.rows.filter((x) => !x.device && !/^No (device|browser) yet$/.test(x.label)).length
+  const header = `${plural(rows.length, 'device', 'devices')}, ${plural(persons.length, 'person', 'people')}${browsers ? `, ${plural(browsers, 'browser', 'browsers')} without notifications` : ''}`
+  say(p.header === header, `the list's header "${p.header}", its rows ${rows.length} devices and ${browsers} browsers of ${persons.length}`)
   say(people === notReceiving, `the headline: ${people} people not receiving, the list ${notReceiving}`)
   const overview = [`${r} receiving`, `${w} waiting`, `${f} not receiving`].filter((x) => !x.startsWith('0 ')).join(', ') || 'none'
   const fig = p.figures.Devices

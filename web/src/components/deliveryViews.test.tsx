@@ -10,9 +10,9 @@ import F from '../api/fixtures/contract4.json'
 import { manageKeys } from '../api/manage.ts'
 import { pushKeys } from '../api/push.ts'
 import { adminKeys } from '../api/setup.ts'
-import type { AdminDeviceRow, Delivery, LogRow, ServerCheck } from '../api/types.ts'
+import type { AdminDeviceRow, AdminDevices, Delivery, LogRow, ServerCheck } from '../api/types.ts'
 import { cardsOf } from '../setup/diagnosticsCards.ts'
-import { DeviceRow } from './AdminDevicesTable.tsx'
+import { AdminDevicesTable, DeviceRow } from './AdminDevicesTable.tsx'
 import { DeliveryLines } from './DeliveryLines.tsx'
 
 // docs/specs/T5.md, section 2: what the delivery lines, the delivery log
@@ -219,6 +219,26 @@ describe('Diagnostics → Devices', () => {
     expect(up).not.toContain('Needs to open Skirl')
     expect(up).not.toContain('Last error')
     expect(text(row(rows[2]))).toContain('not reported yet')
+  })
+
+  // RC4: the P1 screenshot said "0 devices, 2 people" above two rows of
+  // "Chrome on macOS", Blocked. Those rows are what each person's browser
+  // last reported, not devices (internal/diagnostics.SummariseAt), and the
+  // line counts them apart.
+  it('counts a browser that reported, which is not a device, apart from the devices', () => {
+    const line = (d: AdminDevices) => {
+      const h = html(<AdminDevicesTable installLink="https://notify.example.com/install" />, (qc) => qc.setQueryData(adminKeys.devices, d))
+      return text(/<div class="diag-bar">.*?<span class="muted small">(.*?)<\/span>/.exec(h)?.[1] ?? '')
+    }
+    const blocked = (user_id: number, user: string): AdminDeviceRow => ({
+      user_id, user, display_name: user, label: 'Chrome on macOS', state: 'blocked', reason: 'Notifications are blocked in that browser.', last_received_at: 0, seen_at: 1_795_600_000,
+    })
+    const none = { user_id: 9, user: 'bob', display_name: 'bob', label: 'No device yet', state: 'off', reason: 'Signed in, but notifications are not on in any browser yet.', last_received_at: 0 } as AdminDeviceRow
+    expect(line({ rows: [blocked(1, 'layout'), blocked(2, 'one')], devices: 0, people: 2, not_receiving: 2, by_state: {} })).toBe('0 devices, 2 people, 2 browsers without notifications')
+    expect(line({ ...(F.adminDevices as AdminDevices), rows: [...rows, blocked(8, 'kim')], people: 3 })).toBe('3 devices, 3 people, 1 browser without notifications')
+    // A line saying someone has no device yet names no browser.
+    expect(line({ ...(F.adminDevices as AdminDevices), rows: [...rows, none], people: 3 })).toBe('3 devices, 3 people')
+    expect(line(F.adminDevices as AdminDevices)).toBe('3 devices, 2 people')
   })
 
   it('counts the devices to update on the Devices card', () => {

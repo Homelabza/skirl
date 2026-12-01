@@ -24,6 +24,7 @@ import { codeBoxProblems } from './codeBoxes.ts'
 import { walkConfirmations } from './confirmChecks.ts'
 import { contrastProblems } from './contrastChecks.ts'
 import { copyButtonProblems } from './copyButtons.ts'
+import { deviceCountProblems } from './deviceCount.ts'
 import { emojiProblems } from './emojiChecks.ts'
 import { emptySpaceProblems } from './emptySpace.ts'
 import { startSkirl } from './firstload.ts'
@@ -280,6 +281,8 @@ for (const theme of THEMES) {
         // A device this Skirl does not have (it has none): the filter says
         // so, never "Device 1" (the RC1 last pass, item 10).
         if (path.endsWith('device=1')) await expect(page.getByRole('button', { name: 'A removed device only ✕' })).toBeVisible()
+        // The count beside Devices is its list's, a browser's report apart (e2e/deviceCount.ts).
+        if (path === '/admin/diagnostics') found.push(...(await deviceCountProblems(page)))
         // The Send tab with Any webhook picked: the template builder, a body caught.
         if (path === '/topics/alerts-uptime?tab=send') {
           await page.getByRole('button', { name: 'Any webhook', exact: true }).click()
