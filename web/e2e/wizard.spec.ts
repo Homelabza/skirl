@@ -143,7 +143,7 @@ test('after setup: Diagnostics says what its lists say, /setup shows every step 
 
   // Nothing pressed here: no run that tries every push service.
   await page.goto('/admin/diagnostics')
-  await expect(page.getByRole('button', { name: 'Run checks again' })).toBeEnabled({ timeout: 15_000 })
+  await expect(page.getByRole('button', { name: 'Check again', exact: true })).toBeEnabled({ timeout: 15_000 })
   const card = (label: string) => page.locator('.diag-card').filter({ has: page.locator('.diag-card-label', { hasText: new RegExp(`^${label}$`) }) })
   await expect(card('Devices').locator('.diag-card-title')).not.toHaveText(/^(Checking…|Not checked)$/, { timeout: 15_000 })
   const table = page.locator('section[aria-labelledby="devices-h"]')
@@ -268,7 +268,7 @@ test('someone who only opened Skirl in Safari on an iPhone shows as Not installe
     await expect(iris).toContainText('iPhones only get notifications from the Home Screen app, not from a Safari tab.')
     await expect(iris.getByRole('button', { name: 'Copy install link' })).toBeVisible()
     await expect(page.getByText(/checked/)).toBeVisible({ timeout: 10_000 })
-    await expect(page.getByRole('button', { name: 'Run checks again' })).toBeEnabled({ timeout: 10_000 })
+    await expect(page.getByRole('button', { name: 'Check again', exact: true })).toBeEnabled({ timeout: 10_000 })
     await expect(page.getByRole('navigation', { name: 'Admin' }).getByRole('link', { name: /Diagnostics/ })).toBeVisible()
     await page.mouse.move(0, 0)
     await page.screenshot({ path: `e2e-results/screenshots/diagnostics-1440-${theme}.png`, fullPage: true })

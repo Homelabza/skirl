@@ -234,7 +234,7 @@ notification, and the message's deliveries say "received" for the phone.
 
   Its first line is `skirl 1.0.0-rc.2`.
 - **Diagnostics.** **Admin → Diagnostics**, opened at
-  `https://notify-rc.example.com`, then **Run checks again**: "The server
+  `https://notify-rc.example.com`, then **Check again**: "The server
   checks pass. The connection checks from this browser pass." Every card
   is green: Database **Writable**, HTTPS **Valid certificate**, Live
   connection **Passing through proxy**, Push **Keys in place** with

@@ -239,6 +239,8 @@ const RETIRED: { old: string; now: string }[] = [
   { old: '<span>On</span>', now: 'On at first, as the events tables in Help say' },
   { old: '>This server’s<', now: 'This server’s templates' },
   { old: 'Test again', now: 'Check again, as every check of setup and Diagnostics says it' },
+  // Diagnostics' button, as setup's steps 3 and 4 say it; cmd/skirl/wording_test.go holds the server's findings to it.
+  { old: 'Run checks again', now: 'Check again, as setup says it' },
 ]
 
 describe('the words the walk-through found', () => {

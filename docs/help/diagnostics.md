@@ -1,6 +1,6 @@
 # Diagnostics
 
-**Admin → Diagnostics** checks that Skirl works from end to end: the database, the way from your browser through any proxy, the push services that carry notifications, and every person's devices. Each problem says what was found, what it means and what to do. After a fix, **Run checks again**.
+**Admin → Diagnostics** checks that Skirl works from end to end: the database, the way from your browser through any proxy, the push services that carry notifications, and every person's devices. Each problem says what was found, what it means and what to do. After a fix, **Check again**.
 
 Most of the time the line under the title says "The server checks pass. The connection checks from this browser pass." When it says a check needs attention, it names its card: open that card with **What to do** and find the check below.
 
@@ -11,7 +11,7 @@ The line under the title sums it up in two parts:
 - the server checks: "The server checks pass.", "1 server check needs attention: Devices." (it names the cards), "Checking the server…", and "1 person is not receiving notifications." when someone has no device receiving. **Admin → Overview** says exactly the same ([Overview](#overview));
 - the connection checks from this browser: "The connection checks from this browser pass.", or "1 connection check from this browser needs attention: HTTPS."
 
-Next to it: when the server last checked, and **Run checks again**.
+Next to it: when the server last checked, and **Check again**.
 
 Six cards follow, each the worst of the checks behind it; every check has one. A card with a problem has **What to do**, which opens those checks with their fixes (**Hide** folds them):
 
@@ -29,11 +29,11 @@ Below the cards: [the devices list](#the-devices-list), [Recent deliveries](#rec
 ## Two kinds of check
 
 - **Server checks** run on the server: the database, the trusted proxies, the push keys, the push services, the devices and the deliveries. Those that only read what Skirl holds (the trusted proxies, the push keys, the devices, the device sign-ins, the deliveries and the admins' tokens) say how it is now each time a page reads them, worked out from the same lists the page shows below the cards and Overview counts: the cards, the lists, the line under the title, Overview and the **Admin** count cannot disagree. Two are the last run's, shown to every admin: the database check, which writes to the database to test it, and the push services check, which opens connections to them.
-- **Connection checks** run in your browser each time you open Diagnostics, and again with **Run checks again**. They test the way from this browser to Skirl, so open Diagnostics the way people reach Skirl: at the public address, through the proxy.
+- **Connection checks** run in your browser each time you open Diagnostics, and again with **Check again**. They test the way from this browser to Skirl, so open Diagnostics the way people reach Skirl: at the public address, through the proxy.
 
 ## When the checks run
 
-**Run checks again** runs both kinds at once. The server checks also run by themselves:
+**Check again** runs both kinds at once. The server checks also run by themselves:
 
 - 5 seconds after Skirl starts, then every 30 minutes;
 - straight after the public address or the proxy settings are saved;
@@ -41,7 +41,7 @@ Below the cards: [the devices list](#the-devices-list), [Recent deliveries](#rec
 
 Opening Diagnostics starts no other run. A result more than 30 minutes old is not shown as current: Overview and Diagnostics say they are checking again until the new one is in.
 
-A run nobody asked for tries only the push services your devices use, the ones Skirl talks to anyway to send them notifications; **Run checks again** and the setup wizard try Google's, Mozilla's and Apple's all ([Privacy](privacy.md)).
+A run nobody asked for tries only the push services your devices use, the ones Skirl talks to anyway to send them notifications; **Check again**, here and in the setup wizard, tries Google's, Mozilla's and Apple's all ([Privacy](privacy.md)).
 
 One run goes at a time, and at most 6 a minute: more is refused with "the checks are already running" or "too many diagnostic runs, please wait".
 
@@ -101,7 +101,7 @@ Then make new backups, and delete the old ones you can: they hold the old pair.
 
 Skirl opens a secure connection to each push service, with a limit of 5 seconds each: Google (Chrome, Android), Mozilla (Firefox) and Apple (Safari, iPhone, iPad). Microsoft's, which Edge on a computer uses, gives each device an address of its own, so it is not tried. The check lists each with "answers", what went wrong, or "not tried, as no device uses it".
 
-It passes with "Every push service answers: Google, Mozilla and Apple." or, for a run nobody asked for, "The push services your devices use answer. Run checks again to try the others too." With no device yet it is skipped: "No device uses a push service yet. Run checks again to try Google, Mozilla and Apple."
+It passes with "Every push service answers: Google, Mozilla and Apple." or, for a run nobody asked for, "The push services your devices use answer. Check again to try the others too." With no device yet it is skipped: "No device uses a push service yet. Check again to try Google, Mozilla and Apple."
 
 When it does not pass, the title is **Push services cannot be reached**:
 
@@ -218,7 +218,7 @@ It is on the **Push** card and in the setup wizard's step 4.
 
 ## Fixing the proxy from the page
 
-When a connection check fails that a proxy setting fixes, the page names the proxy it found (nginx, Nginx Proxy Manager, Caddy, Traefik or Cloudflare) and shows the lines to add for exactly the checks that failed, each with **Copy**; **Show full example** shows a whole working setup. If the guess is wrong, **Show for another proxy** shows them for another one; **Another proxy** lists what any proxy must do, with examples for nginx, Caddy and Traefik. Reload the proxy, then **Check again** (in the wizard) or **Run checks again**.
+When a connection check fails that a proxy setting fixes, the page names the proxy it found (nginx, Nginx Proxy Manager, Caddy, Traefik or Cloudflare) and shows the lines to add for exactly the checks that failed, each with **Copy**; **Show full example** shows a whole working setup. If the guess is wrong, **Show for another proxy** shows them for another one; **Another proxy** lists what any proxy must do, with examples for nginx, Caddy and Traefik. Reload the proxy, then **Check again**.
 
 **Trust this proxy** appears when the proxy sends the right headers but Skirl does not believe them yet. It turns on [Skirl is behind a reverse proxy](admin-settings.md#skirl-is-behind-a-reverse-proxy) and adds the proxy this page came through to the [trusted proxy addresses](admin-settings.md#trusted-proxy-addresses), and only that proxy: a list that trusted every private network is narrowed to it. For a proxy on a private network it offers two choices:
 
