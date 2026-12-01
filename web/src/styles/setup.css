@@ -373,6 +373,14 @@
   overflow-wrap: anywhere;
 }
 
+/* No public address saved, so no QR code (StepTest.tsx): what is missing, and the way to step 2. */
+.phone-link-none {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
 .wizard-devices {
   display: flex;
   flex-direction: column;
