@@ -434,7 +434,11 @@ func TestPreviousVersion(t *testing.T) {
 		want      string
 	}{
 		{"1.0.0-rc.3", []string{"1.0.0-rc.2"}, "1.0.0-rc.2"},
-		{"1.0.0", all, "1.0.0-rc.3"},      // the last release candidate
+		{"1.0.0", all, "1.0.0-rc.3"}, // the last release candidate
+		// The day 1.0.0 is published (RC4, section 5): only candidates before
+		// it, so going back names the newest of them, which exists as an image
+		// and an archive under its own version.
+		{"1.0.0", []string{"1.0.0-rc.2", "1.0.0-rc.3", "1.0.0-rc.4"}, "1.0.0-rc.4"},
 		{"1.0.0", all[:1], "1.0.0-rc.2"},  // rc.3 not yet listed: the one before, which exists too
 		{"1.0.1", all, "1.0.0"},           // a release goes back to a release, not to 1.0.1-rc.1
 		{"1.0.1-rc.2", all, "1.0.1-rc.1"}, // a release candidate to the newest of all
