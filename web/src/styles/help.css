@@ -183,19 +183,15 @@
 
 /* What a command prints: apart from it, nothing to copy, so it wraps, but
    only at a space; a word longer than the box, such as a line of JSON,
-   scrolls whole instead of breaking ("backu / ps" until P1). HelpMarkdown
-   puts each word in a .code-word, and makes a box that scrolls one the
-   keyboard reaches. */
+   scrolls whole instead of breaking ("backu / ps" until P1). PrintedText
+   (components/Printed.tsx) puts each word in a .code-word (controls.css),
+   and makes a box that scrolls one the keyboard reaches. */
 .help-md .code-output .code-head {
   min-height: 32px;
 }
 
 .help-md .code-output .code {
   white-space: pre-wrap;
-}
-
-.help-md .code-output .code-word {
-  white-space: nowrap;
 }
 
 /* The index: every page under its group, with one line. */

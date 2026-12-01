@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { compiler, type MarkdownToJSX, RuleType } from 'markdown-to-jsx'
-import { createElement, isValidElement, type MouseEvent, type ReactNode, type RefObject, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { createElement, isValidElement, type MouseEvent, type ReactNode, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { CopyButton } from '../components/CopyButton.tsx'
+import { PrintedText } from '../components/Printed.tsx'
+import { useScrolls } from '../lib/useScrolls.ts'
 import { copy } from '../lib/clipboard.ts'
 import { emojiText } from '../lib/emojiText.ts'
 import { slug } from '../lib/slug.ts'
@@ -47,39 +49,18 @@ function codeText(children: ReactNode): { text: string; lang: string } {
   return { text: String(children ?? ''), lang: '' }
 }
 
-/** Whether the box is wider than itself, so scrolls: measured again whenever it or its content changes size. */
-function useScrolls(ref: RefObject<HTMLElement | null>): boolean {
-  const [scrolls, setScrolls] = useState(false)
-  useLayoutEffect(() => {
-    const box = ref.current
-    if (!box) return
-    const measure = () => setScrolls(box.scrollWidth > box.clientWidth + 1)
-    measure()
-    const watch = new ResizeObserver(measure)
-    watch.observe(box)
-    if (box.firstElementChild) watch.observe(box.firstElementChild)
-    return () => watch.disconnect()
-  }, [ref])
-  return scrolls
-}
-
 /**
- * What a command prints: it wraps at spaces only, each word whole (a span
- * that never breaks, not even after a hyphen: "--data-dir"); a word longer
- * than the box scrolls, from the keyboard too.
+ * What a command prints: it wraps at spaces only, each word whole; a word
+ * longer than the box scrolls, from the keyboard too (PrintedText, as a
+ * step's code box shows it).
  */
 function Printed({ body }: { body: string }) {
-  const ref = useRef<HTMLPreElement>(null)
-  const scrolls = useScrolls(ref)
-  const parts = body.split(/(\s+)/).map((p, i) => (i % 2 === 1 || p === '' ? p : <span key={i} className="code-word">{p}</span>))
   return (
     <div className="code-block code-output">
       <div className="code-head">
         <span className="dim">It prints</span>
       </div>
-      <pre className="code" ref={ref} tabIndex={scrolls ? 0 : undefined}>
-        {parts}
-      </pre>
+      <PrintedText text={body} />
     </div>
   )
 }

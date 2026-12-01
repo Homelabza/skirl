@@ -36,6 +36,7 @@ import { helpProblems } from './helpChecks.ts'
 import { layoutProblems, sidebarProblems } from './layoutChecks.ts'
 import { notFoundProblems } from './notFoundChecks.ts'
 import { phoneLinkProblems } from './phoneLinkChecks.ts'
+import { printsBoxProblems } from './printsBoxes.ts'
 import { SETUP_HEADERS } from './setupToken.ts'
 import { heldSpinners } from './spinners.ts'
 import { goStyleTimes } from './timeText.ts'
@@ -309,6 +310,8 @@ for (const theme of THEMES) {
       }
       // Overview beside Diagnostics (e2e/adminChecks.ts).
       found.push(...(await adminProblems(page, open)))
+      // What each sender's commands print, in Connect and on the Send tab (e2e/printsBoxes.ts).
+      found.push(...(await printsBoxProblems(page, open)))
       // One not-found page, as the admin, a member and signed out (e2e/notFoundChecks.ts).
       const checked = (p: Page, where: string) => check(p, where, size.desktop)
       found.push(...(await notFoundProblems(page, 'admin', open, checked)))
