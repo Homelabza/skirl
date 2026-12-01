@@ -138,13 +138,16 @@
   margin-top: 2px;
 }
 
+/* A graphic that says a check runs: its ring in the control line and its
+   arc in the accent line, each 3:1 against what is behind it in both themes
+   (WCAG 2.2 SC 1.4.11; e2e/spinners.ts). */
 .check-spinner {
   display: block;
   width: 16px;
   height: 16px;
   margin-top: 3px;
-  border: 2px solid var(--outline);
-  border-top-color: var(--accent-fill);
+  border: 2px solid var(--control-line);
+  border-top-color: var(--accent-line);
   border-radius: 50%;
   animation: spin 0.9s linear infinite;
 }

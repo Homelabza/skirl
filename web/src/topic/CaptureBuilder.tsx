@@ -151,10 +151,10 @@ export default function CaptureBuilder({ topic, admin, onSaved }: { topic: Topic
         Listen for a real message
       </h3>
       <p className="muted small">
-        For 15 minutes Skirl keeps the webhook bodies this topic receives, the {capture.data?.keep ?? 5} most recent of up to{' '}
-        {Math.round((capture.data?.max_body ?? 65536) / 1024)} KB each and only the body and its content type, so you can build a template by clicking on
-        a real message. Only this topic's managers can see them, and they are deleted when a template is saved from them, when you press Forget these, or
-        after 24 hours.
+        Skirl listens for 15 minutes and keeps the webhook bodies this topic receives in that time, so you can build a template by clicking on a real
+        message: the {capture.data?.keep ?? 5} most recent, up to {Math.round((capture.data?.max_body ?? 65536) / 1024)} KB each, only the body and its
+        content type. Only this topic's managers can see them. They are deleted when a template is saved from them, when you press Forget these, or 24
+        hours after they arrived.
       </p>
       <div className="capture-bar">
         {listening ? (

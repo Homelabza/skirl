@@ -147,7 +147,7 @@ export function DeviceRow({ r, now, installLink }: { r: AdminDeviceRow; now: Dat
             </>
           )
         ) : (
-          r.state !== 'unsupported' && <CopyButton text={installLink} label="Copy install link" className="btn btn-primary btn-small" />
+          r.state !== 'unsupported' && <CopyButton text={installLink} label="Copy install link" />
         )}
       </td>
     </tr>

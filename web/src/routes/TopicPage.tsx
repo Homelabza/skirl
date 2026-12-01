@@ -108,7 +108,15 @@ function TopicView({ topic: t, linked }: { topic: Topic; linked?: Message }) {
             </ul>
           </div>
           {t.can_read && phone && t.subscribed && (
-            <Suspense fallback={null}>
+            // Its button's room is kept until its code arrives, so the
+            // header does not move when it does (e2e/heldChunk.ts).
+            <Suspense
+              fallback={
+                <span className="btn btn-outline topic-sheet-trigger topic-sheet-room" aria-hidden="true">
+                  Notifications
+                </span>
+              }
+            >
               <TopicNotificationsSheet topic={t} busy={sub.isPending} onUnsubscribe={() => sub.mutate(false)} />
             </Suspense>
           )}

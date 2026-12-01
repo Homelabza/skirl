@@ -2,8 +2,13 @@
 
 import { useState } from 'react'
 
-/** Copies text; says "Copied" for a moment. */
-export function CopyButton({ text, label = 'Copy', className = 'btn btn-outline btn-small' }: { text: string; label?: string; className?: string }) {
+/**
+ * Copies text; says "Copied" for a moment. Every Copy in the app is this
+ * button, drawn one way, as the code boxes draw it: outlined and small
+ * (docs/specs/P1.md, section 1). So it takes no class of its own
+ * (tools/copyBoxes.test.ts, e2e/copyButtons.ts).
+ */
+export function CopyButton({ text, label = 'Copy' }: { text: string; label?: string }) {
   const [copied, setCopied] = useState(false)
   const copy = async () => {
     try {
@@ -15,7 +20,7 @@ export function CopyButton({ text, label = 'Copy', className = 'btn btn-outline 
     }
   }
   return (
-    <button type="button" className={className} onClick={() => void copy()}>
+    <button type="button" className="btn btn-outline btn-small" onClick={() => void copy()}>
       {copied ? 'Copied' : label}
     </button>
   )

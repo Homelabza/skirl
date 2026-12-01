@@ -167,14 +167,23 @@
   font-size: 13px;
 }
 
+/* A value and its Copy, side by side: a long value wraps in its own
+   column, never pushing Copy under it (e2e/copyButtons.ts). */
 .send-field dd {
   display: flex;
-  flex-wrap: wrap;
   gap: 8px;
   align-items: center;
   justify-content: space-between;
   margin: 0;
   overflow-wrap: anywhere;
+}
+
+.send-field dd > span {
+  min-width: 0;
+}
+
+.send-field dd > .btn {
+  flex: none;
 }
 
 .send-steps {
@@ -183,6 +192,11 @@
   gap: 14px;
   margin: 0;
   padding-left: 22px;
+}
+
+/* Another way to do the step above it, under that step's box. */
+.send-step-or {
+  margin: 14px 0 0;
 }
 
 .send-steps .send-fields {
@@ -635,12 +649,14 @@
     gap: 14px;
   }
 
-  /* Four tabs in two rows, none out of sight (docs/specs/T1a-ui.md, section 5). */
+  /* Four tabs in two rows, none out of sight (docs/specs/T1a-ui.md, section
+     5). Within the header's margins, as on a desktop: the underline starts
+     at the content's edge and never runs past it (e2e/headerEdges.ts). */
   .topic-tabs {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 0 4px;
-    margin: 0 -8px -1px;
+    margin: 0 0 -1px;
   }
 
   .topic-tab {

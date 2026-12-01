@@ -6,6 +6,7 @@ import { Link, useNavigate, useOutletContext, useSearchParams } from 'react-rout
 import { useSubscription, useTopics } from '../api/queries.ts'
 import type { Topic, User } from '../api/types.ts'
 import { Composer } from '../components/Composer.tsx'
+import { freeName } from '../lib/firstTopic.ts'
 import { useTitle } from '../lib/title.ts'
 import { VISIBILITY } from '../lib/topics.ts'
 
@@ -48,7 +49,12 @@ export function Topics() {
         </section>
         {canCreate && (
           <div className="topics-new" ref={composer}>
-            <Composer heading="New topic" intro="A topic is created by its first message." onSent={(name) => navigate(`/topics/${encodeURIComponent(name)}`)} />
+            <Composer
+              heading="New topic"
+              intro="A topic is created by its first message."
+              suggest={user.role === 'admin' && topics.isSuccess ? freeName(topics.data) : null}
+              onSent={(name) => navigate(`/topics/${encodeURIComponent(name)}`)}
+            />
           </div>
         )}
       </div>

@@ -218,7 +218,7 @@ It is on the **Push** card and in the setup wizard's step 4.
 
 ## Fixing the proxy from the page
 
-When a connection check fails that a proxy setting fixes, the page names the proxy it found (nginx, Nginx Proxy Manager, Caddy, Traefik or Cloudflare) and shows the lines to add for exactly the checks that failed, each with **Copy**; **Show full example** shows a whole working setup. If the guess is wrong, **Show for another proxy** shows them for another one; **Another proxy** lists what any proxy must do, with examples for nginx, Caddy and Traefik. Reload the proxy, then **Test again** (in the wizard) or **Run checks again**.
+When a connection check fails that a proxy setting fixes, the page names the proxy it found (nginx, Nginx Proxy Manager, Caddy, Traefik or Cloudflare) and shows the lines to add for exactly the checks that failed, each with **Copy**; **Show full example** shows a whole working setup. If the guess is wrong, **Show for another proxy** shows them for another one; **Another proxy** lists what any proxy must do, with examples for nginx, Caddy and Traefik. Reload the proxy, then **Check again** (in the wizard) or **Run checks again**.
 
 **Trust this proxy** appears when the proxy sends the right headers but Skirl does not believe them yet. It turns on [Skirl is behind a reverse proxy](admin-settings.md#skirl-is-behind-a-reverse-proxy) and adds the proxy this page came through to the [trusted proxy addresses](admin-settings.md#trusted-proxy-addresses), and only that proxy: a list that trusted every private network is narrowed to it. For a proxy on a private network it offers two choices:
 
@@ -293,7 +293,7 @@ The address phones and browsers use to reach Skirl, filled in with the address y
 
 ### Step 3: Connection test
 
-The [connection checks](#the-connection-checks), run from this browser, with the way they took ("browser → nginx → server"). Failing checks show their fix ([Fixing the proxy from the page](#fixing-the-proxy-from-the-page)) and **Test again**. **Continue without it** goes on and remembers which checks you skipped; **Continue** when every check passes.
+The [connection checks](#the-connection-checks), run from this browser, with the way they took ("browser → nginx → server"). Failing checks show their fix ([Fixing the proxy from the page](#fixing-the-proxy-from-the-page)) and **Check again**, which runs them again. **Continue without it** goes on and remembers which checks you skipped; **Continue** when every check passes.
 
 ### Step 4: Push keys
 

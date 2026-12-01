@@ -9,6 +9,11 @@
   width: 100%;
 }
 
+/* Where the button goes, kept while its code loads: the same box, not drawn. */
+.topic-sheet-room {
+  visibility: hidden;
+}
+
 .topic-sheet-status {
   color: var(--muted);
   font-weight: 400;

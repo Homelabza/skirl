@@ -14,7 +14,7 @@
 // new revision whose files did not change.
 
 import type { SenderId } from './senders.ts'
-import type { Rendered } from './snippets.ts'
+import { numberedSteps, type Rendered } from './snippets.ts'
 
 export type Revision = {
   revision: number
@@ -71,7 +71,8 @@ export function pending(u: SenderUpgrades, revision: number | undefined): Pendin
 /** The numbers (from 1) of these steps in a sender's rendered steps, in order; none for steps it does not have. */
 export function stepNumbers(r: Rendered, ids: string[]): number[] {
   if (r.kind !== 'steps') return []
-  return r.steps.flatMap((s, i) => (s.id && ids.includes(s.id) ? [i + 1] : []))
+  // An alternative is part of the step it is drawn under.
+  return numberedSteps(r.steps).flatMap(({ n, step, alternatives }) => ([step, ...alternatives].some((s) => s.id && ids.includes(s.id)) ? [n] : []))
 }
 
 /** "step 3", "steps 1 and 2", "steps 1, 2, 5 and 6", "steps 1 to 6". */

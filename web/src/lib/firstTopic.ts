@@ -26,7 +26,18 @@ export function firstSend(user: Pick<User, 'role' | 'can_create_topics'>, topics
   if (usable.length > 0) return { kind: 'topic', topic: usable[0].name }
   if (!admin && !user.can_create_topics) return { kind: 'ask' }
   if (!admin) return { kind: 'new', topic: null }
-  const taken = new Set(topics.map((t) => t.name.toLowerCase()))
-  if (!taken.has(SUGGEST)) return { kind: 'new', topic: SUGGEST }
-  for (let i = 2; ; i++) if (!taken.has(`${SUGGEST}-${i}`)) return { kind: 'new', topic: `${SUGGEST}-${i}` }
+  return { kind: 'new', topic: freeName(topics) }
 }
+
+/**
+ * A name no topic has, to suggest for a new one: only an admin sees every
+ * topic, so only to an admin, and only once the list is in.
+ */
+export function freeName(topics: Pick<Topic, 'name'>[]): string {
+  const taken = new Set(topics.map((t) => t.name.toLowerCase()))
+  if (!taken.has(SUGGEST)) return SUGGEST
+  for (let i = 2; ; i++) if (!taken.has(`${SUGGEST}-${i}`)) return `${SUGGEST}-${i}`
+}
+
+/** The message the example sends: words that fit any topic. */
+export const FIRST_MESSAGE = 'Hello from curl'

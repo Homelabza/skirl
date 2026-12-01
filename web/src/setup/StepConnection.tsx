@@ -15,7 +15,8 @@ import { TrustProxy } from './TrustProxy.tsx'
 /**
  * The connection checks, each with its sentence; for the failures the fix
  * for the detected proxy (or the one picked), "Trust this proxy" where
- * that is the fix, "Test again" and "Continue without it".
+ * that is the fix, "Check again" (as step 4 says it) and "Continue without
+ * it".
  */
 export function ConnectionChecks({
   settings,
@@ -41,7 +42,7 @@ export function ConnectionChecks({
       setRunning(false)
     }
   }, [settings.base_url.value, setConn])
-  // The first run starts on its own; later ones from "Test again".
+  // The first run starts on its own; later ones from "Check again".
   useEffect(() => {
     if (conn) return
     let live = true
@@ -80,7 +81,7 @@ export function ConnectionChecks({
           {fix && <FixBlock fix={fix} hostname={hostnameOf(settings.base_url.value)} />}
           <div className="fix-actions">
             <button type="button" className="btn btn-primary btn-large" disabled={running} onClick={() => void run()}>
-              {running ? 'Testing…' : 'Test again'}
+              {running ? 'Checking…' : 'Check again'}
             </button>
             {failed.length > 0 && (
               <label className="fix-picker">
@@ -108,7 +109,7 @@ export function ConnectionChecks({
             {continueLabel}
           </button>
           <button type="button" className="btn btn-outline btn-large" disabled={running} onClick={() => void run()}>
-            {running ? 'Testing…' : 'Test again'}
+            {running ? 'Checking…' : 'Check again'}
           </button>
         </div>
       )}
