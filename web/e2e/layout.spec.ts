@@ -33,6 +33,7 @@ import { movedWhenLoaded } from './heldChunk.ts'
 import { axe, expect, test, watch } from './helpers.ts'
 import { GO_STYLE_TIME } from '../src/lib/duration.ts'
 import { helpProblems } from './helpChecks.ts'
+import { bannersShown } from './inboxBanners.ts'
 import { layoutProblems, sidebarProblems } from './layoutChecks.ts'
 import { notFoundProblems } from './notFoundChecks.ts'
 import { saveProblems } from './saveButtons.ts'
@@ -273,6 +274,7 @@ for (const theme of THEMES) {
         // Every Save off until its form changes (e2e/saveButtons.ts).
         found.push(...(await saveProblems(page, path)))
         if (path === '/inbox') await unreadLineAgrees(page, size.desktop)
+        if (path === '/inbox') await bannersShown(page)
         // The connection test's spinners, held running; then step 5's Copy
         // link. Only its Copy is checked there: this server has no public
         // address saved, so step 5's QR code is not drawn.
