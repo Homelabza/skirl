@@ -48,6 +48,16 @@ describe('help search over the real pages', () => {
     }
   })
 
+  /** The page without its HTML comments, removed until none is left (one pass could leave "<!-" + "-->" making a new one). */
+  const withoutComments = (md: string): string => {
+    let text = md
+    for (let before = ''; before !== text; ) {
+      before = text
+      text = text.replace(/<!--[\s\S]*?-->/g, '')
+    }
+    return text
+  }
+
   // RC4: "restart" showed "and restart Skirl, which then makes it private
   // itself. …" (Backup and restore): the sentence starts before a command.
   // Every line a search can show, for any word of any line of a section: a
@@ -61,7 +71,7 @@ describe('help search over the real pages', () => {
     let shown = 0
     for (const s of sections) {
       const md = markdown.get(s.page) ?? ''
-      const raws = md.replace(/<!--[\s\S]*?-->/g, '').split('\n').map((r) => r.trim())
+      const raws = withoutComments(md).split('\n').map((r) => r.trim())
       // Each word of its text and its tables once, as search reads it
       // ("restart," and "restart" are one), and one in none of them, as a
       // word found only in code or the heading is: the section's first line.
