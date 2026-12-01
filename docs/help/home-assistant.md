@@ -32,7 +32,7 @@ The built-in ntfy integration signs in with your user name and password and make
 Skirl's tests make the calls Home Assistant 2026.11.3's integration makes, through aiontfy 0.8.6, the library it uses: sign in, make the token, follow the topic, send. What that means for you:
 
 - **The token it makes has the rights of the person it signs in as**: every topic they may read or send to, not only this one. It is named "Home Assistant", never expires, and is listed in that person's **Settings → Access tokens**; **Revoke** there cuts Home Assistant off. Once it has the token, the integration uses it rather than the password.
-- **So sign it in as a person made for it** rather than as yourself, above all if you are an admin. An admin adds one in **Admin → People** → **Add person**, then on the topic's **Access** tab adds that user name with **Can read** and **Can send**. It needs both: Home Assistant follows the topic as well as sending to it, and without read access following it is refused. [Adding a person](people.md#adding-a-person)
+- **So sign it in as a person made for it** rather than as yourself, above all if you are an admin. An admin adds one in **Admin → People** → **Add person** ([Adding a person](people.md#adding-a-person)), then on the topic's **Access** tab adds that user name with **Can read** and **Can send**. It needs both: Home Assistant follows the topic as well as sending to it, and without read access following it is refused.
 - **The server version** shows in Home Assistant only when the person is an admin: Skirl tells its version to admins only. Nothing else depends on it.
 
 ## What a message looks like

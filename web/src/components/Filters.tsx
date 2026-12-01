@@ -27,7 +27,7 @@ export function Filters({ value, onChange, onMarkAllRead, markAllDisabled, sched
         </button>
       ))}
       {onMarkAllRead && (
-        <button type="button" className="btn btn-ghost mark-all" disabled={markAllDisabled} onClick={onMarkAllRead}>
+        <button type="button" className="btn btn-outline mark-all" disabled={markAllDisabled} onClick={onMarkAllRead}>
           Mark all read
         </button>
       )}

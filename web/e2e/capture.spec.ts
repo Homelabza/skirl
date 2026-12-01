@@ -190,7 +190,7 @@ test('saving over a template asks first; the newest five are kept', async ({ bro
   await name.fill('cap-saved')
   await save.click()
   await expect(page.getByRole('group', { name: 'Replace cap-saved?' })).toContainText('A template saved here is already called cap-saved.')
-  await page.getByRole('button', { name: 'Keep it, pick another name' }).click()
+  await page.getByRole('group', { name: /^Replace / }).getByRole('button', { name: 'Cancel' }).click()
   expect(((await (await admin.get('/api/v1/admin/templates')).json()) as { templates: { name: string; message: string | null }[] }).templates.find((t) => t.name === 'cap-saved')?.message).toBe('x')
   // Another name for a built-in: never a template's name.
   await name.fill('auto')
@@ -231,7 +231,7 @@ test('New template asks before saving over a template, and refuses auto and forg
   await name.fill('tpl-kept')
   await save.click()
   await expect(ed.getByRole('group', { name: 'Replace tpl-kept?' })).toContainText('A template saved here is already called tpl-kept.')
-  await ed.getByRole('button', { name: 'Keep it, pick another name' }).click()
+  await ed.getByRole('group', { name: /^Replace / }).getByRole('button', { name: 'Cancel' }).click()
   await expect(page).toHaveURL(/\/admin\/templates\/new$/)
   expect(await message('tpl-kept')).toBe('kept')
   // This server's copy of a built-in, and a built-in: each says so.

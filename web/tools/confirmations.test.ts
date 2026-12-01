@@ -5,13 +5,15 @@
 // draws the button that does what cannot be undone as danger (.btn-danger).
 // Here, in the source: every danger button in web/src has a way back
 // beside it, in the same group of elements (its parent, or the fragment it
-// is shown in): a button or a dialog's Close that reads Cancel or Keep
-// (the app's two words for it). That covers the questions a press alone
-// does not bring up, which the layout test's walk (e2e/confirmChecks.ts)
-// cannot reach: a proxy save that would sign people out, a template name
-// already taken, the tokens made before a password change. The walk
-// presses them all on every route, and holds the way back to sending
-// nothing and leaving the page as it was.
+// is shown in): a button or a dialog's Close that reads Cancel, the app's
+// one word for it (docs/specs/P1.md, section 1, decision 2; it had five:
+// Cancel, Keep, Keep it, "Keep it, pick another name" and Keep them all).
+// That covers the questions a press alone does not bring up, which the
+// layout test's walk (e2e/confirmChecks.ts) cannot reach: a proxy save
+// that would sign people out, a template name already taken, the tokens
+// made before a password change. The walk presses them all on every
+// route, holds the way back to Cancel too, and to sending nothing and
+// leaving the page as it was.
 
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join, relative } from 'node:path'
@@ -20,6 +22,20 @@ import { describe, expect, it } from 'vitest'
 
 const ROOT = new URL('../..', import.meta.url).pathname
 const SRC = join(ROOT, 'web/src')
+
+/**
+ * Words that offer a way back, whatever they say, so that one that is not
+ * Cancel is found and refused, not missed.
+ */
+const WAY_BACK = /^(Cancel|Keep\b.*|Back|Close|Stay\b.*|No\b.*|Leave it\b.*|Don’t\b.*)$/
+
+/**
+ * Where the way back may be other than Cancel, and why: only where Cancel
+ * would be ambiguous because the action itself is a cancellation (decision
+ * 2). None: no danger button in the app cancels something. (A scheduled
+ * message's Cancel acts at once, and is not drawn as danger.)
+ */
+const NOT_CANCEL: { file: string; words: string; wayBack: string; why: string }[] = []
 
 /** Danger buttons with nothing to cancel, and why: shown from the start and off until armed (the walk checks they are off). */
 const STANDING: { file: string; words: string; why: string }[] = [
@@ -93,7 +109,7 @@ function dangerButtons(): Danger[] {
       for (const { node: other } of elements(group)) {
         if (other === node || !/(^button$|\.Close$)/.test(elementName(other))) continue
         const w = wordsOf(other)
-        if (/^(Cancel|Keep\b.*)$/.test(w)) wayBack = w
+        if (WAY_BACK.test(w)) wayBack = w
       }
       out.push({ file: rel, where: `${rel}:${src.slice(0, node.start).split('\n').length}`, words: wordsOf(node), wayBack, disabled: !!attr('disabled') })
     }
@@ -112,9 +128,18 @@ describe('a destructive confirmation', () => {
     expect(found.length).toBeGreaterThanOrEqual(9)
   })
 
-  it('has a way back beside it: Cancel or Keep', () => {
-    const without = found.filter((d) => !d.wayBack && !standing(d)).map((d) => `${d.where}: "${d.words}" has no Cancel or Keep beside it`)
+  it('has a way back beside it, and it reads Cancel', () => {
+    const without = found.filter((d) => !d.wayBack && !standing(d)).map((d) => `${d.where}: "${d.words}" has no Cancel beside it`)
     expect(without).toEqual([])
+    const named = found
+      .filter((d) => d.wayBack && d.wayBack !== 'Cancel' && !NOT_CANCEL.some((n) => n.file === d.file && d.words.includes(n.words) && n.wayBack === d.wayBack))
+      .map((d) => `${d.where}: "${d.words}" has "${d.wayBack}" beside it, not Cancel`)
+    expect(named).toEqual([])
+  })
+
+  it('finds a way back that is not Cancel', () => {
+    for (const w of ['Keep', 'Keep it', 'Keep it, pick another name', 'Keep them all', 'Back', 'Stay and save', 'No, keep it']) expect(WAY_BACK.test(w), w).toBe(true)
+    for (const w of ['Delete for good', 'Revoke now', 'Replace them', 'Send a test']) expect(WAY_BACK.test(w), w).toBe(false)
   })
 
   it('without one, only where nothing was begun: shown from the start and off until armed', () => {

@@ -28,7 +28,7 @@ docker compose up -d
 Give each one with `-e`. To change one, remove the container and run it again with the new value; the data stays in its volume.
 
 ```sh
-docker run -d --name skirl -p 8080:8080 -v skirl-data:/data -e SKIRL_BASE_URL=https://notify.example.com ghcr.io/homelabza/skirl:1.0.0-rc.2
+docker run -d --name skirl -p 8080:8080 -v skirl-data:/data -e SKIRL_BASE_URL=https://notify.example.com ghcr.io/homelabza/skirl:1.0.0-rc.3
 ```
 
 ### With systemd
@@ -72,7 +72,7 @@ Made from the program itself, so it is always complete.
 | Flag | Environment | Default | What it does |
 |---|---|---|---|
 | `--base-url` | `SKIRL_BASE_URL` | none | public address of this server, e.g. https://notify.example.com; given here it cannot be changed in the web app |
-| `--behind-proxy` | `SKIRL_BEHIND_PROXY` | `false` | read client addresses from X-Forwarded-For sent by --trusted-proxies; given here it cannot be changed in the web app |
+| `--behind-proxy` | `SKIRL_BEHIND_PROXY` | `false` | read client addresses from X-Forwarded-For sent by `--trusted-proxies`; given here it cannot be changed in the web app |
 | `--data-dir` | `SKIRL_DATA_DIR` | `./data` | directory for the database, attachments and generated secrets |
 | `--database-url` | `SKIRL_DATABASE_URL` | none | PostgreSQL connection URL (empty: SQLite in the data dir) |
 | `--dev-web` | `SKIRL_DEV_WEB` | none | development only: proxy the web app to this Vite dev server, e.g. http://localhost:5173 |

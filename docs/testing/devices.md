@@ -160,6 +160,8 @@ Help: a clear or a delete takes a notification already showing away "until the n
 
 ## Android Chrome
 
+Not yet run.
+
 | Check | Steps | Result | Notes |
 |---|---|---|---|
 | Enable | Open the address in Chrome, sign in, Settings card → **Allow notifications**, accept. Optionally ⋮ → **Add to Home screen → Install** | | |
@@ -204,6 +206,8 @@ On Windows, and on a Mac if you have Edge there. Edge's push service is Microsof
 
 ## Desktop Firefox
 
+Not yet run.
+
 | Check | Steps | Result | Notes |
 |---|---|---|---|
 | Enable | Settings card → **Allow notifications**, accept the prompt | | |
@@ -221,19 +225,25 @@ On Windows, and on a Mac if you have Edge there. Edge's push service is Microsof
 
 On macOS. Safari 18.5 and later shows the notification Skirl declares in the push itself, as the iPhone does.
 
+Run by the owner: every row below passed.
+
+| Date | Skirl | macOS | Safari |
+|---|---|---|---|
+| 2026-12-01 | 1.0.0-rc.2 | | |
+
 | Check | Steps | Result | Notes |
 |---|---|---|---|
-| Enable | Settings card → **Allow notifications**, accept the prompt. Also try **File → Add to Dock** and enable it in the Dock app | | |
-| Test notification received | Close the tab (or the Dock app); press **Send a test** from another device: it arrives, and the admin's result says "The device confirmed it" | | |
-| Ordinary message received | Run the priority-5 curl. Open the message: "received" means Safari ran the service worker for the mutable push. If it stays "sent", Safari showed the push itself without running it: note it, see the iPhone row on `mutable`, and run **Check this device** | | |
-| Badge | Dock app: the Dock icon shows the unread count | | |
-| Action buttons | Send the two-button message: expect no buttons (Safari shows none on web notifications) | | |
-| Delete closes or replaces | Send **Delete me**, delete it: it stays until **Next one** arrives or Skirl is opened, then goes | | |
-| "Check this device" all green | **Settings → Notifications → Check this device**: all six lines pass | | |
-| Tapping opens the message | Click the notification | | |
-| Mute stops it | Mute, publish: no notification; "skipped: muted" | | |
-| Locked screen | Lock, publish: what shows on the lock screen or after unlock | | |
-| The iPhone's delete checks | Skirl in Safari with notifications on: the first, second and fifth checks of [Deleted and cleared messages](#deleted-and-cleared-messages) | | |
+| Enable | Settings card → **Allow notifications**, accept the prompt. Also try **File → Add to Dock** and enable it in the Dock app | ✅ | |
+| Test notification received | Close the tab (or the Dock app); press **Send a test** from another device: it arrives, and the admin's result says "The device confirmed it" | ✅ | |
+| Ordinary message received | Run the priority-5 curl. Open the message: "received" means Safari ran the service worker for the mutable push. If it stays "sent", Safari showed the push itself without running it: note it, see the iPhone row on `mutable`, and run **Check this device** | ✅ | |
+| Badge | Dock app: the Dock icon shows the unread count | ✅ | |
+| Action buttons | Send the two-button message: expect no buttons (Safari shows none on web notifications) | ✅ | |
+| Delete closes or replaces | Send **Delete me**, delete it: it stays until **Next one** arrives or Skirl is opened, then goes | ✅ | |
+| "Check this device" all green | **Settings → Notifications → Check this device**: all six lines pass | ✅ | |
+| Tapping opens the message | Click the notification | ✅ | |
+| Mute stops it | Mute, publish: no notification; "skipped: muted" | ✅ | |
+| Locked screen | Lock, publish: what shows on the lock screen or after unlock | ✅ | |
+| The iPhone's delete checks | Skirl in Safari with notifications on: the first, second and fifth checks of [Deleted and cleared messages](#deleted-and-cleared-messages) | ✅ | |
 
 ## When a check fails
 

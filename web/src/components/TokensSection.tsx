@@ -26,7 +26,7 @@ export function SecretOnce({ token, onDone }: { token: Token; onDone: () => void
       <p className="strong">Copy the secret for “{token.name}” now. It will not be shown again.</p>
       <div className="secret-row">
         <code className="mono secret-value">{token.token}</code>
-        <CopyButton text={token.token ?? ''} label="Copy" className="btn btn-primary btn-small" />
+        <CopyButton text={token.token ?? ''} label="Copy" />
       </div>
       <div>
         <button type="button" className="btn btn-ghost btn-small" onClick={onDone}>
@@ -153,7 +153,7 @@ function TokenItem({ t, now, onSecret }: { t: Token; now: Date; onSecret: (t: To
       </div>
       <div className="token-actions">
         {!editing && (
-          <button type="button" className="btn btn-ghost btn-small" onClick={() => setEditing(true)} aria-label={`Rename ${t.name}`}>
+          <button type="button" className="btn btn-outline btn-small" onClick={() => setEditing(true)} aria-label={`Rename ${t.name}`}>
             Rename
           </button>
         )}
@@ -174,7 +174,7 @@ function TokenItem({ t, now, onSecret }: { t: Token; now: Date; onSecret: (t: To
               Revoke now
             </button>
             <button type="button" className="btn btn-ghost btn-small" onClick={() => setConfirm(false)}>
-              Keep
+              Cancel
             </button>
           </>
         ) : (

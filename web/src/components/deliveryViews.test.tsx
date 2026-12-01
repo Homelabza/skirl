@@ -80,15 +80,22 @@ describe('the delivery log', () => {
         </QueryClientProvider>,
       )
     }
-    const chip = (h: string) => /aria-pressed="true">([^<]*) only ✕<\/button>/.exec(h)?.[1]
+    const chip = (h: string) => text(/aria-pressed="true">([^<]*) only ✕<\/button>/.exec(h)?.[1] ?? '')
 
-    it('by the name in its rows', () => {
-      expect(chip(log([{ ...(F.logRow as LogRow), status: 'failed' }]))).toBe('Skirl app on iPhone')
+    // And whose, as the rows name the person (the polish list before
+    // 1.0.0: two people's "Chrome on macOS" read alike).
+    it('by the name in its rows, and whose', () => {
+      expect(chip(log([{ ...(F.logRow as LogRow), status: 'failed' }]))).toBe("owner's Skirl app on iPhone")
     })
     it('from everyone’s devices when no row matches', () => {
       const h = log([], F.adminDevices.rows as AdminDeviceRow[])
-      expect(chip(h)).toBe('Skirl app on iPhone')
+      expect(chip(h)).toBe("owner's Skirl app on iPhone")
       expect(text(h)).toContain('Nothing matches these filters.')
+    })
+    it("as two people's devices of one name read apart", () => {
+      const sams = (F.adminDevices.rows as AdminDeviceRow[]).map((r) => (r.device_id === 2 ? { ...r, user: 'sam', label: 'Chrome on macOS' } : r))
+      expect(chip(log([], sams))).toBe("sam's Chrome on macOS")
+      expect(chip(log([{ ...(F.logRow as LogRow), user: 'sam', device: 'Chrome on macOS' }]))).toBe("sam's Chrome on macOS")
     })
     it('as removed when it is no longer there', () => {
       const h = log([], (F.adminDevices.rows as AdminDeviceRow[]).filter((r) => r.device_id !== 2))
@@ -97,7 +104,7 @@ describe('the delivery log', () => {
       expect(h).not.toMatch(/Device 2\b/)
     })
     it('never by its id, though it has no name', () => {
-      expect(chip(log([{ ...(F.logRow as LogRow), device: '' }]))).toBe('Unnamed device')
+      expect(chip(log([{ ...(F.logRow as LogRow), device: '' }]))).toBe("owner's unnamed device")
     })
   })
 
@@ -196,6 +203,14 @@ describe('Diagnostics → Devices', () => {
     expect(t).toContain(
       "Last error, 3 h ago: Skirl's code on the device could not show a notification: TypeError (Call to showNotification() while handling a `push` event did not include NotificationOptions that specify a valid defaultAction url)",
     )
+  })
+
+  // The polish list before 1.0.0: an unnamed device's cell was blank.
+  it('names an unnamed device as the delivery log and Settings → Devices do, a person without one by their browser', () => {
+    const cell = (h: string) => text(/<td data-label="Device">(.*?)<\/td>/.exec(h)?.[1] ?? '')
+    expect(cell(row({ ...rows[0], label: '' }))).toBe('Unnamed device')
+    expect(cell(row(rows[0]))).toBe('Skirl app on iPhone')
+    expect(cell(row({ user_id: 9, user: 'bob', label: 'No device yet', state: 'off', reason: 'Signed in, but notifications are not on in any browser yet.' } as AdminDeviceRow))).toBe('No device yet')
   })
 
   it('shows an up-to-date device without the mark, and one that never reported', () => {

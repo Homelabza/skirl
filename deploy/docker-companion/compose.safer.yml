@@ -1,5 +1,6 @@
-# Skirl's Docker companion (docs/help/docker.md), the safer form: a socket
-# proxy lets it read events and containers, and refuses everything else.
+# Skirl's Docker companion (the Docker containers page of Help, in your
+# Skirl), the safer form: a socket proxy lets it read events and
+# containers, and refuses everything else.
 services:
   socket-proxy:
     image: docker.io/wollomatic/socket-proxy:1.14.0@sha256:fead157c4de4092461267092be49c993c2e6dd296a54c89ed04b8c870016b045
@@ -17,7 +18,7 @@ services:
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]
   skirl-docker:
-    image: ghcr.io/homelabza/skirl-docker:1.0.0-rc.2
+    image: ghcr.io/homelabza/skirl-docker:1.0.0-rc.3
     restart: unless-stopped
     depends_on: [socket-proxy]
     environment:

@@ -124,11 +124,20 @@
   scroll-margin-top: 16px;
 }
 
-/* A heading and its own link, which copies its address. */
+/* A heading and its own link, which copies its address: the "#" follows
+   the heading's last word, also on a heading that wraps (as a flex item it
+   stood at the column's right edge). The heading wraps as text does; the
+   line never breaks between it and the "#" (the row's nowrap), so the "#"
+   never starts a line of its own. The "#" is a box of its own, as before:
+   not a link inside running text. */
 .help-heading {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
+  display: block;
+  white-space: nowrap;
+}
+
+.help-md .help-heading :is(h1, h2, h3, h4) {
+  display: inline;
+  white-space: normal;
 }
 
 .help-heading-1 {
@@ -158,7 +167,8 @@
 }
 
 .heading-link {
-  flex: none;
+  display: inline-block;
+  margin-left: 4px;
   padding: 0 4px;
   border-radius: 4px;
   color: var(--text-2);
@@ -171,14 +181,21 @@
   color: var(--accent-text);
 }
 
-/* What a command prints: apart from it, nothing to copy, so it wraps. */
+/* What a command prints: apart from it, nothing to copy, so it wraps, but
+   only at a space; a word longer than the box, such as a line of JSON,
+   scrolls whole instead of breaking ("backu / ps" until P1). HelpMarkdown
+   puts each word in a .code-word, and makes a box that scrolls one the
+   keyboard reaches. */
 .help-md .code-output .code-head {
   min-height: 32px;
 }
 
 .help-md .code-output .code {
   white-space: pre-wrap;
-  overflow-wrap: anywhere;
+}
+
+.help-md .code-output .code-word {
+  white-space: nowrap;
 }
 
 /* The index: every page under its group, with one line. */
@@ -257,20 +274,24 @@
   margin: 0 0 16px;
 }
 
-.help-md table {
-  display: block;
+/* A table too wide for its column (on a phone) scrolls sideways in a box of
+   its own, which HelpMarkdown makes a named region the keyboard reaches; its
+   words stay whole (docs/specs/P1.md, section 1). */
+.help-md .help-table {
   max-width: 100%;
   margin: 0 0 16px;
   overflow-x: auto;
+}
+
+.help-md table {
   border-collapse: collapse;
   font-size: 14px;
 }
 
 .help-md th,
 .help-md td {
-  /* A long address breaks at the edge, but a column is never narrower
-     than its words (RC1: anywhere stood an error code one digit to a
-     line); on a phone, below, any word may break. */
+  /* A column is never narrower than its words (RC1: anywhere stood an
+     error code one digit to a line, and P1 found "--bas e-url" on a phone). */
   overflow-wrap: break-word;
   padding: 6px 10px;
   border: 1px solid var(--line);
@@ -283,16 +304,27 @@
   font-weight: 600;
 }
 
+/* A name in a table (code without a space: a flag, a variable, a code, a
+   path) is never broken, not even after a hyphen: "--base-url" stays on
+   one line (HelpMarkdown marks it). Code with spaces wraps at them; a
+   list of names (127.0.0.0/8,::1/128) only after a comma. */
+.help-md :is(td, th) .code-name {
+  overflow-wrap: normal;
+  white-space: nowrap;
+}
+
 @media (max-width: 760px) {
   .help {
     grid-template-columns: 1fr;
     gap: 16px;
   }
-  /* A phone's width: a long word or address breaks rather than widen the table. */
-  .help-md th,
-  .help-md td,
+  /* A phone's width: a long address in a sentence breaks at the edge. In a
+     table it does not: the table scrolls instead (above). */
   .help-md code {
     overflow-wrap: anywhere;
+  }
+  .help-md :is(td, th) code {
+    overflow-wrap: break-word;
   }
   .help-nav {
     position: static;

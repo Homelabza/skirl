@@ -13,6 +13,7 @@
 //	                                             and the version, schema, Go and files' revision Help's example outputs say (helpfacts.go)
 //	go run ./scripts/release doc-images          the names the documents give Skirl's image (installdocs.go)
 //	go run ./scripts/release moving-tags VERSION [PUBLISHED...]   the image tags that move to VERSION (tags.go)
+//	go run ./scripts/release check-published [VERSION]   published.json against GitHub's releases (checkpublished.go)
 //
 // Builds are reproducible: -trimpath, no VCS stamp, the commit's own time as
 // the build date, and archives with sorted entries, fixed owners and the
@@ -144,6 +145,11 @@ func main() {
 		if tags, err = MovingTags(os.Args[2], os.Args[3:]); err == nil && len(tags) > 0 {
 			fmt.Println(strings.Join(tags, "\n"))
 		}
+	case "check-published":
+		if len(os.Args) > 3 {
+			usage()
+		}
+		err = checkPublished(strings.Join(os.Args[2:], ""))
 	case "check-image":
 		if len(os.Args) != 3 {
 			usage()
@@ -179,7 +185,7 @@ func main() {
 }
 
 func usage() {
-	fmt.Fprintln(os.Stderr, "usage: release build VERSION DIR | notes [VERSION] | check-image FILE | version [file] | check-bump BASE | notices | install-docs | doc-images | moving-tags VERSION [PUBLISHED...]")
+	fmt.Fprintln(os.Stderr, "usage: release build VERSION DIR | notes [VERSION] | check-image FILE | version [file] | check-bump BASE | notices | install-docs | doc-images | moving-tags VERSION [PUBLISHED...] | check-published [VERSION]")
 	os.Exit(2)
 }
 

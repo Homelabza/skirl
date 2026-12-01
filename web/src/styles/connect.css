@@ -141,8 +141,11 @@
   color: var(--text-2);
 }
 
-/* The Send tab's setup, inside a step: no second frame. */
+/* The Send tab's setup, inside a step: no second frame. Its flex-basis is
+   a width beside "Latest here" on a topic's page; in this column it would
+   be a height, 520 px however short the steps (e2e/emptySpace.ts). */
 .connect-step .send {
+  flex: none;
   padding: 0;
   border: 0;
 }

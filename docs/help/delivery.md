@@ -14,7 +14,7 @@ There are no lines at all when:
 
 The message itself is always in the inbox, whatever its lines say.
 
-## How "received" is confirmed
+## How “received” is confirmed
 
 A notification carries a one-time code, sealed inside the push so that only the device can read it. When the notification reaches the device, Skirl's code there sends the code back to Skirl first, before anything else it does with it. Only then does the line turn **received**, and the device turns **Receiving** in **Settings → Devices**. If a step after that fails, the line says so too: [Shown, but Skirl's code on the device failed](#shown-but-skirls-code-on-the-device-failed).
 
@@ -170,11 +170,11 @@ The filters at the top:
 
 - **Status** (**Any** or one of the five) applies at once.
 - **Person** (a user name) and **Topic** (a topic name) apply with **Filter**. A name nobody has shows "Nothing matches these filters." A topic leaves test notifications out.
-- A device picked from the **Device** column shows by its name, as **Old phone only ✕**; click it to show every device again. A device removed since shows as **A removed device only ✕**, and the log says "That device was removed, and its lines with it."
+- A device picked from the **Device** column shows by whose it is and its name, as **ann's Old phone only ✕** (the user name the **Person** column shows); click it to show every device again. A device removed since shows as **A removed device only ✕**, and the log says "That device was removed, and its lines with it."
 - **Clear** takes every filter off.
 
 The filters are part of the page's address, so a filtered view can be bookmarked or sent to another admin.
 
-A line is kept as long as its message (the topic's **Keep messages (days)**), a test notification's for 7 days, and goes when its device is removed. **Open the failed deliveries** on Diagnostics opens the log with **Status** set to **Failed** ([Notifications are getting through](diagnostics.md#notifications-are-getting-through)).
+A line is kept as long as its message (the topic's **Keep messages**), a test notification's for 7 days, and goes when its device is removed. **Open the failed deliveries** on Diagnostics opens the log with **Status** set to **Failed** ([Notifications are getting through](diagnostics.md#notifications-are-getting-through)).
 
 **Admin → Diagnostics → Recent deliveries** sums up the last messages in a sentence each, such as "Reached 2 of 4 devices. sam's iPhone skipped (muted), priya's Firefox waiting.": [Diagnostics](diagnostics.md#recent-deliveries). **Admin → Overview** counts the day's deliveries.

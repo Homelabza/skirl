@@ -7,7 +7,7 @@ import { StatusIcon } from '../components/StatusIcon.tsx'
 import { ago } from '../lib/ago.ts'
 import { errorText } from '../lib/errors.ts'
 import { useNow } from '../lib/useNow.ts'
-import { serverVerdict } from '../setup/serverChecks.ts'
+import { serverVerdict, statusLook } from '../setup/serverChecks.ts'
 import { AdminPage } from './AdminPage.tsx'
 import { approxDuration, SECOND_MS } from '../lib/duration.ts'
 import { bytes, devicesText, plural, sum } from './format.ts'
@@ -90,7 +90,8 @@ export function Overview() {
  * headline starts with, from the same run (setup/serverChecks.ts). A run
  * older than half an hour is never shown as current: opening the page has
  * started a new one, and the line says so until it ends (docs/specs/T1a.md,
- * section 2).
+ * section 2). Its icon and mark are those its checks' cards have there
+ * (statusLook).
  */
 function DiagnosticsLine() {
   const last = useLastDiagnostics()
@@ -100,9 +101,10 @@ function DiagnosticsLine() {
   const run = v.checks ? last.data?.last : null
   const checking = !!last.data?.running
   const text = [v.text, run ? `Checked ${ago(run.at, now)}${checking ? ', checking again…' : '.'}` : ''].filter(Boolean).join(' ')
+  const look = statusLook(v.status)
   return (
-    <p className={`overview-diag${v.kind === 'failed' ? ' is-problem' : ''}`}>
-      <StatusIcon kind={v.kind} />
+    <p className={`overview-diag${look.problem ? ' is-problem' : ''}`}>
+      <StatusIcon kind={look.icon} />
       <span>{text}</span>
       <Link to="/admin/diagnostics">Open Diagnostics</Link>
     </p>

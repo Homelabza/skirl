@@ -18,13 +18,25 @@
 
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { type Browser, request as apiRequest, type Locator, type Page } from '@playwright/test'
+import { adminProblems } from './adminChecks.ts'
+import { alikeProblems } from './alikeChecks.ts'
+import { codeBoxProblems } from './codeBoxes.ts'
 import { walkConfirmations } from './confirmChecks.ts'
 import { contrastProblems } from './contrastChecks.ts'
+import { copyButtonProblems } from './copyButtons.ts'
+import { emojiProblems } from './emojiChecks.ts'
+import { emptySpaceProblems } from './emptySpace.ts'
 import { startSkirl } from './firstload.ts'
+import { groupButtonProblems } from './groupButtons.ts'
+import { headerEdgeProblems } from './headerEdges.ts'
+import { movedWhenLoaded } from './heldChunk.ts'
 import { axe, expect, test, watch } from './helpers.ts'
 import { GO_STYLE_TIME } from '../src/lib/duration.ts'
+import { helpProblems } from './helpChecks.ts'
 import { layoutProblems, sidebarProblems } from './layoutChecks.ts'
+import { notFoundProblems } from './notFoundChecks.ts'
 import { SETUP_HEADERS } from './setupToken.ts'
+import { heldSpinners } from './spinners.ts'
 import { goStyleTimes } from './timeText.ts'
 
 const PORT = Number(process.env.SKIRL_E2E_LAYOUT_PORT ?? 18560)
@@ -57,6 +69,8 @@ function routes(): string[] {
     '/topics/alerts-uptime?tab=send',
     '/topics/alerts-uptime?tab=access',
     '/topics/alerts-uptime?tab=settings',
+    // A sender's values with Copy, the topic's name long enough to wrap on a phone.
+    '/topics/layout-01-a-longer-topic-name?tab=send&sender=uptime-kuma',
     '/search?q=disk',
     '/settings',
     '/settings/notifications',
@@ -66,6 +80,8 @@ function routes(): string[] {
     '/settings/password',
     '/connect',
     '/connect?sender=curl',
+    // Step 3 for a sender with short steps: the card no taller than they are.
+    '/connect?sender=curl&topic=backups',
     '/connect?sender=grafana&topic=alerts-uptime',
     // T1b: Any webhook, with a body caught for the template builder.
     '/connect?sender=webhook&topic=alerts-uptime',
@@ -136,7 +152,8 @@ test.beforeAll(async () => {
   const sent = await admin.post('/api/v1/messages', { data: { topic: 'alerts-uptime', title: 'Mail server: SMTP port 25 not responding', message: '3 failed checks.', priority: 5 } })
   expect(sent.status()).toBe(200)
   await admin.post('/api/v1/messages', { data: { topic: 'nas', title: 'Disk 3: reallocated sectors rising', message: 'SMART attribute 5 went from 8 to 24.', priority: 4 } })
-  await admin.post('/api/v1/messages', { data: { topic: 'backups', title: 'Nightly backup finished', message: 'pve-01 → offsite. 14 VMs, no errors.' } })
+  // Tagged heavy_check_mark, an emoji the emoji fonts draw black (emojiChecks.ts).
+  await admin.post('/api/v1/messages', { data: { topic: 'backups', title: 'Nightly backup finished', message: 'pve-01 → offsite. 14 VMs, no errors.', tags: ['heavy_check_mark'] } })
   const tok = await admin.post('/api/v1/tokens', { data: { name: 'layout', topic: '', can_read: false, can_publish: true } })
   const token = ((await tok.json()) as { token: string }).token
   // An urgent message with two buttons, the first drawn as primary and the
@@ -179,8 +196,8 @@ test.beforeAll(async () => {
 
 test.afterAll(() => skirl?.stop())
 
-async function themed(browser: Browser, theme: (typeof THEMES)[number], size: (typeof WIDTHS)[number], user?: { username: string; password: string }) {
-  const ctx = await browser.newContext({ baseURL: ORIGIN, viewport: { width: size.width, height: size.height }, colorScheme: theme, deviceScaleFactor: 1 })
+async function themed(browser: Browser, theme: (typeof THEMES)[number], size: (typeof WIDTHS)[number], user?: { username: string; password: string }, more: { serviceWorkers?: 'block' } = {}) {
+  const ctx = await browser.newContext({ baseURL: ORIGIN, viewport: { width: size.width, height: size.height }, colorScheme: theme, deviceScaleFactor: 1, ...more })
   await ctx.addInitScript((t) => {
     try {
       localStorage.setItem('skirl.theme', t)
@@ -220,29 +237,46 @@ async function unreadLineAgrees(page: Page, desktop: boolean) {
 }
 
 /** The controls the contrast check measured, by the test running (so a check that finds nothing to measure is noticed). */
-const tally = { measured: 0, sampled: 0 }
+const tally = { measured: 0, sampled: 0, emoji: 0 }
 
 async function check(page: Page, where: string, desktop: boolean) {
   const found = [...(await page.evaluate(layoutProblems, { desktop })), ...(desktop ? await page.evaluate(sidebarProblems) : [])]
+  found.push(...(await page.evaluate(alikeProblems)))
+  // Every Copy drawn one way, no box much taller than its content, code
+  // boxes naming their language as Help does, nothing in a header drawn past
+  // its edges, and a group's buttons drawn alike.
+  for (const more of [copyButtonProblems, emptySpaceProblems, codeBoxProblems, headerEdgeProblems, groupButtonProblems]) found.push(...(await page.evaluate(more)))
   // No time as Go writes it ("1m0s"), but on the help page of the template
   // functions, which read and write Go's forms as ntfy's do (tools/helpTimes.test.ts).
   if (!where.startsWith('/help/template-functions')) found.push(...(await page.evaluate(goStyleTimes, GO_STYLE_TIME.source)).map((t) => `a time as Go writes it, ${t}`))
+  // A help page's tables, "It prints" boxes and headings (helpChecks.ts); every tag emoji, from its pixels (emojiChecks.ts).
+  if (where.startsWith('/help')) found.push(...(await page.evaluate(helpProblems, { desktop })))
+  const emoji = await emojiProblems(page)
+  tally.emoji += emoji.measured
   const contrast = await contrastProblems(page)
   tally.measured += contrast.measured
   tally.sampled += contrast.sampled
-  return [...found, ...contrast.problems].map((p) => `${where}: ${p}`)
+  return [...found, ...emoji.problems, ...contrast.problems].map((p) => `${where}: ${p}`)
 }
 
 for (const theme of THEMES) {
   for (const size of WIDTHS) {
     test(`every route at ${size.width} px, ${theme}`, async ({ browser }) => {
       const found: string[] = []
-      Object.assign(tally, { measured: 0, sampled: 0 })
+      Object.assign(tally, { measured: 0, sampled: 0, emoji: 0 })
       const { ctx, page, problems } = await themed(browser, theme, size, ADMIN)
       for (const path of routes()) {
         await open(page, path)
         found.push(...(await check(page, path, size.desktop)))
         if (path === '/inbox') await unreadLineAgrees(page, size.desktop)
+        // The connection test's spinners, held running; then step 5's Copy
+        // link. Only its Copy is checked there: this server has no public
+        // address saved, so step 5's QR code is not drawn.
+        if (path === '/setup') {
+          found.push(...(await heldSpinners(page)))
+          await open(page, '/setup?step=5')
+          found.push(...(await page.evaluate(copyButtonProblems)).map((p) => `/setup?step=5: ${p}`))
+        }
         // A device this Skirl does not have (it has none): the filter says
         // so, never "Device 1" (the RC1 last pass, item 10).
         if (path.endsWith('device=1')) await expect(page.getByRole('button', { name: 'A removed device only ✕' })).toBeVisible()
@@ -274,12 +308,22 @@ for (const theme of THEMES) {
           found.push(...(await check(page, `${path}, Delete pressed`, size.desktop)))
         }
       }
+      // Overview beside Diagnostics (e2e/adminChecks.ts).
+      found.push(...(await adminProblems(page, open)))
+      // One not-found page, as the admin, a member and signed out (e2e/notFoundChecks.ts).
+      const checked = (p: Page, where: string) => check(p, where, size.desktop)
+      found.push(...(await notFoundProblems(page, 'admin', open, checked)))
       await ctx.close()
+      const member = await themed(browser, theme, size, { username: 'one', password: memberPassword('one') })
+      found.push(...(await notFoundProblems(member.page, 'member', open, checked)))
+      await member.ctx.close()
+      problems.push(...member.problems)
       const out = await themed(browser, theme, size)
       for (const path of SIGNED_OUT) {
         await open(out.page, path)
         found.push(...(await check(out.page, `${path} (signed out)`, size.desktop)))
       }
+      found.push(...(await notFoundProblems(out.page, 'signed out', open, checked)))
       await out.ctx.close()
       expect(found).toEqual([])
       expect([...problems, ...out.problems]).toEqual([])
@@ -289,6 +333,8 @@ for (const theme of THEMES) {
       console.log(`contrast, ${size.width} px, ${theme}: ${tally.measured} controls measured, ${tally.sampled} sampled from their pixels`)
       expect(tally.measured, 'controls whose boundary was measured').toBeGreaterThan(size.desktop ? 1000 : 500)
       expect(tally.sampled, 'checkboxes and radios sampled from their pixels').toBeGreaterThan(20)
+      // The inbox's ✔ and Help → Message features' table, at least.
+      expect(tally.emoji, 'tag emoji measured from their pixels').toBeGreaterThan(10)
     })
   }
 }
@@ -554,3 +600,25 @@ test('Connect never calls an existing topic new: the list late, a name typed, to
   await ctx.close()
   expect(problems).toEqual([])
 })
+
+// The polish round before 1.0.0: on a phone a subscribed topic's header was
+// drawn without its Notifications button, whose code comes on demand, and
+// everything under it moved down when it came. Its chunk is held until the
+// page has drawn (e2e/heldChunk.ts).
+for (const theme of THEMES) {
+  test(`a topic's page on a phone does not move when its Notifications button arrives, ${theme}`, async ({ browser }) => {
+    const { ctx, page, problems } = await themed(browser, theme, WIDTHS[3], ADMIN, { serviceWorkers: 'block' })
+    const topic = (await (await page.request.get('/api/v1/topics/alerts-uptime')).json()) as { subscribed: boolean }
+    expect(topic.subscribed, 'the admin subscribes to alerts-uptime, so a phone shows the button').toBe(true)
+    const first = page.locator('.topic-messages article[data-message]').first()
+    const moved = await movedWhenLoaded(page, '/topics/alerts-uptime', /\/assets\/TopicNotificationsSheet-[^/]*\.js$/, first, page.getByRole('button', { name: /^Notifications/ }), {
+      header: page.locator('header.topic-header'),
+      title: page.locator('h1'),
+      tabs: page.getByRole('tablist'),
+      'the first message': first,
+    })
+    await ctx.close()
+    expect(moved).toEqual([])
+    expect(problems).toEqual([])
+  })
+}

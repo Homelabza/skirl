@@ -6,6 +6,7 @@ import (
 	"flag"
 	"fmt"
 	"os"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -21,6 +22,11 @@ var configDocs = map[string]string{
 	"commands":    "../../docs/help/commands.md",
 }
 
+// A flag named in a flag's text, written as code in the table, so that a
+// phone never breaks it over two lines ("sent by -" / "-trusted-proxies"
+// until P1; web/src/styles/help.css keeps a name in code whole).
+var flagInText = regexp.MustCompile(`(^|\s)(--[a-z][a-z-]*[a-z])`)
+
 func flagRows(fs *flag.FlagSet, env func(name string) string) string {
 	var b strings.Builder
 	b.WriteString("| Flag | Environment | Default | What it does |\n|---|---|---|---|\n")
@@ -34,7 +40,8 @@ func flagRows(fs *flag.FlagSet, env func(name string) string) string {
 		if name := env(f.Name); name != "" {
 			e = "`" + name + "`"
 		}
-		fmt.Fprintf(&b, "| `--%s` | %s | %s | %s |\n", f.Name, e, def, strings.ReplaceAll(usage, "|", "\\|"))
+		usage = flagInText.ReplaceAllString(strings.ReplaceAll(usage, "|", "\\|"), "$1`$2`")
+		fmt.Fprintf(&b, "| `--%s` | %s | %s | %s |\n", f.Name, e, def, usage)
 	})
 	return b.String()
 }

@@ -39,7 +39,7 @@ export function DeleteMessage({ message: m, open, onOpenChange }: { message: Mes
             <button type="button" className="btn btn-danger" disabled={del.isPending} onClick={() => del.mutate(m, { onSuccess: () => onOpenChange(false) })}>
               {del.isPending ? 'Deleting…' : 'Delete'}
             </button>
-            <AlertDialog.Close className="btn btn-outline">Keep it</AlertDialog.Close>
+            <AlertDialog.Close className="btn btn-outline">Cancel</AlertDialog.Close>
           </div>
         </AlertDialog.Popup>
       </AlertDialog.Portal>

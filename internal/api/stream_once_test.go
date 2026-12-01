@@ -400,7 +400,7 @@ func TestStreamTestsAreListed(t *testing.T) {
 }
 
 // TestRepeatedTestsExist: every name in testdata/repeat_tests.txt, which
-// CI's race job runs 50 times with the stream tests, is a test of this
+// CI's race jobs run 50 times with the stream tests, is a test of this
 // package, so the list cannot quietly run nothing.
 func TestRepeatedTestsExist(t *testing.T) {
 	b, err := os.ReadFile("testdata/repeat_tests.txt")

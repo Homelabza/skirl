@@ -191,7 +191,7 @@ function Danger({ person: p, name, lastAdmin, onGone }: { person: Person; name: 
               Delete {p.username} now
             </button>
             <button type="button" className="btn btn-ghost btn-small" onClick={() => setConfirm(false)}>
-              Keep
+              Cancel
             </button>
           </>
         ) : (

@@ -33,6 +33,8 @@ import { Diagnostics } from './Diagnostics.tsx'
 // and read as a person reads them. Any two places that say different
 // things fail: the cards' titles, counts and icons, the check lines behind
 // them, the device list, Recent deliveries, the headline, Overview's line
+// (its icon and mark too: the polish list before 1.0.0 found a person not
+// receiving a red cross there and an amber triangle on the Devices card)
 // and figures, and the Admin count.
 
 type Scene = { name: string; now: number; diagnostics: DiagnosticsState; devices: AdminDevices; recent: RecentDelivery[]; overview: Partial<OverviewData> }
@@ -106,12 +108,13 @@ type Row = { person: string; device: boolean; status: string; marks: string; tex
 type Places = {
   headline: string
   checked: string
-  cards: Record<CardId, { icon: string; title: string; sub: string; whatToDo: boolean }>
+  cards: Record<CardId, { icon: string; problem: boolean; title: string; sub: string; whatToDo: boolean }>
   lines: Record<CardId, Line[]>
   header: string
   rows: Row[]
   recent: { at: number; sentence: string }[]
   overview: string
+  overviewLook: { icon: string; problem: boolean }
   figures: Record<string, { title: string; sub: string }>
   count: number
 }
@@ -142,7 +145,7 @@ function render(c: Case): Places {
     const icon = first(label ?? el, hasClass('status-icon'))?.attrs.class.match(/status-(ok|warning|failed)/)?.[1] ?? 'running'
     // "Hide" on the card that is open.
     const button = first(el, (e) => e.tag === 'button' && (text(e) === 'What to do' || text(e) === 'Hide'))
-    cards[LABELS[text(label)]] = { icon, title: text(first(el, hasClass('diag-card-title'))), sub: text(first(el, hasClass('diag-card-sub'))), whatToDo: !!button }
+    cards[LABELS[text(label)]] = { icon, problem: hasClass('is-problem')(el), title: text(first(el, hasClass('diag-card-title'))), sub: text(first(el, hasClass('diag-card-sub'))), whatToDo: !!button }
   }
   const lines = {} as Places['lines']
   for (const [id, h] of opened) {
@@ -172,6 +175,8 @@ function render(c: Case): Places {
   for (const el of all(ov, hasClass('diag-card'))) {
     figures[text(first(el, hasClass('diag-card-label')))] = { title: text(first(el, hasClass('diag-card-title'))), sub: text(first(el, hasClass('diag-card-sub'))) }
   }
+  const line = first(ov, hasClass('overview-diag'))
+  const overviewLook = { icon: first(line ?? ov, hasClass('status-icon'))?.attrs.class.match(/status-(ok|warning|failed)/)?.[1] ?? 'none', problem: !!line && hasClass('is-problem')(line) }
   return {
     headline: text(first(page, hasClass('page-sub'))),
     checked: text(first(first(page, hasClass('diag-run'))!, (e) => e.tag === 'span')),
@@ -181,6 +186,7 @@ function render(c: Case): Places {
     rows,
     recent,
     overview: text(first(ov, hasClass('overview-diag'))),
+    overviewLook,
     figures,
     count: Number(text(first(html(<Count />), hasClass('admin-count')))),
   }
@@ -218,6 +224,20 @@ function disagreements(c: Case, p: Places): string[] {
   } else {
     say(/^(Checking the server…|The last server checks are from .*: run them again to see how it is now\.|The server checks have not run yet\.)/.test(headline), `no current run, the headline says "${headline}"`)
     say(p.count === people, `no current run, the Admin count is ${p.count}`)
+  }
+
+  // Overview's line draws what it names as the cards draw it: the worst of
+  // the server checks that need attention (a person not receiving is what
+  // the devices check warns for), marked as a problem as those cards are;
+  // with no current run, a triangle, unmarked unless someone is not receiving.
+  const attention = [...server.filter(needsAttention), ...(people > 0 ? [{ status: 'warn' }] : [])] as Line[]
+  const look = current || people > 0 ? { icon: attention.length ? ICON[worst(attention)] : 'ok', problem: attention.length > 0 } : { icon: 'warning', problem: false }
+  say(p.overviewLook.icon === look.icon && p.overviewLook.problem === look.problem, `Overview's line is ${JSON.stringify(p.overviewLook)}, its checks ${JSON.stringify(look)}`)
+  // A card whose only problems are server checks looks as Overview's line does when it is the only one.
+  const troubled = CARDS.filter((id) => p.lines[id].some(needsAttention))
+  if (current && troubled.length === 1 && p.lines[troubled[0]].filter(needsAttention).every((l) => SERVER_IDS.includes(l.check))) {
+    const card = p.cards[troubled[0]]
+    say(card.icon === p.overviewLook.icon && card.problem === p.overviewLook.problem, `the ${troubled[0]} card is ${card.icon}${card.problem ? ', marked' : ''}; Overview's line, naming it, ${p.overviewLook.icon}${p.overviewLook.problem ? ', marked' : ''}`)
   }
 
   // Each card and the check lines behind it.
@@ -380,6 +400,10 @@ describe('Diagnostics, Overview and the Admin count say the same', () => {
       // RC1, item 7: a row is every person's device, read by any admin, so
       // what it says is about the device it names, never the reader's own.
       for (const r of p.rows) expect(`${r.person}: ${r.texts}`).not.toMatch(OWN_BROWSER)
+      // A card's second line starts as a sentence does (the polish list
+      // before 1.0.0: "nothing published…", "the device list…"), the HTTPS
+      // card's host name aside.
+      for (const id of CARDS) if (id !== 'https' && p.cards[id].sub) expect(p.cards[id].sub, `the ${id} card`).toMatch(/^[\p{Lu}\d]/u)
       for (const id of CARDS) seen.titles.add(`${id}: ${p.cards[id].title.replace(/^\d+ /, 'N ')}`)
       for (const l of Object.values(p.lines).flat()) seen.states.add(`${l.check} ${l.status}`)
     })

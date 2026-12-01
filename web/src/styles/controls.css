@@ -83,6 +83,13 @@
   align-items: center;
 }
 
+/* Beside the chips, bordered as they are and as tall (44 px on a phone,
+   as every button there). */
+.mark-all {
+  height: 36px;
+  padding: 0 14px;
+}
+
 .segmented {
   display: flex;
   border: 1px solid var(--control-line);

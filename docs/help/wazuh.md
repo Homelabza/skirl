@@ -20,7 +20,7 @@ A custom integration on the Wazuh manager posts each alert from the level you pi
    #!/bin/sh
    # SPDX-License-Identifier: AGPL-3.0-only
    #
-   # Skirl's Wazuh integration (docs/specs/T1b.md, section 3). Wazuh's
+   # Skirl's Wazuh integration (the Wazuh page of Help, in your Skirl). Wazuh's
    # integrator runs this with the alert file, the <api_key> and the
    # <hook_url>; it runs custom-skirl.py, beside it, with Wazuh's own Python.
    # Install both in /var/ossec/integrations/, owned root:wazuh, mode 750.
@@ -40,9 +40,9 @@ A custom integration on the Wazuh manager posts each alert from the level you pi
    cat > /var/ossec/integrations/custom-skirl.py <<'SKIRL_EOF'
    # SPDX-License-Identifier: AGPL-3.0-only
    #
-   # Skirl's Wazuh integration (docs/specs/T1b.md, section 3): posts each alert
-   # Wazuh hands it, unchanged, as JSON to a Skirl topic's address, with the
-   # token as a Bearer header. Run by custom-skirl (beside it) as
+   # Skirl's Wazuh integration (the Wazuh page of Help, in your Skirl): posts
+   # each alert Wazuh hands it, unchanged, as JSON to a Skirl topic's address,
+   # with the token as a Bearer header. Run by custom-skirl (beside it) as
    #
    #   custom-skirl.py <alert file> <api_key> <hook_url> [debug] [options file] ...
    #
@@ -103,11 +103,11 @@ A custom integration on the Wazuh manager posts each alert from the level you pi
 
    NAME = "custom-skirl"
    # The revision of these two files: a number of their own, raised by one
-   # when their content changes, and only then, whatever the release
-   # (web/src/topic/upgrades/wazuh.json). It goes in the User-Agent, so a
+   # when their content changes, and only then, whatever the release (After an
+   # upgrade, on the Wazuh page of Help). It goes in the User-Agent, so a
    # topic's Send to this topic tab can say whether they are the current ones
    # and which steps to repeat if not, and --check-setup prints it first.
-   REVISION = 5
+   REVISION = 6
    TIMEOUT = 10  # seconds, at most, for the whole post
    WAZUH = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))  # /var/ossec
    LOG = os.path.join(WAZUH, "logs", "integrations.log")
@@ -222,7 +222,7 @@ A custom integration on the Wazuh manager posts each alert from the level you pi
        if token == "" or TOKEN.match(token):
            return None
        if "\u2022" in token:
-           return "<api_key> is the placeholder Skirl shows before a token is made (tk_ and dots), not a token: make one on the topic's Send to this topic tab, then run the configure step again"
+           return "<api_key> has dots in it, so it is not a token: until there is one, the topic's Send to this topic tab shows a box where the token goes; make one there with New token, then run the configure step it shows"
        return "<api_key> is not a Skirl token (%d characters; a token is tk_ and 29 letters and digits): copy it again from the topic's Send to this topic tab" % len(token)
 
 
@@ -732,7 +732,7 @@ A custom integration on the Wazuh manager posts each alert from the level you pi
    ```
 
    ```text
-   files: revision 5
+   files: revision 6
    ossec.conf: one custom-skirl block
    address: https://notify.example.com/wazuh
    token: a Skirl token
@@ -795,12 +795,13 @@ To set it up again, with your values: **Open your setup** at the top of this pag
 <!-- generated:upgrades -->
 ## After an upgrade
 
-Wazuh’s files have a revision of their own, a number raised by one when their content changes and only then: the files above are revision 5. An upgrade of Skirl that leaves them as they are asks nothing of the Wazuh side. Each revision is listed with the steps above to repeat on files older than it; installing the current files once covers every revision since theirs.
+Wazuh’s files have a revision of their own, a number raised by one when their content changes and only then: the files above are revision 6. An upgrade of Skirl that leaves them as they are asks nothing of the Wazuh side. Each revision is listed with the steps above to repeat on files older than it; installing the current files once covers every revision since theirs.
 
 A topic’s **Send to this topic** tab says which revision the Wazuh files sending to it are and, unless they are the current one, the steps to repeat. Files say their revision from revision 5 on, and the setup check prints it first; older files say nothing, so the tab lists every revision for them.
 
 | Revision | What changed | Repeat |
 |---|---|---|
+| 6 | Words only: the comments name Help pages, not files in Skirl's repository, and the refusal of a token with dots says what the Send tab shows now. The files work as before, so ossec.conf's block, its token and the running manager are kept: no configure step, no restart. | Steps 1 and 2 |
 | 5 | Each delivery ends within its time however slowly a server answers, no redirect is followed, a plain http:// address to another machine is warned about, and the files tell Skirl which they are. | Steps 1, 2, 5 and 6 |
 | 4 | The configure step, run as root, never follows a link in /var/ossec/etc or /var/ossec/logs, and never writes into a file it did not make. | Steps 1 to 6 |
 | 3 | Running the configure step again keeps the first copy of ossec.conf, the one from before Skirl. | Steps 1 and 2 |
@@ -938,7 +939,7 @@ The configure step, the checks and every delivery check `<hook_url>` and `<api_k
 | `<hook_url> must start with https:// or http://` | Write the whole address, `https://` included. |
 | `<hook_url> has no server name`, `has no topic after the server's name` | The address must be the topic's: `https://notify.example.com/wazuh?template=wazuh`. |
 | `<api_key> is empty` | Run the configure step with a token. |
-| `<api_key> is the placeholder Skirl shows before a token is made (tk_ and dots), not a token: …` | Press **New token** in the app, then copy the configure step again. |
+| `<api_key> has dots in it, so it is not a token: …` | Until there is a token, the app shows a box where the configure step goes. Press **New token** (or **Rotate**), then copy the step again. |
 | `<api_key> is not a Skirl token (… characters; a token is tk_ and 29 letters and digits): …` | Copy the token again, whole, from the app. |
 | `<level> must be a number from 0 to 16` | Only the configure step says this: copy it from the app again. |
 

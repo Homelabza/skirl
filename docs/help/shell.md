@@ -13,7 +13,7 @@ A small `notify` function for shell scripts and cron jobs: call it when a job is
 <!-- generated:steps -->
 A function for scripts and cron jobs. It works as copied; a SKIRL_TOKEN set in the environment is used instead of the token on its first line.
 
-```shell
+```sh
 # The token. A SKIRL_TOKEN set in the environment (crontab, systemd unit, .env) wins; then the next line can go.
 SKIRL_TOKEN="${SKIRL_TOKEN:-tk_replace_with_your_token}"
 notify() {

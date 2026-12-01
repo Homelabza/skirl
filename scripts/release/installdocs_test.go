@@ -3,6 +3,7 @@
 package main
 
 import (
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"slices"
@@ -74,7 +75,7 @@ func TestInstallDocsAreCurrent(t *testing.T) {
 // installDocsTree copies every file install-docs reads into a new
 // directory, as the repository has them: the documents, and the sources of
 // Help's facts (VERSION, set by setVersion; go.mod and the migrations;
-// custom-skirl.py is in deploy/).
+// custom-skirl.py is in deploy/; published.json, set by publish).
 func installDocsTree(t *testing.T) string {
 	t.Helper()
 	files, err := InstallDocFiles(ciRepoRoot)
@@ -85,7 +86,7 @@ func installDocsTree(t *testing.T) string {
 	if err != nil || len(migrations) == 0 {
 		t.Fatalf("migrations: %v %v", migrations, err)
 	}
-	files = append(files, "VERSION", "go.mod")
+	files = append(files, "VERSION", "go.mod", publishedFile)
 	for _, m := range migrations {
 		files = append(files, filepath.ToSlash(filepath.Join(migrationsDir, filepath.Base(m))))
 	}
@@ -133,9 +134,35 @@ func setVersion(t *testing.T, dir, version string) []string {
 	return changed
 }
 
+// publish adds version to dir's published.json, as publishing its release
+// does (by hand, once the draft is published).
+func publish(t *testing.T, dir, version string) {
+	t.Helper()
+	file := filepath.Join(dir, publishedFile)
+	b, err := os.ReadFile(file)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var table struct {
+		Doc      string            `json:"_"`
+		Versions []string          `json:"versions"`
+		Never    map[string]string `json:"never"`
+	}
+	if err := json.Unmarshal(b, &table); err != nil {
+		t.Fatal(err)
+	}
+	table.Versions = append(table.Versions, version)
+	if b, err = json.MarshalIndent(table, "", "  "); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(file, b, 0o600); err != nil {
+		t.Fatal(err)
+	}
+}
+
 // What a reader is given, for one version: tag is what to install,
-// version what names that one release.
-func checkInstallDocs(t *testing.T, dir, version, tag string) {
+// version what names that one release, previous the one going back names.
+func checkInstallDocs(t *testing.T, dir, version, tag, previous string) {
 	t.Helper()
 	read := func(rel string) string {
 		b, err := os.ReadFile(filepath.Join(dir, rel))
@@ -179,17 +206,34 @@ func checkInstallDocs(t *testing.T, dir, version, tag string) {
 	has("docs/install.md", "imagetools inspect ghcr.io/homelabza/skirl:"+version+"\n", 1)
 	has("docs/install.md", "`image: ghcr.io/homelabza/skirl:"+version+"@sha256:<digest>`", 1)
 	has("docs/install.md", "build-in-images.sh "+version+" out", 1)
-	// The going-back example stays an older release's, whatever VERSION says.
-	has("docs/help/upgrading.md", "ghcr.io/homelabza/skirl:1.0.0 restore", 1)
+	// Upgrading without Docker unpacks this version's archive; going back
+	// runs the version published before it, and restores the copy this
+	// version made before it changed the database (P1, section 2, item 4).
+	same := 0
+	if previous == version {
+		same = 1 // the first release published: going back names itself
+	}
+	has("docs/help/upgrading.md", "restart the service, here for "+version+":\n", 1)
+	has("docs/help/upgrading.md", "\ntar -xzf skirl_"+version+"_linux_amd64.tar.gz\n", 1)
+	has("docs/help/upgrading.md", "\nsudo install -m 0755 skirl_"+version+"_linux_amd64/skirl ", 1+same)
+	has("docs/help/upgrading.md", "\nsudo install -m 0755 skirl_"+previous+"_linux_amd64/skirl ", 1+same)
+	has("docs/help/upgrading.md", "with the older image (here "+previous+")", 1)
+	has("docs/help/upgrading.md", "--entrypoint /skirl ghcr.io/homelabza/skirl:"+previous+" restore --force --data-dir /data /data/backups/skirl-before-"+version+"-20261201T090000Z.db\n", 1)
+	has("docs/help/upgrading.md", "set `image: ghcr.io/homelabza/skirl:"+previous+"` in `compose.yml`", 1)
+	has("docs/help/upgrading.md", "run the same line with `:"+previous+"` in place of its tag", 1)
+	has("docs/help/upgrading.md", "/var/lib/skirl/backups/skirl-before-"+version+"-20261201T090000Z.db\n", 1)
+	has("docs/help/upgrading.md", "(`ghcr.io/homelabza/skirl:"+version+"@sha256:…`)", 1)
 	// What skirl version prints, and a build that is not VERSION's own (RC1, last pass, 6).
 	has("docs/help/commands.md", "```text\nskirl "+version+"\ncommit ", 1)
 	has("docs/help/upgrading.md", "as in `"+version+"+97140aeda559`", 1)
 	// The guide's sentence on which tags exist when does not change.
 	has("docs/install.md", "Which tags exist when: a version's own tag (`1.0.0-rc.1`, `1.0.0`) from the moment its release run publishes it", 1)
-	// And no image of Skirl's under a tag that does not exist then.
-	for _, rel := range []string{"README.md", "docs/install.md", "deploy/docker-compose.yml", "docs/help/docker.md", "docs/help/backup.md"} {
+	// And no image of Skirl's under a tag that does not exist then: VERSION's
+	// own, the tag that moves to it, and on the page that goes back the one
+	// published before it.
+	for _, rel := range []string{"README.md", "docs/install.md", "deploy/docker-compose.yml", "docs/help/docker.md", "docs/help/backup.md", "docs/help/upgrading.md"} {
 		for _, m := range imageRef.FindAllStringSubmatch(read(rel), -1) {
-			if m[1] != tag && m[1] != version {
+			if m[1] != tag && m[1] != version && (rel != "docs/help/upgrading.md" || m[1] != previous) {
 				t.Errorf("VERSION %s: %s names %s", version, rel, m[0])
 			}
 		}
@@ -198,21 +242,31 @@ func checkInstallDocs(t *testing.T, dir, version, tag string) {
 
 // RC1, section 3: a release candidate's documents name its own version, and
 // 1.0.0's the release form, with nothing edited by hand between them:
-// install-docs run on a copy of the files, VERSION after VERSION.
+// install-docs run on a copy of the files, VERSION after VERSION. Going
+// back names the version published before (P1, section 2, item 4): each
+// step's release is published before the next, as the repository's list
+// says 1.0.0-rc.2 was (1.0.0-rc.1 never was).
 func TestInstallDocsFollowVERSION(t *testing.T) {
 	dir := installDocsTree(t)
-	for _, step := range []struct{ version, tag string }{
-		{"1.0.0-rc.1", "1.0.0-rc.1"},
-		{"1.0.0-rc.2", "1.0.0-rc.2"},
-		{"1.0.0", "1"},
-		{"1.0.1-rc.1", "1.0.1-rc.1"},
-		{"1.0.1", "1"},
-		{"1.1.0", "1"},
-		{"2.0.0-rc.1", "2.0.0-rc.1"},
-		{"2.0.0", "2"},
+	for _, step := range []struct {
+		version, tag, previous string
+		published              bool
+	}{
+		{"1.0.0-rc.1", "1.0.0-rc.1", "1.0.0-rc.1", false},
+		{"1.0.0-rc.2", "1.0.0-rc.2", "1.0.0-rc.2", false},
+		{"1.0.0-rc.3", "1.0.0-rc.3", "1.0.0-rc.2", true},
+		{"1.0.0", "1", "1.0.0-rc.3", true},
+		{"1.0.1-rc.1", "1.0.1-rc.1", "1.0.0", true},
+		{"1.0.1", "1", "1.0.0", true},
+		{"1.1.0", "1", "1.0.1", true},
+		{"2.0.0-rc.1", "2.0.0-rc.1", "1.1.0", true},
+		{"2.0.0", "2", "1.1.0", true},
 	} {
 		changed := setVersion(t, dir, step.version)
-		checkInstallDocs(t, dir, step.version, step.tag)
+		checkInstallDocs(t, dir, step.version, step.tag, step.previous)
+		if step.published {
+			publish(t, dir, step.version)
+		}
 		// From one release to the next of the same major version, only
 		// the guide's own downloads and attestations change, and the
 		// version Help's examples of skirl version print.
@@ -231,7 +285,9 @@ func TestInstallDocsRefuseOtherTags(t *testing.T) {
 		"README.md":               "\nPinned: ghcr.io/homelabza/skirl:0.9.0@sha256:0123\n",
 		"docs/help/start-here.md": "\nAn old one: ghcr.io/homelabza/skirl-docker:0.9.0\n",
 		"docs/help/upgrading.md":  "\nThe newest of 1.0: ghcr.io/homelabza/skirl:1.0.4\n",
-		"docs/help/phones.md":     "\nhttps://github.com/homelabza/skirl/releases/download/v0.9.0/SHA256SUMS\n",
+		// A release named before it is published: today's going back at a pre-release.
+		"docs/help/backup.md": "\nGo back with ghcr.io/homelabza/skirl:1.0.0 restore\n",
+		"docs/help/phones.md": "\nhttps://github.com/homelabza/skirl/releases/download/v0.9.0/SHA256SUMS\n",
 	} {
 		file := filepath.Join(dir, rel)
 		b, err := os.ReadFile(file)
@@ -263,5 +319,64 @@ func TestInstallDocsRefuseOtherTags(t *testing.T) {
 	}
 	if b, _ := os.ReadFile(file); !strings.HasSuffix(string(b), "docker pull ghcr.io/homelabza/skirl:1.0.0-rc.1\n") {
 		t.Errorf("docs/help/commands.md ends %q", string(b)[len(b)-60:])
+	}
+}
+
+// P1, section 2, item 4: going back names the newest version published
+// before VERSION; for a release, the newest release before it if there is
+// one; the first published names itself.
+func TestPreviousVersion(t *testing.T) {
+	all := []string{"1.0.0-rc.2", "1.0.0-rc.3", "1.0.0", "1.0.1-rc.1", "1.0.1", "1.1.0"}
+	for _, c := range []struct {
+		version   string
+		published []string
+		want      string
+	}{
+		{"1.0.0-rc.3", []string{"1.0.0-rc.2"}, "1.0.0-rc.2"},
+		{"1.0.0", all, "1.0.0-rc.3"},      // the last release candidate
+		{"1.0.0", all[:1], "1.0.0-rc.2"},  // rc.3 not yet listed: the one before, which exists too
+		{"1.0.1", all, "1.0.0"},           // a release goes back to a release, not to 1.0.1-rc.1
+		{"1.0.1-rc.2", all, "1.0.1-rc.1"}, // a release candidate to the newest of all
+		{"1.2.0", all, "1.1.0"},
+		{"1.0.0-rc.2", all, "1.0.0-rc.2"}, // nothing published before it
+		{"1.0.0-rc.1", nil, "1.0.0-rc.1"},
+	} {
+		if got := PreviousVersion(c.version, c.published); got != c.want {
+			t.Errorf("PreviousVersion(%s, %v) = %s, want %s", c.version, c.published, got, c.want)
+		}
+	}
+	// The repository's own list: 1.0.0-rc.2 is published, 1.0.0-rc.1 never was.
+	published, err := ReadPublished(ciRepoRoot)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !slices.Contains(published, "1.0.0-rc.2") || slices.Contains(published, "1.0.0-rc.1") {
+		t.Errorf("published.json lists %v", published)
+	}
+	if got := PreviousVersion("1.0.0-rc.3", published); got != "1.0.0-rc.2" {
+		t.Errorf("1.0.0-rc.3 goes back to %s, want 1.0.0-rc.2", got)
+	}
+}
+
+// published.json lists only versions the release workflow publishes, each
+// once, and none of those it says were never published.
+func TestReadPublishedRefuses(t *testing.T) {
+	for body, want := range map[string]string{
+		`{"versions": ["v1.0.0"]}`:                                   "is not a version the release workflow publishes",
+		`{"versions": ["1.0.0-test.14"]}`:                            "is not a version the release workflow publishes",
+		`{"versions": ["1.0.0-rc.2", "1.0.0-rc.2"]}`:                 "lists 1.0.0-rc.2 twice",
+		`{"versions": ["1.0.0-rc.1"], "never": {"1.0.0-rc.1": "x"}}`: "as published, and as never published",
+		`{"versions": "1.0.0"}`:                                      "cannot unmarshal",
+	} {
+		dir := t.TempDir()
+		if err := os.MkdirAll(filepath.Join(dir, filepath.Dir(publishedFile)), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(dir, publishedFile), []byte(body), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := ReadPublished(dir); err == nil || !strings.Contains(err.Error(), want) {
+			t.Errorf("%s: %v, want %q", body, err, want)
+		}
 	}
 }

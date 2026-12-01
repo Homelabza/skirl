@@ -163,6 +163,18 @@ func TestTemplateCustomThreePart(t *testing.T) {
 	}
 }
 
+// A template file whose last line has no line break
+// (testdata/templates/compat-no-final-newline.yml, on purpose): ntfy loads
+// it, and Skirl reads it as if the line break were there
+// (internal/tmpl/yaml.go); the message is the same.
+func TestTemplateFileWithoutFinalLineBreak(t *testing.T) {
+	t.Parallel()
+	m := publish(t, topic(t), `{"alert": "HighCPU", "host": "web1"}`, map[string]string{"Template": "compat-no-final-newline"})
+	if m["title"] != "HighCPU" || m["message"] != "load high\non web1" {
+		t.Errorf("%v", m)
+	}
+}
+
 var budgetDiffers = map[string]bool{"limit/timeout-nested-range": true, "limit/timeout-pipeline": true}
 
 // As ntfy with every publish: NULs are removed from the text.

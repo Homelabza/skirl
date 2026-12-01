@@ -2,7 +2,7 @@
 # and answers plain HTTP on port 80 with a redirect to the same address on HTTPS.
 # Change notify.example.com, then: caddy reload --config /etc/caddy/Caddyfile
 # Skirl listens on 127.0.0.1:8080 (skirl serve --listen 127.0.0.1:8080).
-# Made from the setup wizard's fix table (web/src/setup/fixes.ts) and tested against the real proxy in CI (web/e2e/proxies.spec.ts).
+# Made from the setup wizard's fix table and tested against the real proxy in Skirl's CI.
 # HSTS: none here. Skirl sends it itself once you turn on Admin → Settings → HTTPS only, and turning it off there undoes it.
 
 {

@@ -144,8 +144,13 @@ function NewTopic() {
             </select>
           )}
         </Field>
-        <Field label="Keep messages (days)" hint={`Empty: ${d?.retention_days ?? 30}, the default.`}>
-          {(p) => <input {...p} className="input" type="number" min={1} max={3650} value={days} onChange={(e) => setDays(e.target.value)} />}
+        <Field label="Keep messages" hint={`Empty: ${d?.retention_days ?? 30}, the default.`}>
+          {(p) => (
+            <span className="input-unit">
+              <input {...p} className="input" type="number" min={1} max={3650} value={days} onChange={(e) => setDays(e.target.value)} />
+              <span className="muted small">days</span>
+            </span>
+          )}
         </Field>
         <p className="form-status admin-grid-wide" role="status" aria-live="polite">
           {create.isError ? <span className="form-error"><ErrorText error={create.error} /></span> : ''}

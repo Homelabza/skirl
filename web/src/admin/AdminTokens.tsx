@@ -103,7 +103,7 @@ function TokenRow({ k, now }: { k: Token; now: Date }) {
                 Revoke now
               </button>
               <button type="button" className="btn btn-ghost btn-small" onClick={() => setConfirm(false)}>
-                Keep
+                Cancel
               </button>
             </>
           ) : (

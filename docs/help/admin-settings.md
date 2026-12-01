@@ -21,11 +21,11 @@ A fixed setting cannot be saved here. What was saved before stays in the databas
 
 What new topics and new people get unless told otherwise. **Save** says "Saved. Applies from now on.": nothing that exists already changes.
 
-### Keep messages (days)
+### Keep messages
 
 How many days a new topic keeps its messages. **30** unless changed; 1 to 3650.
 
-It applies to every topic made from now on: by sending to a new name, from **Topics** or **Connect a system**, and from **Admin → Topics → New topic** when its **Keep messages (days)** is left empty. Topics that exist keep their own number; change one on that topic's **Settings** tab ([How long messages are kept](topics.md#how-long-messages-are-kept)).
+It applies to every topic made from now on: by sending to a new name, from **Topics** or **Connect a system**, and from **Admin → Topics → New topic** when its **Keep messages** is left empty. Topics that exist keep their own number; change one on that topic's **Settings** tab ([How long messages are kept](topics.md#how-long-messages-are-kept)).
 
 Raise it when people look back further than a month; lower it to keep the database small.
 

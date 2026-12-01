@@ -22,7 +22,9 @@ package main
 //
 // TestInstallDocsAreCurrent fails when a file differs from what
 // install-docs writes, or names a Skirl image or download that VERSION does
-// not give and installDocExamples does not list. CI's install and restore
+// not give, but for the version before it where a page goes back to that one
+// (installDocPrevious): so no example names a tag the release process will
+// not have published by the time a reader has VERSION. CI's install and restore
 // jobs build the image under the doc-images names alone, and fail when a
 // page they follow names another (test/installbox/run.sh,
 // scripts/ci/docker-restore.sh).
@@ -122,7 +124,9 @@ func replaceTags(text string, with func(tag, line string, pinned bool) (string, 
 }
 
 // InstallDocText is text, the file at rel (from the repository's root), as
-// install-docs writes it for version.
+// install-docs writes it for version. On a page that goes back, Help's
+// facts then put the version published before it where it is meant
+// (installDocPrevious).
 func InstallDocText(rel, text, version string) (string, error) {
 	tag, err := InstallTag(version)
 	if err != nil {
@@ -185,12 +189,11 @@ func InstallDocFiles(root string) ([]string, error) {
 	return slices.Compact(files), nil
 }
 
-// installDocExamples are the image references a page may name whatever
-// VERSION says: an older release named as an example, never as what to
-// install.
-var installDocExamples = map[string][]string{
-	// Going back from 1.0.1 to 1.0.0, and a digest-pinned image.
-	"docs/help/upgrading.md": {imageName + ":1.0.0"},
+// installDocPrevious are the pages that may name the image of the version
+// published before VERSION (PreviousVersion, Help's facts): going back to
+// it, never as what to install. Every other image they name is VERSION's.
+var installDocPrevious = map[string]bool{
+	"docs/help/upgrading.md": true,
 }
 
 // InstallDocChange is a file install-docs would change.
@@ -240,8 +243,8 @@ func InstallDocs(root string) (version string, changes []InstallDocChange, stray
 			changes = append(changes, InstallDocChange{rel, was, want})
 		}
 		for _, m := range imageRef.FindAllStringSubmatch(want, -1) {
-			if m[1] != tag && m[1] != version && !slices.Contains(installDocExamples[rel], m[0]) {
-				stray = append(stray, fmt.Sprintf("%s names %s: VERSION %s gives %s (or %s), and it is not among installDocExamples", rel, m[0], version, tag, version))
+			if m[1] != tag && m[1] != version && (!installDocPrevious[rel] || m[0] != imageName+":"+facts.Previous) {
+				stray = append(stray, fmt.Sprintf("%s names %s: VERSION %s gives %s (or %s; on the pages that go back, %s, the version published before it)", rel, m[0], version, tag, version, facts.Previous))
 			}
 		}
 		for _, m := range download.FindAllStringSubmatch(want, -1) {

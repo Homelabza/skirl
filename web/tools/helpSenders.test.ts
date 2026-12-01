@@ -13,7 +13,7 @@ import { describe, expect, it } from 'vitest'
 import { DOCKER_EVENT_GROUPS } from '../src/topic/dockerCompanion.ts'
 import { EXAMPLE_PARAMS, exampleSteps, setupMarkdown, upgradesMarkdown } from '../src/topic/senderHelp.ts'
 import { SENDERS } from '../src/topic/senders.ts'
-import type { Field, Rendered } from '../src/topic/snippets.ts'
+import { type Field, numberedSteps, type Rendered } from '../src/topic/snippets.ts'
 import { WEBHOOKS } from '../src/topic/webhookSnippets.ts'
 
 const ROOT = new URL('../..', import.meta.url).pathname
@@ -31,13 +31,16 @@ export function stepsMarkdown(intro: string, r: Rendered): string {
   if (r.kind === 'code') out.push(fence(r.language, r.text, ''), '')
   else if (r.kind === 'fields') out.push(fields(r.fields, ''), '')
   else {
-    r.steps.forEach((s, i) => {
-      out.push(`${i + 1}. ${s.text}`)
-      if (s.fields) out.push('', fields(s.fields, '   '))
-      if (s.code) out.push('', fence(s.code.language, s.code.text, '   '))
-      if (s.prints) out.push('', fence('text', s.prints, '   '))
-      out.push('')
-    })
+    // An alternative is a paragraph of the step it is drawn under, with no number of its own.
+    for (const { n, step, alternatives } of numberedSteps(r.steps)) {
+      for (const s of [step, ...alternatives]) {
+        out.push(s.alternative ? `   ${s.text}` : `${n}. ${s.text}`)
+        if (s.fields) out.push('', fields(s.fields, '   '))
+        if (s.code) out.push('', fence(s.code.language, s.code.text, '   '))
+        if (s.prints) out.push('', fence('text', s.prints, '   '))
+        out.push('')
+      }
+    }
   }
   return out.join('\n')
 }

@@ -225,6 +225,9 @@ describe('help pages', () => {
     expect(slug('When yours is not listed')).toBe('when-yours-is-not-listed')
     expect(slug('Title, priority and tags')).toBe('title-priority-and-tags')
     expect(slug('What "received" means')).toBe('what-received-means')
+    // Typographic quotes in a heading keep the anchor its straight ones made.
+    expect(slug('What “received” means')).toBe('what-received-means')
+    expect(slug('How “received” is confirmed')).toBe('how-received-is-confirmed')
     expect(slug('Tokens and access: [roles](x.md)')).toBe('tokens-and-access-roles')
     expect([...anchorsOf('# A\n## B\n```\n# not a heading\n```\n## B\n')]).toEqual(['a', 'b', 'b-1'])
   })

@@ -26,8 +26,13 @@ import { Topics } from './routes/Topics.tsx'
 // only ones a link to it may carry. web/tools/appLinks.test.ts resolves
 // every link a server check, a delivery status, an error or a help page can
 // produce against these routes, and checks the page reads each of these.
-// AdminNotFound is given the nearest page (adminNotFound, below).
-type AdminSection = Exclude<keyof typeof import('./admin/index.ts'), 'AdminNotFound'>
+//
+// An address with no page is one page, NotFound, inside the frame of the
+// part of the app it is in (docs/specs/P1.md, section 1, decision 3): the
+// app's (signed out, that frame asks for a sign-in first), or the admin
+// console's for an admin; a member at any admin address gets the app's
+// (routes/AdminShell.tsx).
+type AdminSection = keyof typeof import('./admin/index.ts')
 
 /** An admin section, from the console's own chunk. */
 const admin = (name: AdminSection) => async () => ({ Component: (await import('./admin/index.ts'))[name] })
@@ -40,11 +45,6 @@ const setup = async () => ({ Component: (await import('./routes/Setup.tsx')).Set
 const connect = async () => ({ Component: (await import('./routes/Connect.tsx')).Connect })
 // Help (docs/specs/T1a.md, section 6): the pages of docs/help/.
 const help = async () => ({ Component: (await import('./routes/Help.tsx')).Help })
-// No admin page at this address: in the console's chunk, told the nearest.
-const adminNotFound = async () => {
-  const { AdminNotFound } = await import('./admin/index.ts')
-  return { element: <AdminNotFound nearest={nearestPage} /> }
-}
 
 export const routes: RouteObject[] = [
   {
@@ -71,8 +71,8 @@ export const routes: RouteObject[] = [
           { path: 'templates/:name', lazy: admin('AdminTemplate') },
           { path: 'settings', lazy: admin('AdminSettings') },
           { path: 'settings/:section', lazy: admin('AdminSettingsSection') },
-          // Inside the console's frame, with its sections (an admin's only).
-          { path: '*', lazy: adminNotFound },
+          // Inside the console's frame (an admin's only).
+          { path: '*', element: <NotFound nearest={adminNearest} /> },
         ],
       },
       {
@@ -89,9 +89,10 @@ export const routes: RouteObject[] = [
           { path: '/help', lazy: help, handle: { query: ['q'] } },
           { path: '/help/:page', lazy: help },
           { path: '/m/:id', element: <MessageLink />, handle: { query: ['action'] } },
+          // Inside the app's frame, once signed in.
+          { path: '*', element: <NotFound nearest={nearestPage} /> },
         ],
       },
-      { path: '*', element: <NotFound nearest={nearestPage} /> },
     ],
   },
 ]
@@ -110,4 +111,10 @@ export function nearestPage(pathname: string): string {
     if (leaf && leaf.path !== '*') return at
   }
   return '/'
+}
+
+/** The same in the admin console, where /admin itself is Overview. */
+export function adminNearest(pathname: string): string {
+  const at = nearestPage(pathname)
+  return at === '/admin' ? '/admin/overview' : at
 }

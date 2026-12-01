@@ -1,4 +1,4 @@
-# Skirl as a systemd service, for the bare binary (docs/install.md).
+# Skirl as a systemd service, for the bare binary (see Documentation= below).
 #
 #   sudo install -m 0755 skirl /usr/local/bin/skirl
 #   sudo useradd --system --no-create-home --shell /usr/sbin/nologin skirl
@@ -11,8 +11,8 @@
 #   sudo journalctl -u skirl -o cat | grep setup_token | tail -n 1
 #
 # Data lives in /var/lib/skirl (StateDirectory). Skirl listens on
-# 127.0.0.1:8080 for a reverse proxy on the same machine (deploy/nginx,
-# deploy/caddy, deploy/traefik); change SKIRL_LISTEN to :8080 to serve it
+# 127.0.0.1:8080 for a reverse proxy on the same machine (the guide's
+# nginx, Caddy or Traefik); change SKIRL_LISTEN to :8080 to serve it
 # directly. Settings: systemctl edit skirl, then [Service] Environment=...
 [Unit]
 Description=Skirl notification server

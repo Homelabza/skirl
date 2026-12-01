@@ -8,7 +8,7 @@
 // be seen; serverChecks.test.ts fails for a check in the code without one.
 
 import { isOld } from '../api/setup.ts'
-import type { DiagnosticsState, ServerCheck } from '../api/types.ts'
+import type { CheckStatus, DiagnosticsState, ServerCheck } from '../api/types.ts'
 import { ago } from '../lib/ago.ts'
 
 export type ServerCheckId = ServerCheck['id']
@@ -34,6 +34,26 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
 /** A check that needs attention: it warns or fails (skipped does not). */
 export const needsAttention = (c: { status: string }) => c.status === 'warn' || c.status === 'fail'
 
+/** How a status is drawn: its icon (status is never colour alone, docs/SPEC.md, section 11), and whether it is marked as a problem. */
+export type StatusLook = { icon: 'ok' | 'warning' | 'failed'; problem: boolean }
+
+/**
+ * How a check's status, or the worst of several, is drawn on every admin
+ * page: a check that fails is a red cross, one that warns an amber
+ * triangle, both marked as a problem; one skipped (not checked) the
+ * triangle, unmarked; one that passes a tick; one still running, nothing
+ * yet. Diagnostics' cards and check lines, and Overview's line, all draw
+ * theirs with it, so one state never shows two ways (the polish list
+ * before 1.0.0: a person not receiving was a red cross on Overview and an
+ * amber triangle on the Devices card).
+ */
+export function statusLook(s: CheckStatus): StatusLook
+export function statusLook(s: CheckStatus | 'running'): StatusLook | null
+export function statusLook(s: CheckStatus | 'running'): StatusLook | null {
+  if (s === 'running') return null
+  return { icon: s === 'pass' ? 'ok' : s === 'fail' ? 'failed' : 'warning', problem: s === 'warn' || s === 'fail' }
+}
+
 export type ServerVerdict = {
   /** The checks of the run shown as current; null while there is none. */
   checks: ServerCheck[] | null
@@ -41,7 +61,14 @@ export type ServerVerdict = {
   warning: ServerCheck[]
   /** People with no device receiving (GET /admin/devices). */
   notReceiving: number
-  kind: 'ok' | 'warning' | 'failed'
+  /**
+   * The line's own status, the worst of what it names: a check that fails,
+   * one that warns or a person not receiving (as the devices check warns
+   * for them), else pass; skipped, not checked, while no run is current.
+   */
+  status: CheckStatus
+  /** Its icon, from statusLook. */
+  kind: StatusLook['icon']
   /** What both pages say, in the same words. */
   text: string
 }
@@ -58,7 +85,10 @@ export function serverVerdict(state: DiagnosticsState | undefined, notReceiving:
   const failing = checks?.filter((c) => c.status === 'fail') ?? []
   const warning = checks?.filter((c) => c.status === 'warn') ?? []
   const problems = [...failing, ...warning]
-  const kind = failing.length > 0 || notReceiving > 0 ? 'failed' : warning.length > 0 || !checks ? 'warning' : 'ok'
+  // A person not receiving is what the devices check warns about: a
+  // warning here too, never more (it was failed here, a warning on the card).
+  const status: CheckStatus = failing.length > 0 ? 'fail' : warning.length > 0 || notReceiving > 0 ? 'warn' : !checks ? 'skipped' : 'pass'
+  const kind = statusLook(status).icon
   let first: string
   if (!checks && state?.running) {
     first = 'Checking the server…'
@@ -76,7 +106,7 @@ export function serverVerdict(state: DiagnosticsState | undefined, notReceiving:
     first = `${plural(problems.length, 'server check needs', 'server checks need')} attention: ${names.join(', ')}.`
   }
   const people = notReceiving > 0 ? ` ${plural(notReceiving, 'person is', 'people are')} not receiving notifications.` : ''
-  return { checks, failing, warning, notReceiving, kind, text: first + people }
+  return { checks, failing, warning, notReceiving, status, kind, text: first + people }
 }
 
 /** The Admin link's count: failing server checks plus people not receiving. */

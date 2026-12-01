@@ -4,7 +4,7 @@
 # skirl-http sends plain HTTP on the entry point web (port 80) to the same address
 # on HTTPS; leave it out if that entry point redirects already (http.redirections).
 # Skirl listens on 127.0.0.1:8080 (skirl serve --listen 127.0.0.1:8080); in Docker, use its service name.
-# Made from the setup wizard's fix table (web/src/setup/fixes.ts) and tested against the real proxy in CI (web/e2e/proxies.spec.ts).
+# Made from the setup wizard's fix table and tested against the real proxy in Skirl's CI.
 # HSTS: none here. Skirl sends it itself once you turn on Admin → Settings → HTTPS only, and turning it off there undoes it.
 
 http:

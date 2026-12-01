@@ -18,8 +18,9 @@ An optional companion container watches Docker’s events and posts the ones wor
 1. Access to Docker’s socket is access to the whole host, and mounting it read-only does not change that. The safer form puts a socket proxy in front, which lets the companion read events and containers and refuses everything else. In a folder of its own, put this in compose.yml:
 
    ```yaml
-   # Skirl's Docker companion (docs/help/docker.md), the safer form: a socket
-   # proxy lets it read events and containers, and refuses everything else.
+   # Skirl's Docker companion (the Docker containers page of Help, in your
+   # Skirl), the safer form: a socket proxy lets it read events and
+   # containers, and refuses everything else.
    services:
      socket-proxy:
        image: docker.io/wollomatic/socket-proxy:1.14.0@sha256:fead157c4de4092461267092be49c993c2e6dd296a54c89ed04b8c870016b045
@@ -37,7 +38,7 @@ An optional companion container watches Docker’s events and posts the ones wor
        cap_drop: [ALL]
        security_opt: [no-new-privileges:true]
      skirl-docker:
-       image: ghcr.io/homelabza/skirl-docker:1.0.0-rc.2
+       image: ghcr.io/homelabza/skirl-docker:1.0.0-rc.3
        restart: unless-stopped
        depends_on: [socket-proxy]
        environment:
@@ -58,15 +59,16 @@ An optional companion container watches Docker’s events and posts the ones wor
 
    ```
 
-2. Or the simple form, which gives the companion the socket itself:
+   Or the simple form, which gives the companion the socket itself:
 
    ```yaml
-   # Skirl's Docker companion (docs/help/docker.md), the simple form: it reads
-   # Docker's socket itself. Access to the socket is access to the whole host,
-   # read-only or not; the safer form (compose.safer.yml) puts a proxy in front.
+   # Skirl's Docker companion (the Docker containers page of Help, in your
+   # Skirl), the simple form: it reads Docker's socket itself. Access to the
+   # socket is access to the whole host, read-only or not; the safer form, on
+   # the same page, puts a proxy in front.
    services:
      skirl-docker:
-       image: ghcr.io/homelabza/skirl-docker:1.0.0-rc.2
+       image: ghcr.io/homelabza/skirl-docker:1.0.0-rc.3
        restart: unless-stopped
        # The socket is root's: whoever can use it is root on the host.
        user: "0:0"
@@ -84,13 +86,13 @@ An optional companion container watches Docker’s events and posts the ones wor
 
    ```
 
-3. Start it, in that folder:
+2. Start it, in that folder:
 
    ```sh
    docker compose up -d
    ```
 
-4. Check it: it reaches Docker and Skirl, sends nothing, and lists what it watches.
+3. Check it: it reaches Docker and Skirl, sends nothing, and lists what it watches.
 
    ```sh
    docker compose exec skirl-docker /skirl-docker check
@@ -106,7 +108,7 @@ An optional companion container watches Docker’s events and posts the ones wor
    OK
    ```
 
-5. See a message: a container that crashes at once arrives as "skirl-crash-test crashed":
+4. See a message: a container that crashes at once arrives as "skirl-crash-test crashed":
 
    ```sh
    docker run --rm --name skirl-crash-test busybox:1.37 sh -c 'exit 3'

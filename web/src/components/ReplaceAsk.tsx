@@ -4,8 +4,8 @@ import { type Replacing, replacingText } from '../topic/captureTemplate.ts'
 
 /**
  * Before saving over a template there already: what it replaces, with
- * Replace and Keep it (docs/specs/T3.md, D11). A name a template cannot
- * have says why, with nothing to press.
+ * Replace and Cancel (docs/specs/T3.md, D11; Cancel, the app's one way
+ * back). A name a template cannot have says why, with nothing to press.
  */
 export function ReplaceAsk({ ask, pending, onReplace, onKeep }: { ask: Replacing; pending: boolean; onReplace: () => void; onKeep: () => void }) {
   return (
@@ -19,7 +19,7 @@ export function ReplaceAsk({ ask, pending, onReplace, onKeep }: { ask: Replacing
             Replace {ask.name}
           </button>
           <button type="button" className="btn btn-outline" onClick={onKeep}>
-            Keep it, pick another name
+            Cancel
           </button>
         </div>
       )}

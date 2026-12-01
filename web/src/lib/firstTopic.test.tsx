@@ -37,18 +37,44 @@ function topic(name: string, rights: Partial<Topic> = {}): Topic {
   }
 }
 
-/** The empty inbox's text, as it is drawn. */
-function shown(user: User, topics: Topic[]): string {
+/** The empty inbox as it is drawn. */
+function drawn(user: User, topics: Topic[]): string {
   const qc = new QueryClient()
-  const html = renderToStaticMarkup(
+  return renderToStaticMarkup(
     <QueryClientProvider client={qc}>
       <MemoryRouter>
         <FirstTopic user={user} topics={topics} origin={ORIGIN} />
       </MemoryRouter>
     </QueryClientProvider>,
   )
-  return html.replace(/<[^>]+>/g, ' ').replace(/&quot;/g, '"').replace(/\s+/g, ' ')
 }
+
+/** The empty inbox's text, as it is drawn. */
+function shown(user: User, topics: Topic[]): string {
+  return drawn(user, topics).replace(/<[^>]+>/g, ' ').replace(/&quot;/g, '"').replace(/\s+/g, ' ')
+}
+
+/** The placeholder of the form's Topic field, if it has one. */
+const placeholder = (user: User, topics: Topic[]) => /<input[^>]*placeholder="([^"]*)"/.exec(drawn(user, topics))?.[1] ?? null
+
+// The polish round before 1.0.0: the form's Topic placeholder named
+// alerts-uptime, a topic the person might only read, and the example sent
+// "Backup finished" whatever the topic. The placeholder is the example's
+// topic, which this person may send to, or none; the example's words fit
+// any topic.
+describe('the inbox with no topics, its suggestions', () => {
+  it('suggest the topic the example sends to, or none when no name is known to work', () => {
+    expect(placeholder(member(true), [topic('status', { can_publish: false })]), 'a member: any free-looking name may be taken').toBeNull()
+    expect(placeholder(member(true), [topic('status', { can_publish: false }), topic('nas')])).toBe('nas')
+    expect(placeholder(admin, [topic('backups', { run_by: 'sam' })])).toBe('backups-2')
+    expect(placeholder(admin, [topic('alerts-uptime', { can_publish: false })])).toBe('backups')
+  })
+
+  it('send words that fit any topic', () => {
+    for (const name of ['nas', 'cameras', 'alerts-uptime']) expect(shown(member(true), [topic(name)])).toContain(`curl -u sam -d "Hello from curl" ${ORIGIN}/${name}`)
+    expect(shown(admin, [topic('cameras')])).not.toContain('Backup finished')
+  })
+})
 
 describe('the inbox with no topics', () => {
   // What a member sees of the server in the walk-through: a public topic
@@ -80,7 +106,7 @@ describe('the inbox with no topics', () => {
     for (const may of [true, false]) {
       expect(firstSend(member(may), topics)).toEqual({ kind: 'topic', topic: 'nas' })
       const text = shown(member(may), topics)
-      expect(text).toContain(`curl -u sam -d "Backup finished" ${ORIGIN}/nas`)
+      expect(text).toContain(`curl -u sam -d "Hello from curl" ${ORIGIN}/nas`)
       expect(text).toContain('You may send to nas : subscribe to it there to have its messages here')
       expect(text.includes('Send a first message'), `the form, may make topics: ${may}`).toBe(may)
       expect(text, 'Connect leads somewhere: a topic to send to').toContain('Connect a system')
@@ -92,7 +118,7 @@ describe('the inbox with no topics', () => {
     // A topic a member runs refuses the admin's password until chosen (40375).
     const runByMember = topic('backups', { run_by: 'sam' })
     expect(firstSend(admin, [])).toEqual({ kind: 'new', topic: 'backups' })
-    expect(shown(admin, [])).toContain(`curl -u ops -d "Backup finished" ${ORIGIN}/backups`)
+    expect(shown(admin, [])).toContain(`curl -u ops -d "Hello from curl" ${ORIGIN}/backups`)
     expect(firstSend(admin, [runByMember])).toEqual({ kind: 'new', topic: 'backups-2' })
     expect(firstSend(admin, [runByMember, topic('Backups-2', { run_by: 'sam' })])).toEqual({ kind: 'new', topic: 'backups-3' })
     expect(firstSend(admin, [runByMember, topic('nas')])).toEqual({ kind: 'topic', topic: 'nas' })

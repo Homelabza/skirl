@@ -42,9 +42,12 @@ function TopicForm({ topic }: { topic: Topic }) {
         <Field label="Name shown" hint="Next to the topic's name in lists. Optional.">
           {(p) => <input {...p} className="input" value={display} onChange={(e) => setDisplay(e.target.value)} maxLength={128} />}
         </Field>
-        <Field label="Keep messages (days)" hint="1 to 3650. Applies to messages sent from now on.">
+        <Field label="Keep messages" hint="1 to 3650. Applies to messages sent from now on.">
           {(p) => (
-            <input {...p} className="input" type="number" min={1} max={3650} step={1} value={days} onChange={(e) => setDays(e.target.value)} required aria-invalid={!daysOk} />
+            <span className="input-unit">
+              <input {...p} className="input" type="number" min={1} max={3650} step={1} value={days} onChange={(e) => setDays(e.target.value)} required aria-invalid={!daysOk} />
+              <span className="muted small">days</span>
+            </span>
           )}
         </Field>
         <Field label="Without signing in" hint={VISIBILITY_MEANS[visibility]}>

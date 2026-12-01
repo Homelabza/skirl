@@ -7,6 +7,7 @@ import type { CheckStatus, ServerCheck } from '../api/types.ts'
 import type { CheckId, Result } from './checks.ts'
 import { looksDirect, PROXY_NAMES, type ProxyKind } from './proxy.ts'
 import type { Connection } from './run.ts'
+import { type StatusLook, statusLook } from './serverChecks.ts'
 
 /** Each check's title: when it passes, and when it does not. */
 export const TITLES: Record<CheckId, [string, string]> = {
@@ -44,11 +45,9 @@ export function serverTitleOf(c: ServerCheck): string {
 /** The database check's title when it warns: written, but not private. */
 export const DATA_FOLDER_OPEN = 'The data folder is readable by other users'
 
-export function iconFor(s: CheckStatus | 'running'): 'ok' | 'warning' | 'failed' | null {
-  if (s === 'pass') return 'ok'
-  if (s === 'warn' || s === 'skipped') return 'warning'
-  if (s === 'fail') return 'failed'
-  return null
+/** A check line's icon: statusLook's, as the cards and Overview's line have it. */
+export function iconFor(s: CheckStatus | 'running'): StatusLook['icon'] | null {
+  return statusLook(s)?.icon ?? null
 }
 
 export function hostnameOf(baseURL: string, fallback = window.location.hostname): string {

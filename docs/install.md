@@ -72,7 +72,7 @@ grep -Ec '^SKIRL_SETUP_TOKEN=[0-9a-f]{64}$' .env
 ```yaml
 services:
   skirl:
-    image: ghcr.io/homelabza/skirl:1.0.0-rc.2
+    image: ghcr.io/homelabza/skirl:1.0.0-rc.3
     container_name: skirl
     restart: unless-stopped
     env_file:
@@ -236,14 +236,16 @@ proxy
 
 <!-- file: compose.yml -->
 ```yaml
-# /opt/docker/skirl/compose.yml: Skirl behind a Cloudflare Tunnel
-# (docs/install.md). The tunnel's route sends notify.example.com to
-# http://skirl:8080 on the network both containers join.
+# /opt/docker/skirl/compose.yml: Skirl behind a Cloudflare Tunnel, as the
+# install guide sets it up:
+# https://github.com/homelabza/skirl/blob/main/docs/install.md#cloudflare-tunnel
+# The tunnel's route sends notify.example.com to http://skirl:8080 on the
+# network both containers join.
 # .env holds SKIRL_SETUP_TOKEN, which the setup wizard asks for before it
 # creates the first admin.
 services:
   skirl:
-    image: ghcr.io/homelabza/skirl:1.0.0-rc.2
+    image: ghcr.io/homelabza/skirl:1.0.0-rc.3
     container_name: skirl
     restart: unless-stopped
     env_file:
@@ -382,13 +384,15 @@ grep -Ec '^(SKIRL_BASE_URL=https://notify.example.com|SKIRL_SETUP_TOKEN=[0-9a-f]
 <!-- file: compose.yml -->
 ```yaml
 # /opt/docker/skirl/compose.yml: Skirl behind a Traefik already running
-# in Docker (docs/install.md). Traefik finds it by its labels on the
-# network both share and sends notify.example.com to port 8080.
+# in Docker, as the install guide sets it up:
+# https://github.com/homelabza/skirl/blob/main/docs/install.md#traefik-that-is-already-running
+# Traefik finds it by its labels on the network both share and sends
+# notify.example.com to port 8080.
 # .env holds SKIRL_SETUP_TOKEN, which the setup wizard asks for before it
 # creates the first admin.
 services:
   skirl:
-    image: ghcr.io/homelabza/skirl:1.0.0-rc.2
+    image: ghcr.io/homelabza/skirl:1.0.0-rc.3
     container_name: skirl
     restart: unless-stopped
     env_file:
@@ -538,7 +542,7 @@ grep -Ec '^(SKIRL_BASE_URL=https://notify.example.com|SKIRL_SETUP_TOKEN=[0-9a-f]
 ```yaml
 services:
   skirl:
-    image: ghcr.io/homelabza/skirl:1.0.0-rc.2
+    image: ghcr.io/homelabza/skirl:1.0.0-rc.3
     container_name: skirl
     restart: unless-stopped
     env_file:
@@ -588,7 +592,7 @@ curl -s http://127.0.0.1:8080/v1/health
 # and answers plain HTTP on port 80 with a redirect to the same address on HTTPS.
 # Change notify.example.com, then: caddy reload --config /etc/caddy/Caddyfile
 # Skirl listens on 127.0.0.1:8080 (skirl serve --listen 127.0.0.1:8080).
-# Made from the setup wizard's fix table (web/src/setup/fixes.ts) and tested against the real proxy in CI (web/e2e/proxies.spec.ts).
+# Made from the setup wizard's fix table and tested against the real proxy in Skirl's CI.
 # HSTS: none here. Skirl sends it itself once you turn on Admin → Settings → HTTPS only, and turning it off there undoes it.
 
 {
@@ -717,7 +721,7 @@ grep -Ec '^(SKIRL_BASE_URL=https://notify.example.com|SKIRL_SETUP_TOKEN=[0-9a-f]
 ```yaml
 services:
   skirl:
-    image: ghcr.io/homelabza/skirl:1.0.0-rc.2
+    image: ghcr.io/homelabza/skirl:1.0.0-rc.3
     container_name: skirl
     restart: unless-stopped
     env_file:
@@ -766,7 +770,7 @@ curl -s http://127.0.0.1:8080/v1/health
 # nginx in front of Skirl. Put this in /etc/nginx/conf.d/ (or a sites-available file),
 # change notify.example.com and the certificate paths, then: nginx -t && nginx -s reload
 # Skirl listens on 127.0.0.1:8080 (skirl serve --listen 127.0.0.1:8080).
-# Made from the setup wizard's fix table (web/src/setup/fixes.ts) and tested against the real proxy in CI (web/e2e/proxies.spec.ts).
+# Made from the setup wizard's fix table and tested against the real proxy in Skirl's CI.
 # Then run the wizard's connection test: it says what is wrong if anything is.
 # HSTS: none here. Skirl sends it itself once you turn on Admin → Settings → HTTPS only, and turning it off there undoes it.
 
@@ -840,8 +844,8 @@ Skirl as a program on Linux, run by systemd as its own user, with its data in `/
 <!-- run -->
 ```sh
 mkdir -p ~/skirl-install && cd ~/skirl-install
-curl -fsSLO https://github.com/homelabza/skirl/releases/download/v1.0.0-rc.2/skirl_1.0.0-rc.2_linux_amd64.tar.gz
-curl -fsSLO https://github.com/homelabza/skirl/releases/download/v1.0.0-rc.2/SHA256SUMS
+curl -fsSLO https://github.com/homelabza/skirl/releases/download/v1.0.0-rc.3/skirl_1.0.0-rc.3_linux_amd64.tar.gz
+curl -fsSLO https://github.com/homelabza/skirl/releases/download/v1.0.0-rc.3/SHA256SUMS
 curl -fsSLO https://raw.githubusercontent.com/homelabza/skirl/main/deploy/skirl.service
 ```
 
@@ -852,15 +856,15 @@ sha256sum --ignore-missing -c SHA256SUMS
 
 <!-- output -->
 ```text
-skirl_1.0.0-rc.2_linux_amd64.tar.gz: OK
+skirl_1.0.0-rc.3_linux_amd64.tar.gz: OK
 ```
 
 **2. Install the binary.**
 
 <!-- run -->
 ```sh
-tar -xzf skirl_1.0.0-rc.2_linux_amd64.tar.gz
-sudo install -m 0755 skirl_1.0.0-rc.2_linux_amd64/skirl /usr/local/bin/skirl
+tar -xzf skirl_1.0.0-rc.3_linux_amd64.tar.gz
+sudo install -m 0755 skirl_1.0.0-rc.3_linux_amd64/skirl /usr/local/bin/skirl
 ```
 
 <!-- check -->
@@ -870,7 +874,7 @@ skirl version | head -1
 
 <!-- output -->
 ```text
-skirl 1.0.0-rc.2
+skirl 1.0.0-rc.3
 ```
 
 **3. Make its user and its service.** [`deploy/skirl.service`](../deploy/skirl.service) runs it as the user `skirl` with systemd's sandboxing, its data in `/var/lib/skirl`, listening on `127.0.0.1:8080`.
@@ -986,21 +990,21 @@ sha256sum --ignore-missing -c SHA256SUMS
 
 (On macOS: `shasum -a 256 --ignore-missing -c SHA256SUMS`.) It prints `OK` for each file you have.
 
-Each archive and image also carries a build-provenance attestation: proof, signed by GitHub, that it was built on GitHub's own machines by this repository's release workflow, run for that version's tag. With the [GitHub CLI](https://cli.github.com) 2.68 or newer signed in, and your version in place of `1.0.0-rc.2`:
+Each archive and image also carries a build-provenance attestation: proof, signed by GitHub, that it was built on GitHub's own machines by this repository's release workflow, run for that version's tag. With the [GitHub CLI](https://cli.github.com) 2.68 or newer signed in, and your version in place of `1.0.0-rc.3`:
 
 ```sh
-gh attestation verify skirl_1.0.0-rc.2_linux_amd64.tar.gz --repo homelabza/skirl --cert-identity https://github.com/Homelabza/skirl/.github/workflows/release.yml@refs/tags/v1.0.0-rc.2 --source-ref refs/tags/v1.0.0-rc.2 --deny-self-hosted-runners
-gh attestation verify oci://ghcr.io/homelabza/skirl:1.0.0-rc.2 --repo homelabza/skirl --cert-identity https://github.com/Homelabza/skirl/.github/workflows/release.yml@refs/tags/v1.0.0-rc.2 --source-ref refs/tags/v1.0.0-rc.2 --deny-self-hosted-runners
+gh attestation verify skirl_1.0.0-rc.3_linux_amd64.tar.gz --repo homelabza/skirl --cert-identity https://github.com/Homelabza/skirl/.github/workflows/release.yml@refs/tags/v1.0.0-rc.3 --source-ref refs/tags/v1.0.0-rc.3 --deny-self-hosted-runners
+gh attestation verify oci://ghcr.io/homelabza/skirl:1.0.0-rc.3 --repo homelabza/skirl --cert-identity https://github.com/Homelabza/skirl/.github/workflows/release.yml@refs/tags/v1.0.0-rc.3 --source-ref refs/tags/v1.0.0-rc.3 --deny-self-hosted-runners
 ```
 
-`--cert-identity` takes only the release workflow, `release.yml`, run for the tag `v1.0.0-rc.2`, compared whole: an attestation made by another workflow of the repository, or by this one on a branch or another tag, fails. Copy it as it is: it is compared letter for letter, so the organisation must be `Homelabza`, with a capital H, as GitHub names it in the signature (the other names here, `--repo` and the image's, may be in lower case). `--source-ref` checks that the run was started from that tag, and `--deny-self-hosted-runners` refuses an attestation made on any machine but GitHub's. Each prints `Verification succeeded!` and what it checked, or why it failed. The release runs the same commands on what it has just published.
+`--cert-identity` takes only the release workflow, `release.yml`, run for the tag `v1.0.0-rc.3`, compared whole: an attestation made by another workflow of the repository, or by this one on a branch or another tag, fails. Copy it as it is: it is compared letter for letter, so the organisation must be `Homelabza`, with a capital H, as GitHub names it in the signature (the other names here, `--repo` and the image's, may be in lower case). `--source-ref` checks that the run was started from that tag, and `--deny-self-hosted-runners` refuses an attestation made on any machine but GitHub's. Each prints `Verification succeeded!` and what it checked, or why it failed. The release runs the same commands on what it has just published.
 
-Each release also has an SBOM (`skirl_1.0.0-rc.2_sbom.spdx.json`): every Go module and web package Skirl is built from.
+Each release also has an SBOM (`skirl_1.0.0-rc.3_sbom.spdx.json`): every Go module and web package Skirl is built from.
 
 The archives are reproducible: the release builds each one twice, from the tagged commit, in the Node and Go images the `Dockerfile` names by digest, and stops if the two differ. You can build them the same way and compare your `SHA256SUMS` with the release's. With Git and Docker, in a copy of the repository at the tag, this writes them into `out`:
 
 ```sh
-scripts/release/build-in-images.sh 1.0.0-rc.2 out
+scripts/release/build-in-images.sh 1.0.0-rc.3 out
 ```
 
 Every archive and both images carry `THIRD_PARTY_NOTICES.md` (in the images, `/usr/share/doc/skirl/` with Skirl's `LICENSE`): every Go module, web package and font in Skirl, with its licence.
@@ -1018,7 +1022,7 @@ A tag is a name the registry can point at another image; a digest names one imag
 1. Find the digest of the version you want (one for every platform):
 
    ```sh
-   docker buildx imagetools inspect ghcr.io/homelabza/skirl:1.0.0-rc.2
+   docker buildx imagetools inspect ghcr.io/homelabza/skirl:1.0.0-rc.3
    ```
 
    It prints `Digest:` and then `sha256:` with 64 letters and digits. (`docker buildx` comes with Docker's own packages; with Ubuntu's `docker.io` package, install `docker-buildx` as well.)
@@ -1026,10 +1030,10 @@ A tag is a name the registry can point at another image; a digest names one imag
 2. Check that digest's attestation, with your digest in place of `<digest>`:
 
    ```sh
-   gh attestation verify oci://ghcr.io/homelabza/skirl@sha256:<digest> --repo homelabza/skirl --cert-identity https://github.com/Homelabza/skirl/.github/workflows/release.yml@refs/tags/v1.0.0-rc.2 --source-ref refs/tags/v1.0.0-rc.2 --deny-self-hosted-runners
+   gh attestation verify oci://ghcr.io/homelabza/skirl@sha256:<digest> --repo homelabza/skirl --cert-identity https://github.com/Homelabza/skirl/.github/workflows/release.yml@refs/tags/v1.0.0-rc.3 --source-ref refs/tags/v1.0.0-rc.3 --deny-self-hosted-runners
    ```
 
-3. Put both the version and the digest in `compose.yml`: `image: ghcr.io/homelabza/skirl:1.0.0-rc.2@sha256:<digest>`. Docker then fetches that image and no other; the version only says which one it is.
+3. Put both the version and the digest in `compose.yml`: `image: ghcr.io/homelabza/skirl:1.0.0-rc.3@sha256:<digest>`. Docker then fetches that image and no other; the version only says which one it is.
 
 Fetching it again never changes a pinned image: to upgrade, do the same for the new version and put its digest in `compose.yml` ([Upgrading](help/upgrading.md#upgrading-in-docker)). The companion is pinned the same way.
 

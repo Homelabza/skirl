@@ -4,10 +4,11 @@
 # admin exists every start prints a new one and only the newest works:
 #   docker compose logs skirl | grep setup_token | tail -n 1
 # Upgrading: docker compose pull && docker compose up -d (a copy of the
-# database is taken before any migration; see docs/help/upgrading.md).
+# database is taken before any migration; see the Upgrading page of Help,
+# in your Skirl).
 services:
   skirl:
-    image: ghcr.io/homelabza/skirl:1.0.0-rc.2
+    image: ghcr.io/homelabza/skirl:1.0.0-rc.3
     restart: unless-stopped
     ports:
       - "8080:8080"

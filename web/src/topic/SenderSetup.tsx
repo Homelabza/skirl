@@ -11,7 +11,7 @@ import { CopyButton } from '../components/CopyButton.tsx'
 import { formatTime } from '../lib/time.ts'
 import { useNow } from '../lib/useNow.ts'
 import { type SenderId, sendersOf } from './senders.ts'
-import { copyText, HELD, hasSecret, NO_TOKEN, type NoSecret, type Rendered, SNIPPETS, type SnippetParams, withoutPlaceholder } from './snippets.ts'
+import { copyText, HELD, hasSecret, NO_TOKEN, type NoSecret, numberedSteps, type Rendered, SNIPPETS, type SnippetParams, withoutPlaceholder } from './snippets.ts'
 import { type Pending, pending, stepNumbers, stepsText, upgradesOf } from './upgrades.ts'
 import { isPublishToken, publishTokenName } from './topicLib.ts'
 import { eventsParam, groupsOf, WAZUH_LEVEL, WAZUH_LEVELS, WEBHOOKS } from './webhookSnippets.ts'
@@ -280,12 +280,16 @@ export function SnippetView({ rendered: r, label, why }: { rendered: Rendered; l
   }
   return (
     <ol className="send-steps">
-      {r.steps.map((s) => (
-        <li key={s.text}>
-          <span>{s.text}</span>
-          {s.fields && <Fields fields={s.fields} />}
-          {s.code && <CodeBox text={s.code.text} language={s.code.language} label={`${label}: ${s.text}`} prints={s.prints} />}
-          {s.held && <HeldBox language={s.held} text={HELD[why]} />}
+      {numberedSteps(r.steps).map(({ step, alternatives }) => (
+        <li key={step.text}>
+          {[step, ...alternatives].map((s) => (
+            <Fragment key={s.text}>
+              {s.alternative ? <p className="send-step-or">{s.text}</p> : <span>{s.text}</span>}
+              {s.fields && <Fields fields={s.fields} />}
+              {s.code && <CodeBox text={s.code.text} language={s.code.language} label={`${label}: ${s.text}`} prints={s.prints} />}
+              {s.held && <HeldBox language={s.held} text={HELD[why]} />}
+            </Fragment>
+          ))}
         </li>
       ))}
     </ol>
@@ -312,7 +316,7 @@ function Fields({ fields }: { fields: { label: string; value: string; mono?: boo
           <dt>{f.label}</dt>
           <dd>
             <span className={f.mono ? 'mono' : undefined}>{f.value}</span>
-            {f.mono && <CopyButton text={f.value} label="Copy" className="btn btn-ghost btn-small" />}
+            {f.mono && <CopyButton text={f.value} label="Copy" />}
           </dd>
         </div>
       ))}

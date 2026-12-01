@@ -16,7 +16,7 @@ With Docker:
 
 <!-- quickstart -->
 ```sh
-docker run -d --name skirl -p 8080:8080 -v skirl-data:/data ghcr.io/homelabza/skirl:1.0.0-rc.2
+docker run -d --name skirl -p 8080:8080 -v skirl-data:/data ghcr.io/homelabza/skirl:1.0.0-rc.3
 ```
 <!-- /quickstart -->
 

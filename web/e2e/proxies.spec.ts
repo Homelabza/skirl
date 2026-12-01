@@ -161,7 +161,7 @@ async function connectionTest(theme: 'dark' | 'light' = 'dark') {
 /** Waits for a run of the checks to finish. */
 async function done(page: Page) {
   await expect(page.locator('.check-line[data-status="running"]')).toHaveCount(0, { timeout: 15_000 })
-  await expect(page.getByRole('button', { name: /^(Test again|Testing…)$/ })).toHaveText('Test again', { timeout: 15_000 })
+  await expect(page.getByRole('button', { name: /^(Check again|Checking…)$/ })).toHaveText('Check again', { timeout: 15_000 })
 }
 
 async function statuses(page: Page): Promise<Record<string, string>> {
@@ -170,10 +170,10 @@ async function statuses(page: Page): Promise<Record<string, string>> {
   return out
 }
 
-/** "Test again", and the run it starts. */
-async function testAgain(page: Page) {
+/** "Check again", and the run it starts. */
+async function checkAgain(page: Page) {
   const probed = page.waitForResponse((r) => r.url().endsWith('/api/v1/setup/probe'))
-  await page.getByRole('button', { name: 'Test again' }).click()
+  await page.getByRole('button', { name: 'Check again' }).click()
   await probed
   await done(page)
 }
@@ -233,7 +233,7 @@ test('the same nginx with exactly the lines the wizard showed: after "Trust this
   proxy.stop()
   proxy = await nginx(certs, nginxConf(shown))
 
-  await testAgain(page)
+  await checkAgain(page)
   // The proxy now sends the headers; Skirl has to trust it.
   const before = await statuses(page)
   expect(before.host).toBe('pass')
@@ -263,7 +263,7 @@ test('nginx that buffers despite X-Accel-Buffering: the stream check fails, and 
   proxy.stop()
   // As the note says: the existing proxy_buffering line changes.
   proxy = await nginx(certs, nginxConf([...good, ...shown, 'proxy_ignore_headers X-Accel-Buffering;']))
-  await testAgain(page)
+  await checkAgain(page)
   expect(await statuses(page)).toEqual(allPass)
   await ctx.close()
   expect(unexpected(problems)).toEqual([])
@@ -359,7 +359,7 @@ test('Traefik behind nginx: scheme fails until Traefik trusts nginx, with the en
   })
   // nginx looks Traefik's address up when it starts.
   nginxFront = await runFront()
-  await testAgain(page)
+  await checkAgain(page)
   expect(await statuses(page)).toEqual(allPass)
   await ctx.close()
   expect(unexpected(problems)).toEqual([])

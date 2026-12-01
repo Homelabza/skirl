@@ -10,7 +10,7 @@ Give the tool the Any webhook address first ([Any webhook](webhook.md)): a messa
 
 ## Catching a message
 
-Press **Listen for a real message**. For 15 minutes Skirl keeps the messages sent to this topic's address, and the page says until when: "Listening until 14:05: send something from the tool now. 0 of 5 caught." Send one from the tool now (its test button, or whatever makes it send).
+Press **Listen for a real message**. Skirl listens for 15 minutes and keeps the messages sent to this topic's address in that time, and the page says until when: "Listening until 14:05: send something from the tool now. 0 of 5 caught." Send one from the tool now (its test button, or whatever makes it send).
 
 Each message caught appears as a button with its number and time (**1 · 14:02**); pick one to work on it. Catch the kinds that matter, such as an alert and its recovery, to see that the template reads well for each.
 
@@ -57,7 +57,7 @@ Saving is for admins. Type a **Template name** (a-z, 0-9, `_` and `-`, starting 
   - a built-in template (`github`, `grafana`): "github is a built-in template. Saving replaces it for every sender whose address says ?template=github. Deleting yours later in Admin → Templates brings the built-in back."
   - this server's copy of a built-in: "This server already has its own github, in place of the built-in. Saving replaces that one, and what it says now is lost."
 
-  **Replace mytool** saves over it; **Keep it, pick another name** saves nothing. Better: pick a name of its own.
+  **Replace mytool** saves over it; **Cancel** saves nothing. Better: pick a name of its own.
 - The person who made the topic, if not an admin, can catch messages and click, but not save: an admin can open the same page while what was caught is kept and save it there. Your clicks are not kept: the admin picks the values again.
 - The saved template is an ordinary one, with a comment in each part you picked saying what it reads. Change it in **Admin → Templates** ([Templates](templates.md)). Like every saved template but `generic`, it takes only JSON.
 - The address shows the saved name until you leave the page. Later it shows `?template=generic` again: write your template's name in its place (the line under the address lists the templates there are).

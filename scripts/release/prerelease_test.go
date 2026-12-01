@@ -11,6 +11,7 @@
 package main
 
 import (
+	"net/http"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -67,10 +68,13 @@ case "$1 $2" in
 esac
 `
 
-// The tree a step runs in: VERSION, the repository's CHANGELOG.md, one
-// commit; and the bin directory with go (this package) and gh.
+// The tree a step runs in: VERSION, the repository's CHANGELOG.md and
+// published.json, one commit; the bin directory with go (this package) and
+// gh; and GitHub's releases API ($GITHUB_API_URL), listing as published
+// what published.json does unless a test sets it otherwise.
 type stepTree struct {
 	dir, bin, sha string
+	api           *fakeReleases
 }
 
 func newStepTree(t *testing.T, version string) stepTree {
@@ -99,11 +103,27 @@ func newStepTree(t *testing.T, version string) stepTree {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for name, body := range map[string][]byte{"VERSION": []byte(version + "\n"), "CHANGELOG.md": changelog} {
+	list, err := os.ReadFile(filepath.Join(ciRepoRoot, publishedFile))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(filepath.Join(tr.dir, filepath.Dir(publishedFile)), 0o750); err != nil {
+		t.Fatal(err)
+	}
+	for name, body := range map[string][]byte{"VERSION": []byte(version + "\n"), "CHANGELOG.md": changelog, publishedFile: list} {
 		if err := os.WriteFile(filepath.Join(tr.dir, name), body, 0o600); err != nil {
 			t.Fatal(err)
 		}
 	}
+	versions, err := ReadPublished(ciRepoRoot)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var tags []string
+	for _, v := range versions {
+		tags = append(tags, "v"+v)
+	}
+	tr.api = newFakeReleases(t, published(tags...)...)
 	git := func(args ...string) string {
 		cmd := exec.Command("git", args...)
 		cmd.Dir = tr.dir
@@ -116,7 +136,7 @@ func newStepTree(t *testing.T, version string) stepTree {
 		return strings.TrimSpace(string(out))
 	}
 	git("init", "-q")
-	git("add", "VERSION", "CHANGELOG.md")
+	git("add", "VERSION", "CHANGELOG.md", publishedFile)
 	git("-c", "commit.gpgsign=false", "commit", "-q", "-m", "v"+version)
 	tr.sha = git("rev-parse", "HEAD")
 	return tr
@@ -138,7 +158,7 @@ func (tr stepTree) run(t *testing.T, script string, env map[string]string) stepR
 	tmp := t.TempDir()
 	files := map[string]string{"GITHUB_OUTPUT": "output", "GITHUB_STEP_SUMMARY": "summary", "GH_LOG": "gh.log"}
 	vars := []string{"PATH=" + tr.bin + string(os.PathListSeparator) + os.Getenv("PATH"), "HOME=" + tmp,
-		"GITHUB_REPOSITORY=homelabza/skirl", "RUNNER_TEMP=" + tmp, "FAKE_SHA=" + tr.sha}
+		"GITHUB_REPOSITORY=homelabza/skirl", "GITHUB_API_URL=" + tr.api.URL, "RUNNER_TEMP=" + tmp, "FAKE_SHA=" + tr.sha}
 	for k, f := range files {
 		vars = append(vars, k+"="+filepath.Join(tmp, f))
 	}
@@ -191,7 +211,7 @@ func wantOutputs(t *testing.T, what string, r stepResult, want map[string]string
 // published as a pre-release: the plan says so, and the draft release is
 // created with --prerelease, the notes of the release it leads to, and the
 // files. The dry run of the same tree says pre-release too, and asks
-// GitHub nothing.
+// GitHub nothing but its releases, read-only (check-published).
 func TestReleaseOfAReleaseCandidateIsAPrerelease(t *testing.T) {
 	plan := stepRun(t, ".github/workflows/release.yml", "plan", "Version, and the checks a tag must pass")
 	draft := stepRun(t, ".github/workflows/release.yml", "release", "Draft release with the notes from CHANGELOG.md")
@@ -247,6 +267,65 @@ func TestReleaseOfAReleaseCandidateIsAPrerelease(t *testing.T) {
 	if len(r.gh) != 0 {
 		t.Errorf("the dry run asked GitHub %q", r.gh)
 	}
+	reqs := tr.api.sent()
+	if len(reqs) == 0 {
+		t.Error("the dry run did not check published.json against GitHub's releases")
+	}
+	for _, q := range reqs {
+		if q.Method != http.MethodGet || q.URL.Path != "/repos/homelabza/skirl/releases" {
+			t.Errorf("the dry run asked GitHub %s %s; it may only read the releases", q.Method, q.URL)
+		}
+	}
+}
+
+// Check 5 of the plan: published.json must be what GitHub has published, on
+// a tag before anything is published, and on a dry run, which proves it on
+// a pull request. A release published and not listed, or listed and not
+// published, refuses the tag and fails the dry run; so does an API that
+// does not answer, which never counts as a pass.
+func TestReleasePlanRefusesAStalePublishedList(t *testing.T) {
+	plan := stepRun(t, ".github/workflows/release.yml", "plan", "Version, and the checks a tag must pass")
+	tag := func(tr stepTree) map[string]string {
+		return map[string]string{"EVENT": "push", "REF": "refs/tags/v1.0.0", "REF_NAME": "v1.0.0", "SHA": tr.sha, "RUN": "5"}
+	}
+	dry := func(tr stepTree) map[string]string {
+		return map[string]string{"EVENT": "pull_request", "REF": "refs/pull/31/merge", "REF_NAME": "31/merge", "SHA": tr.sha, "RUN": "42"}
+	}
+	for _, c := range []struct {
+		what     string
+		releases []gitHubRelease
+		status   int
+		says     string
+	}{
+		{"1.0.0-rc.3 published and not listed", published("v1.0.0-rc.2", "v1.0.0-rc.3"), 0, "GitHub has published 1.0.0-rc.3, older than 1.0.0"},
+		{"1.0.0-rc.2 listed and only a draft", []gitHubRelease{{Tag: "v1.0.0-rc.2", Draft: true}}, 0, "lists 1.0.0-rc.2 under versions, and GitHub has no published release of it"},
+		{"the API failing", published("v1.0.0-rc.2"), 503, "cannot check scripts/release/published.json against GitHub"},
+	} {
+		for _, run := range []struct {
+			name string
+			env  func(stepTree) map[string]string
+		}{{"tag", tag}, {"dry run", dry}} {
+			tr := newStepTree(t, "1.0.0")
+			tr.api.lists(c.releases)
+			tr.api.fails(c.status)
+			r := tr.run(t, plan, run.env(tr))
+			if r.err == nil || !strings.Contains(r.out, c.says) || !strings.Contains(r.out, "::error::") || r.outputs["publish"] != "" {
+				t.Errorf("%s, %s: %v, %q; want it to fail, saying %q, with no outputs", c.what, run.name, r.err, r.out, c.says)
+			}
+			if run.name == "tag" && !strings.Contains(r.out, "::error::Refusing: scripts/release/published.json is not what GitHub has published") {
+				t.Errorf("%s, tag: %q; want the refusal", c.what, r.out)
+			}
+		}
+	}
+	// Listed as GitHub has it: the tag of 1.0.0 goes ahead.
+	tr := newStepTree(t, "1.0.0")
+	tr.api.lists(published("v1.0.0-rc.2", "v0.0.1-rc.1-not-a-version"))
+	wantOutputs(t, "plan of v1.0.0", tr.run(t, plan, tag(tr)), map[string]string{"publish": "true", "version": "1.0.0"})
+	// This round's pull request: VERSION 1.0.0-rc.3, GitHub with 1.0.0-rc.2
+	// published and 1.0.0-rc.1's draft (seen only by a token that may push).
+	tr = newStepTree(t, "1.0.0-rc.3")
+	tr.api.lists(append(published("v1.0.0-rc.2"), gitHubRelease{Tag: "v1.0.0-rc.1", Draft: true}))
+	wantOutputs(t, "the dry run of 1.0.0-rc.3", tr.run(t, plan, dry(tr)), map[string]string{"publish": "false", "version": "1.0.0-rc.3+dryrun.42"})
 }
 
 // What the plan refuses before anything is published: a tag that is not v

@@ -30,8 +30,14 @@ export function DefaultsForm({ s }: { s: ConsoleSettings }) {
   return (
     <form className="form settings-fields" onSubmit={submit}>
       <LeaveGuard dirty={dirty} />
-      <Field label="Keep messages (days)" hint="For topics made from now on. 1 to 3650.">
-        {(p) => <input {...p} className="input" type="number" min={1} max={3650} value={days} onChange={(e) => setDays(e.target.value)} required aria-invalid={!ok} />}
+      {/* The unit beside the field, as on every settings page, never in the label. */}
+      <Field label="Keep messages" hint="For topics made from now on. 1 to 3650.">
+        {(p) => (
+          <span className="input-unit">
+            <input {...p} className="input" type="number" min={1} max={3650} value={days} onChange={(e) => setDays(e.target.value)} required aria-invalid={!ok} />
+            <span className="muted small">days</span>
+          </span>
+        )}
       </Field>
       <Field label="Without signing in" hint={VISIBILITY_MEANS[visibility]}>
         {(p) => (

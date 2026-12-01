@@ -77,7 +77,7 @@ skirl version
 ```
 
 ```text
-skirl 1.0.0-rc.2
+skirl 1.0.0-rc.3
 commit 3f3abf3b2e13
 built  2026-12-01T09:00:00Z
 go     go1.27.4

@@ -33,7 +33,9 @@ test('1. a fresh server asks for an admin, then shows the empty inbox and sends 
   await expect(page).toHaveURL(/\/inbox$/)
   await expect(page.getByRole('region', { name: 'Setup' })).toContainText('Setup is not finished')
   await expect(page.getByRole('heading', { name: 'No topics yet' })).toBeVisible()
-  await expect(page.locator('pre.code')).toHaveText(`curl -u ${ADMIN.username} -d "Backup finished" ${BASE}/backups`)
+  await expect(page.locator('pre.code')).toHaveText(`curl -u ${ADMIN.username} -d "Hello from curl" ${BASE}/backups`)
+  // The form suggests the same topic, which this admin may make.
+  await expect(page.getByLabel('Topic', { exact: true })).toHaveAttribute('placeholder', 'backups')
 
   await page.getByLabel('Topic', { exact: true }).fill('backups')
   await page.getByLabel('Title', { exact: true }).fill('Nightly backup finished')

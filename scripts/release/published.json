@@ -1,0 +1,7 @@
+{
+  "_": "The versions of Skirl whose release was published: release.yml pushed their images and archives under the version's own name, and the owner published the draft (promote.yml). Help's Upgrading page names the newest of them older than VERSION (for a release, the newest release older than it, if there is one) where it means the version a person goes back to; go run ./scripts/release install-docs writes it there (previous.go, helpfacts.json's \"previous version\" entries), and TestInstallDocsAreCurrent and web/tools/helpVersions.test.ts fail for any other. Add a version here once its release is published: release.yml's plan refuses a tag, and fails every dry run, while a release GitHub has published before the one being made is under neither versions nor never, or a version under versions is not published (go run ./scripts/release check-published, checkpublished.go). never: versions never named, each with why; built and never published, for one.",
+  "versions": ["1.0.0-rc.2"],
+  "never": {
+    "1.0.0-rc.1": "built and tagged; its release stayed a draft, because the attestation check it ends with named the organisation homelabza where the signature says Homelabza"
+  }
+}

@@ -1,12 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 // Command goingpublic checks, read-only, what docs/security/going-public.md
-// says must be true before the repository is made public: one line per
-// check, "pass", "FAIL" or "cannot check" (with why: usually the
-// permission the signed-in gh lacks). It only reads: every request is a
-// `gh api` GET, and the tree checks are `git grep` and `git log`. It
-// never changes a setting. Run it from the root of a clone of the
-// repository to be published:
+// says must be true of the repository on GitHub, before it is made public
+// and after: one line per check, "pass", "FAIL" or "cannot check" (with
+// why: usually the permission the signed-in gh lacks). It only reads: every
+// request to GitHub is a `gh api` GET, the images' visibility is two
+// anonymous GET requests to ghcr.io per image, as anyone pulling them
+// makes, and the tree checks are `git grep` and `git log`. It never changes
+// a setting. Run it from the root of a clone of the repository, the one to
+// be published or the published one:
 //
 //	scripts/check-going-public.sh [owner/repo]
 //
@@ -21,6 +23,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net/http"
 	"os"
 	"os/exec"
 	"regexp"
@@ -122,11 +125,17 @@ type Result struct {
 	Cmd    string // how to see it yourself
 }
 
-// Checker holds what the checks read from.
+// Checker holds what the checks read from: GitHub through API, the clone
+// through Tree, and the images as a stranger meets them: the registry at
+// Registry ("" for ghcr.io) through HTTP (nil for a client with a timeout),
+// at the tag Version, the clone's VERSION.
 type Checker struct {
 	Repo, Org string
 	API       API
 	Tree      Tree
+	Registry  string
+	HTTP      *http.Client
+	Version   string
 }
 
 func pass(what, cmd string) Result { return Result{"pass", what, cmd} }
@@ -188,12 +197,13 @@ func main() {
 		fmt.Fprintln(os.Stderr, "usage: scripts/check-going-public.sh [owner/repo]")
 		os.Exit(2)
 	}
-	os.Exit(Report(os.Stdout, Checker{Repo: repo, Org: org, API: GH, Tree: Git}))
+	version, _ := os.ReadFile("VERSION")
+	os.Exit(Report(os.Stdout, Checker{Repo: repo, Org: org, API: GH, Tree: Git, Registry: os.Getenv("GHCR"), Version: strings.TrimSpace(string(version))}))
 }
 
 // Report prints every result and the totals, and returns the exit status.
 func Report(w io.Writer, c Checker) int {
-	fmt.Fprintf(w, "Before %s is made public (docs/security/going-public.md). Read-only: nothing is changed.\n", c.Repo)
+	fmt.Fprintf(w, "%s: what must be true on GitHub, before it is made public and after (docs/security/going-public.md). Read-only: nothing is changed.\n", c.Repo)
 	counts := map[string]int{}
 	for _, r := range c.Run() {
 		counts[r.Status]++

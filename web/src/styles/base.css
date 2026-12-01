@@ -32,6 +32,13 @@ button {
   cursor: pointer;
 }
 
+/* A group's label starts where the labels around it do: browsers give a
+   legend 2 px of padding each side ("It may" on Settings → Access tokens,
+   a template's "Buttons (up to 3)"). */
+legend {
+  padding: 0;
+}
+
 a {
   color: var(--accent-text);
 }
@@ -126,16 +133,9 @@ mark {
   max-width: 34rem;
 }
 
-/* The address that is not a page (routes/NotFound.tsx, admin/AdminNotFound.tsx): a long one wraps. */
+/* The address that is not a page (routes/NotFound.tsx): a long one wraps. */
 .not-found-path {
   overflow-wrap: anywhere;
-}
-
-.not-found-sections {
-  margin: 8px 0 0;
-  padding-left: 20px;
-  display: grid;
-  gap: 6px;
 }
 
 .visually-hidden {

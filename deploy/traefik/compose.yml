@@ -1,11 +1,13 @@
 # /opt/docker/skirl/compose.yml: Skirl behind a Traefik already running
-# in Docker (docs/install.md). Traefik finds it by its labels on the
-# network both share and sends notify.example.com to port 8080.
+# in Docker, as the install guide sets it up:
+# https://github.com/homelabza/skirl/blob/main/docs/install.md#traefik-that-is-already-running
+# Traefik finds it by its labels on the network both share and sends
+# notify.example.com to port 8080.
 # .env holds SKIRL_SETUP_TOKEN, which the setup wizard asks for before it
 # creates the first admin.
 services:
   skirl:
-    image: ghcr.io/homelabza/skirl:1.0.0-rc.2
+    image: ghcr.io/homelabza/skirl:1.0.0-rc.3
     container_name: skirl
     restart: unless-stopped
     env_file:

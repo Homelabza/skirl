@@ -29,6 +29,12 @@ type node struct {
 func parseYAML(src string) (map[string]node, error) {
 	// The line break that ends the file ends its last line: no empty line
 	// follows it, which a |+ block at the end would keep as one more.
+	// A last line without a line break is read as if it had one, so a |
+	// or |+ block that ends the file ends with a line break where YAML's
+	// has none. ntfy v2.38.2 loads such a file (yaml.v2, which reads
+	// "message: |\n  hi" as "hi"), and both trim what a template renders,
+	// so the message is the same: kept on purpose (yaml_test.go,
+	// TestLastLineWithoutLineBreak; the golden run's template files).
 	lines := strings.Split(strings.TrimSuffix(strings.ReplaceAll(src, "\r\n", "\n"), "\n"), "\n")
 	out := map[string]node{}
 	for i := 0; i < len(lines); {
