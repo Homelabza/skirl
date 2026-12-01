@@ -32,7 +32,7 @@ Installing Skirl as an app is not needed. Where the browser's menu offers to ins
 |---|---|
 | **Get alerts on this device.** | Not on yet. Press **Allow notifications** (or **Turn on notifications**). A test follows straight away. |
 | **This device is receiving.** | On. It says when the last notification arrived. **Send a test** sends one more; **Turn off** stops them in this browser. |
-| **Notifications are blocked for this site.** | You or the browser said no earlier, and the browser remembers. The card says where to allow them again in this browser's or the phone's settings; then press **Check again**. |
+| **Notifications are blocked for this site.** | You or the browser said no earlier, and the browser remembers. The card says where to allow them again, for where Skirl runs: [Allowing them again](#allowing-them-again). |
 | **This device stopped receiving.** | The browser's push service no longer takes notifications for it (its data was cleared, or the app removed). Press the button to turn them on again. |
 | **Notifications need HTTPS.** | Skirl is reached over plain HTTP. Whoever runs it has to put it behind HTTPS. |
 | **This browser cannot receive notifications.** | Open Skirl in Chrome, Edge, Firefox or Safari instead. |
@@ -40,6 +40,27 @@ Installing Skirl as an app is not needed. Where the browser's menu offers to ins
 After **Send a test** the card follows the test: "Sent → received: the test arrived on this device." is what you want. "Sent, but no receipt came within 20 seconds." means the push service took it but the device did not confirm it: on a computer the browser must be running; on a phone, notifications must be allowed for Skirl (or for the browser) in the phone's settings. The test notification says "Test notification"; tapping it opens Settings. To find out which step fails on this device, use **Check this device** under the card ([Check this device](#check-this-device)).
 
 The foot of the sidebar shows the same at a glance ("This browser is receiving", "Notifications are off"), and opens **Settings → Notifications**. Every device you turned on is listed in **Settings → Devices** ([Devices](your-settings.md#devices)).
+
+### Allowing them again
+
+A browser or app that was told no remembers it and does not ask again, so **Allow notifications** cannot bring the question back: they are allowed again in its settings. The card, and **Check this device**, say where, for where Skirl runs:
+
+<!-- generated:unblock -->
+| Where Skirl runs | What to do |
+|---|---|
+| The Home Screen app on an iPhone or iPad | Open the Settings app, then Notifications, then Skirl, and turn on Allow Notifications. |
+| Skirl in a Mac's Dock (Safari's File → Add to Dock) | This app has its own setting, apart from Safari's: open System Settings, then Notifications, then Skirl, and turn on Allow notifications. Then quit Skirl and open it again. |
+| Safari on a Mac | In Safari, open Settings, then Websites, then Notifications, and set this site to Allow. Then reload this page. |
+| Chrome or Edge, in a tab on a computer | Click the icon to the left of the address, open Site settings, set Notifications to Allow, then reload this page. |
+| Firefox on a computer | Click the icon to the left of the address, clear the blocked notifications permission, then reload this page. |
+| Chrome, installed as an app on a computer | At the top right of this window, click ⋮, then App info, then Settings, and turn on Notifications. Then close Skirl and open it again. |
+| Edge, installed as an app on a computer | Open Skirl in an Edge tab, click the icon to the left of the address, open Site settings, and set Notifications to Allow. Then close Skirl and open it again. |
+| Chrome on Android, in a tab | Tap ⋮, then Site controls, then Permissions, then Notifications, and turn them on. Then reload this page. |
+| The installed app on Android | Open Android's Settings, then Apps, then Skirl, then Notifications, and allow them. Then close Skirl and open it again. |
+| Any other browser | Allow notifications for this site in this browser's settings, then reload this page. |
+<!-- end:unblock -->
+
+<!-- device: docs/testing/devices.md#desktop-safari -->Skirl added to a Mac's Dock is an app of its own, apart from Safari: allowing Skirl in Safari's settings does not allow it in the Dock, nor the other way round. It is listed in **System Settings → Notifications** under the name it was given when it was added (`skirl`, unless another was typed then). A Home Screen app on an iPhone or iPad is apart from Safari in the same way.
 
 ## What a notification shows
 

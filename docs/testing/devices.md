@@ -225,7 +225,7 @@ Not yet run.
 
 On macOS. Safari 18.5 and later shows the notification Skirl declares in the push itself, as the iPhone does.
 
-Run by the owner: every row below passed.
+Run by the owner: every row below with a result passed.
 
 | Date | Skirl | macOS | Safari |
 |---|---|---|---|
@@ -244,6 +244,8 @@ Run by the owner: every row below passed.
 | Mute stops it | Mute, publish: no notification; "skipped: muted" | ✅ | |
 | Locked screen | Lock, publish: what shows on the lock screen or after unlock | ✅ | |
 | The iPhone's delete checks | Skirl in Safari with notifications on: the first, second and fifth checks of [Deleted and cleared messages](#deleted-and-cleared-messages) | ✅ | |
+| Blocked, in a tab | In Safari, **Settings → Websites → Notifications**, set the site to **Deny**, then open **Settings → Notifications** in Skirl's tab (if it says **Get alerts on this device.**, press **Allow notifications**: Safari may not tell the page about a Deny before it asks). The card says **Notifications are blocked for this site.** and "In Safari, open Settings, then Websites, then Notifications, and set this site to Allow. Then reload this page." Do that: the card is no longer blocked (**This device is receiving.**, or **Turn on notifications** if the subscription went with the Deny) | | |
+| Blocked, in the Dock app | In **System Settings → Notifications**, choose the Dock app (`skirl`, or the name it was given) and turn off **Allow notifications**. Open Skirl from the Dock, **Settings → Notifications**: the card says **Notifications are blocked for this site.** and "This app has its own setting, apart from Safari's: open System Settings, then Notifications, then Skirl, and turn on Allow notifications. Then quit Skirl and open it again." Do that: the card is no longer blocked (**This device is receiving.**, or **Turn on notifications**). Safari's own setting for the site plays no part: note what it was | | |
 
 ## When a check fails
 
