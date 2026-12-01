@@ -92,7 +92,7 @@ function DeviceItem({ device: d, current, now, onTurnOff }: ItemProps) {
               {test.isPending ? 'Sending…' : 'Send a test'}
             </button>
           )}
-          <button type="button" className="btn btn-ghost btn-small" onClick={() => setEditing(true)} aria-label={`Rename ${d.label}`}>
+          <button type="button" className="btn btn-outline btn-small" onClick={() => setEditing(true)} aria-label={`Rename ${d.label}`}>
             Rename
           </button>
           <button

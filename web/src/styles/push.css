@@ -60,16 +60,25 @@
   margin: 0;
 }
 
+/* The card's lead heading. Under a page's title (Settings → Notifications,
+   the wizard's step 5) it is a section's heading, as the card's other
+   states have it, never larger than the title; on /install, where the card
+   is the page, the mockups' sizes. */
 .notify-big {
   margin: 0;
   font-family: var(--font-heading);
   font-weight: 700;
+  font-size: 20px;
+  letter-spacing: -0.01em;
+}
+
+.install-main .notify-big {
   font-size: 34px;
   line-height: 1.05;
   letter-spacing: -0.02em;
 }
 
-.notify-allow .notify-big {
+.install-main .notify-allow .notify-big {
   font-size: 40px;
   line-height: 1.02;
   letter-spacing: -0.03em;

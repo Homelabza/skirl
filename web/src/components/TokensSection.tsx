@@ -153,7 +153,7 @@ function TokenItem({ t, now, onSecret }: { t: Token; now: Date; onSecret: (t: To
       </div>
       <div className="token-actions">
         {!editing && (
-          <button type="button" className="btn btn-ghost btn-small" onClick={() => setEditing(true)} aria-label={`Rename ${t.name}`}>
+          <button type="button" className="btn btn-outline btn-small" onClick={() => setEditing(true)} aria-label={`Rename ${t.name}`}>
             Rename
           </button>
         )}

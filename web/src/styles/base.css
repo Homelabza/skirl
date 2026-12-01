@@ -32,6 +32,13 @@ button {
   cursor: pointer;
 }
 
+/* A group's label starts where the labels around it do: browsers give a
+   legend 2 px of padding each side ("It may" on Settings → Access tokens,
+   a template's "Buttons (up to 3)"). */
+legend {
+  padding: 0;
+}
+
 a {
   color: var(--accent-text);
 }

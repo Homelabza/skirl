@@ -90,7 +90,7 @@ test('no proxy, plain HTTP on localhost: nothing fails, and step 5 sends a test 
   await expect(page.getByText(`${BASE}/install`, { exact: true })).toBeVisible()
   // Permission is granted in this context, so the card says "Turn on".
   await page.getByRole('button', { name: /^(Allow|Turn on) notifications$/ }).click()
-  await expect(page.getByRole('heading', { name: 'This device is receiving' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'This device is receiving.', exact: true })).toBeVisible()
   await expect(page.locator('.wizard-devices')).toContainText('Receiving', { timeout: 15_000 })
   await page.getByRole('button', { name: 'Send a test' }).click()
   await expect(page.getByRole('status').filter({ hasText: 'Sent' })).toContainText('Sent → received', { timeout: 20_000 })

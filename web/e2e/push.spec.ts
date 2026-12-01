@@ -13,6 +13,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { randomBytes } from 'node:crypto'
 import { type BrowserContext, chromium, type Page } from '@playwright/test'
+import { alikeProblems } from './alikeChecks.ts'
 import { FakePushService, stubSubscription, workerDelivery } from './fakepush.ts'
 import { offlineArgs } from './offline.ts'
 import { deliveryStates, receiptOf, shownTitles, tagOf } from './pushSteps.ts'
@@ -78,6 +79,13 @@ test('the Settings card follows the permission: default, denied, granted', async
   let page = await settingsFor(ask)
   await expect(page.getByRole('button', { name: 'Allow notifications' })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Get alerts on this device.' })).toBeVisible()
+  // The card's heading is never larger than the page's title, at every
+  // desktop width (the polish list before 1.0.0; the layout project's
+  // Chromium has no Push API, so never shows this state): e2e/alikeChecks.ts.
+  for (const width of [1280, 1440, 1920]) {
+    await page.setViewportSize({ width, height: 900 })
+    expect(await page.evaluate(alikeProblems), `${width} px`).toEqual([])
+  }
   // Sidebar status and the inbox banner point to the card.
   await expect(page.getByRole('link', { name: /Notifications are off/ })).toBeVisible()
 
@@ -126,6 +134,7 @@ for (const theme of ['dark', 'light'] as const) {
       const problems = await watch(ctx)
       const page = await settingsFor(ctx)
       await expect(page.getByRole('heading', { name: heading })).toBeVisible()
+      expect(await page.evaluate(alikeProblems), `${name}, 390 px, ${theme}`).toEqual([])
       await page.mouse.move(0, 0)
       await page.getByRole('heading', { name: heading }).scrollIntoViewIfNeeded()
       await page.screenshot({ path: `e2e-results/screenshots/notify-${name}-390-${theme}.png` })
@@ -166,7 +175,7 @@ test.describe('with notifications on', () => {
   test('turning on registers this device, sends a test, and the receipt confirms it', async () => {
     const before = fake.received.length
     await page.getByRole('button', { name: 'Turn on notifications' }).click()
-    await expect(page.getByRole('heading', { name: 'This device is receiving' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'This device is receiving.', exact: true })).toBeVisible()
     await expect(page.getByText('Last notification arrived just now.')).toBeVisible({ timeout: 10_000 })
     const pushed = fake.received[before]
     expect(pushed.payload).toMatchObject({ web_push: 8030, mutable: true, notification: { title: 'Test notification', mutable: true, data: { skirl: { v: 1, id: '' } } } })
@@ -184,7 +193,7 @@ test.describe('with notifications on', () => {
     await page.goto('/settings')
     await expect(page.getByRole('link', { name: /^Notifications/ })).toContainText('On in this browser')
     await page.goto('/settings/notifications')
-    await expect(page.getByRole('heading', { name: 'This device is receiving' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'This device is receiving.', exact: true })).toBeVisible()
   })
 
   test('a priority-5 message arrives, is confirmed, and clicking it opens the message', async () => {

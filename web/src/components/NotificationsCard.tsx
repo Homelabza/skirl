@@ -275,7 +275,7 @@ function On({ push }: { push: Push }) {
     <div className="notify-plain">
       <h2 className="notify-title" id="notify-h">
         <StatusIcon kind="ok" />
-        This device is receiving
+        This device is receiving.
       </h2>
       <p className="muted">
         {received ? `Last notification arrived ${ago(received, now)}.` : 'No notification has arrived here yet. Send a test to check.'}
