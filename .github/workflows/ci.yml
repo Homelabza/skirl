@@ -169,6 +169,8 @@ jobs:
     name: Race detector (store, hub, auth, rate limiter, push, settings, diagnostics, API, server, CLI, compat)
     needs: web
     runs-on: ${{ fromJSON(vars.RUNS_ON || '"ubuntu-latest"') }}
+    # About 65 minutes on GitHub's runners, nearly all of it the 50 runs.
+    timeout-minutes: 75
     env:
       # The race detector needs cgo on Linux. Tests only; release builds stay cgo-free.
       CGO_ENABLED: "1"
