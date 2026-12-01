@@ -18,8 +18,12 @@
 // tools/confirmations.test.ts holds the source to the same, for the
 // questions a press alone does not bring up (a save that would sign people
 // out, a name already taken, the tokens made before a password change).
+// A Save a press brings up (a token's Rename, Customise on a built-in
+// template) is off: a press changes no field, and a Save waits for a
+// change (e2e/saveButtons.ts).
 
 import type { BrowserContext, Page, Request } from '@playwright/test'
+import { SAVE } from './saveButtons.ts'
 
 /**
  * What the app sends by itself that changes nothing a person keeps, so is
@@ -216,6 +220,7 @@ export async function walkConfirmations(ctx: BrowserContext, page: Page, origin:
       const fresh = after.filter((x) => x.fresh)
       const sent = held.slice(heldAt)
       const where = [route, ...path.map((s) => s.name), c.name].map((s) => `"${s}"`).join(' → ')
+      for (const s of fresh.filter((x) => SAVE.test(x.name) && !x.disabled)) found.problems.push(`${where} brings up "${s.name}" on, with nothing changed`)
       // One shown off, to be armed (a topic's Delete, on its tab): nothing asked yet.
       for (const d of fresh.filter((x) => x.danger && x.disabled)) found.standing.push(`${where}: "${d.name}", off until armed`)
       const danger = fresh.find((x) => x.danger && !x.disabled)

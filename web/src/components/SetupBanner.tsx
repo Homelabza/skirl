@@ -20,7 +20,7 @@ export function SetupBanner({ user }: { user: User }) {
         <Link className="btn btn-outline btn-small" to={`/setup?step=${setup.data.step ?? 2}`}>
           Continue setup
         </Link>
-        <button type="button" className="btn btn-ghost btn-small" onClick={() => (setFlag(KEY, true), setDismissed(true))}>
+        <button type="button" className="btn btn-outline btn-small" onClick={() => (setFlag(KEY, true), setDismissed(true))}>
           Dismiss
         </button>
       </span>

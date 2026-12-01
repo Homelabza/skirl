@@ -25,7 +25,7 @@ export function NotifyBanner() {
         <Link className="btn btn-outline btn-small" to="/settings/notifications">
           {push.state === 'needs-https' ? 'Why' : 'Set up'}
         </Link>
-        <button type="button" className="btn btn-ghost btn-small" onClick={() => (setFlag(KEY, true), setDismissed(true))}>
+        <button type="button" className="btn btn-outline btn-small" onClick={() => (setFlag(KEY, true), setDismissed(true))}>
           Dismiss
         </button>
       </span>

@@ -176,7 +176,7 @@ Save only when the preview shows what you want: a saved template is in force at 
 
 Skirl's own: `alertmanager`, `discord`, `docker`, `generic` (also `auto`), `gitea` (also `forgejo`), `github`, `gitlab`, `grafana`, `slack` and `wazuh`. Each sender's page says what its template makes: [Connecting your systems](connecting.md#the-senders).
 
-A built-in opens read only. **Customise** makes this server's own copy under the same name, which replaces the built-in for every sender that names it ("replaces the built-in" in the list; the built-in shows "replaced by this server’s"). The other names, `auto` and `forgejo`, always mean `generic` and `gitea`, so they reach the copy too. The copy keeps what goes with the name: a copy of `generic` takes a body that is not JSON, as the built-in does, and a copy of any built-in shortens a message that comes out too long. Deleting the copy brings the built-in back.
+A built-in opens read only. **Customise** makes this server's own copy under the same name, which replaces the built-in for every sender that names it ("replaces the built-in" in the list; the built-in shows "replaced by this server’s"). The other names, `auto` and `forgejo`, always mean `generic` and `gitea`, so they reach the copy too. The copy keeps what goes with the name: a copy of `generic` takes a body that is not JSON, as the built-in does, and a copy of any built-in shortens a message that comes out too long. Deleting the copy brings the built-in back. Its **Save** is off until something in it differs from the built-in, as every **Save** waits for a change.
 
 ### Starting a new one
 
