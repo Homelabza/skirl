@@ -11,6 +11,7 @@
 package main
 
 import (
+	"net/http"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -271,7 +272,7 @@ func TestReleaseOfAReleaseCandidateIsAPrerelease(t *testing.T) {
 		t.Error("the dry run did not check published.json against GitHub's releases")
 	}
 	for _, q := range reqs {
-		if q.Method != "GET" || q.URL.Path != "/repos/homelabza/skirl/releases" {
+		if q.Method != http.MethodGet || q.URL.Path != "/repos/homelabza/skirl/releases" {
 			t.Errorf("the dry run asked GitHub %s %s; it may only read the releases", q.Method, q.URL)
 		}
 	}

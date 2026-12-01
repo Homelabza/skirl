@@ -58,13 +58,13 @@ func GitHubReleases(client *http.Client, base, repo, token string) ([]gitHubRele
 		return nil, fmt.Errorf("%q is not a GitHub repository (owner/name)", repo)
 	}
 	u, err := url.Parse(strings.TrimRight(base, "/"))
-	if err != nil || u.Host == "" || (u.Scheme != "https" && !(u.Scheme == "http" && loopbackHost(u.Hostname()))) {
+	if err != nil || u.Host == "" || (u.Scheme != "https" && (u.Scheme != "http" || !loopbackHost(u.Hostname()))) {
 		return nil, fmt.Errorf("%q is not GitHub's API address (https, or http on this machine)", base)
 	}
 	var all []gitHubRelease
 	for page := 1; page <= maxReleasePages; page++ {
 		at := fmt.Sprintf("%s/repos/%s/releases?per_page=%d&page=%d", u, repo, releasesPerPage, page)
-		req, err := http.NewRequest(http.MethodGet, at, nil)
+		req, err := http.NewRequest(http.MethodGet, at, nil) //nolint:gosec // G704: at is GitHub's API, checked above (https, or http on this machine), and repo matches repoName
 		if err != nil {
 			return nil, err
 		}
@@ -73,7 +73,7 @@ func GitHubReleases(client *http.Client, base, repo, token string) ([]gitHubRele
 		if token != "" {
 			req.Header.Set("Authorization", "Bearer "+token)
 		}
-		res, err := client.Do(req)
+		res, err := client.Do(req) //nolint:gosec // G704: req is the GET above, to the address checked above
 		if err != nil {
 			return nil, fmt.Errorf("GitHub's releases of %s: %w", repo, err)
 		}
