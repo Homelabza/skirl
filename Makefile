@@ -33,7 +33,7 @@ GOLDEN_NAME ?= skirl-golden-ntfy$(SKIRL_E2E_ID)
 # No cgo, ever: static binaries and painless cross-compiling.
 export CGO_ENABLED := 0
 
-.PHONY: web build test web-test posture e2e e2e-integrations e2e-webhooks e2e-proxies race race-streams race-streams-api race-streams-push race-streams-tmpl compatcompat-golden compat-golden-open compat-golden-auth lint spdx emoji vendor-template vendor-template-check run docker docker-companion release-snapshot clean
+.PHONY: web build test web-test posture e2e e2e-integrations e2e-webhooks e2e-proxies race race-streams race-streams-api race-streams-push race-streams-tmpl compat compat-golden compat-golden-open compat-golden-auth lint spdx emoji vendor-template vendor-template-check run docker docker-companion release-snapshot clean
 
 # npm ci only when the lockfile changed.
 web/node_modules/.package-lock.json: web/package-lock.json
