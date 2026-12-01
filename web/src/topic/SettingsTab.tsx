@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
+import { unsaved } from '../lib/unsaved.ts'
 import { useSynced } from '../lib/useSynced.ts'
 import { type FormEvent, useState } from 'react'
 import { useNavigate } from 'react-router'
@@ -28,10 +29,12 @@ function TopicForm({ topic }: { topic: Topic }) {
   const [saved, setSaved] = useState(false)
   const n = Number(days)
   const daysOk = Number.isInteger(n) && n >= 1 && n <= 3650
+  const next = { display_name: display.trim(), retention_days: n, visibility }
+  const dirty = unsaved(next, { display_name: topic.display_name, retention_days: topic.retention_days, visibility: topic.visibility })
   const submit = (e: FormEvent) => {
     e.preventDefault()
     setSaved(false)
-    update.mutate({ display_name: display.trim(), retention_days: n, visibility }, { onSuccess: () => setSaved(true) })
+    update.mutate(next, { onSuccess: () => setSaved(true) })
   }
   return (
     <section className="manage-section" aria-labelledby="topic-settings-h">
@@ -65,7 +68,7 @@ function TopicForm({ topic }: { topic: Topic }) {
           {update.isError ? <span className="form-error"><ErrorText error={update.error} /></span> : saved ? 'Saved.' : ''}
         </p>
         <div>
-          <button type="submit" className="btn btn-primary" disabled={update.isPending || !daysOk}>
+          <button type="submit" className="btn btn-primary" disabled={update.isPending || !daysOk || !dirty}>
             Save
           </button>
         </div>

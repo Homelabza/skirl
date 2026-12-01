@@ -8,6 +8,7 @@ import { SessionsList } from '../components/SessionsList.tsx'
 import type { Person, User } from '../api/types.ts'
 import { CopyButton } from '../components/CopyButton.tsx'
 import { Field } from '../components/Field.tsx'
+import { unsaved } from '../lib/unsaved.ts'
 import { plural, sum } from './format.ts'
 import { deleteSummary, generatePassword } from './people.ts'
 import { ErrorText } from '../components/ErrorText.tsx'
@@ -34,10 +35,12 @@ function Details({ person: p, lastAdmin }: { person: Person; lastAdmin: boolean 
   const [role, setRole] = useState(p.role)
   const [canCreate, setCanCreate] = useState(p.can_create_topics)
   const [saved, setSaved] = useState(false)
+  const next = { display_name: display.trim(), role, can_create_topics: canCreate }
+  const dirty = unsaved(next, { display_name: p.display_name, role: p.role, can_create_topics: p.can_create_topics })
   const submit = (e: FormEvent) => {
     e.preventDefault()
     setSaved(false)
-    update.mutate({ id: p.id, change: { display_name: display.trim(), role, can_create_topics: canCreate } }, { onSuccess: () => setSaved(true) })
+    update.mutate({ id: p.id, change: next }, { onSuccess: () => setSaved(true) })
   }
   return (
     <form className="form admin-grid" onSubmit={submit} aria-label={`Details of ${p.username}`}>
@@ -60,7 +63,7 @@ function Details({ person: p, lastAdmin }: { person: Person; lastAdmin: boolean 
         {update.isError ? <span className="form-error"><ErrorText error={update.error} /></span> : saved ? 'Saved.' : ''}
       </p>
       <div className="admin-grid-wide">
-        <button type="submit" className="btn btn-primary btn-small" disabled={update.isPending}>
+        <button type="submit" className="btn btn-primary btn-small" disabled={update.isPending || !dirty}>
           Save
         </button>
       </div>
