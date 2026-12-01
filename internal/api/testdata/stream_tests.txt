@@ -1,4 +1,4 @@
-# The tests in internal/api that open a stream: CI's race job runs them 50
+# The tests in internal/api that open a stream: CI's race jobs run them 50
 # times (make race-streams), so a 1-in-hundreds failure shows before a
 # review. TestStreamTestsAreListed keeps this list complete.
 TestAFailingCheckThatPassesLaterClearsByItself

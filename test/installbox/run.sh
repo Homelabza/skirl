@@ -32,6 +32,8 @@
 #
 # The box is named skirl-installbox$SKIRL_E2E_ID; scripts/ci/cleanup.sh
 # removes it too. Needs Docker that may run privileged containers, and Go.
+# SKIRL_INSTALLBOX_APT_SECONDS raises the time its build gives apt (120 s,
+# test/installbox/Dockerfile) on a link slower than CI's.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 BOX="skirl-installbox${SKIRL_E2E_ID:-}"
@@ -66,7 +68,11 @@ names)
 start)
   images
   docker rm -f -v "$BOX" >/dev/null 2>&1 || true
-  docker build -q -t "$IMAGE" test/installbox >/dev/null
+  # Every step's output and time, so a build that fails or hangs shows
+  # where (apt's own lines when the mirrors do not answer; the Dockerfile
+  # bounds apt's time, APT_SECONDS).
+  docker build --progress=plain ${SKIRL_INSTALLBOX_APT_SECONDS:+--build-arg APT_SECONDS="$SKIRL_INSTALLBOX_APT_SECONDS"} \
+    -t "$IMAGE" test/installbox
   # Privileged, with a cgroup namespace of its own: systemd runs as init and
   # the box's Docker daemon can run containers. /var/lib/docker and
   # /var/lib/containerd (its image store) are volumes of their own (an

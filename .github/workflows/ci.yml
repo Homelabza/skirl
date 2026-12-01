@@ -165,12 +165,22 @@ jobs:
         if: always()
         run: bash "$GITHUB_WORKSPACE/scripts/ci/cleanup.sh" --check
 
+  # The race detector over every package once, then the tests that are
+  # repeated: those of a device's state while everything else is written
+  # to it here, and the API's in the race-streams job beside it. Each of
+  # them runs 50 times on every push and pull request, so an ordering fault
+  # that fails one run in hundreds shows here, not in a review (the T4
+  # round's stream fault, the RC1 round's lost refusal); release.yml
+  # publishes only a commit whose run of this workflow passed on main,
+  # every job of it included. TestRepeatedTestsRunFiftyTimesInCI
+  # (scripts/release) holds the repeats to 50.
   race:
-    name: Race detector (store, hub, auth, rate limiter, push, settings, diagnostics, API, server, CLI, compat)
+    name: Race detector (store, hub, auth, rate limiter, push, settings, diagnostics, API, server, CLI, compat), then a device's state 50 times
     needs: web
     runs-on: ${{ fromJSON(vars.RUNS_ON || '"ubuntu-latest"') }}
-    # About 65 minutes on GitHub's runners, nearly all of it the 50 runs.
-    timeout-minutes: 75
+    # Measured on GitHub's runners: 9.5 minutes for the packages once and
+    # 11.5 for the 50 runs of a device's state, about 22 in all.
+    timeout-minutes: 35
     env:
       # The race detector needs cgo on Linux. Tests only; release builds stay cgo-free.
       CGO_ENABLED: "1"
@@ -190,13 +200,39 @@ jobs:
           go test -race -count=1 ./internal/store/ ./internal/hub/ ./internal/auth/ ./internal/ratelimit/
           ./internal/push/ ./internal/settings/ ./internal/diagnostics/ ./internal/api/ ./internal/server/
           ./cmd/skirl/ ./test/compat/
-      # The tests that open a stream, the API's other tests of an order
-      # under load (one sender's flood and another's publish), and those of
-      # a device's state while everything else is written to it, 50 times:
-      # an ordering fault that fails one run in hundreds shows here, not in
-      # a review (the T4 round's, and the RC1 round's lost refusal).
-      - name: Stream tests, the render slots' order and a device's state, 50 times
-        run: make race-streams
+      - name: A device's state while everything else is written to it, 50 times
+        run: make race-streams-push
+      - name: Leave nothing behind
+        if: always()
+        run: bash "$GITHUB_WORKSPACE/scripts/ci/cleanup.sh" --check
+
+  # The API's tests that open a stream and its other tests of an order under
+  # load (one sender's flood and another's publish), 50 times in all: 25 in
+  # each half, side by side, so neither job is the length of all 50. They
+  # read web/src, not web/dist, so they start without waiting for the web
+  # job.
+  race-streams:
+    name: Race detector, the API's stream tests and the render slots' order, 25 of their 50 runs (half ${{ matrix.half }})
+    runs-on: ${{ fromJSON(vars.RUNS_ON || '"ubuntu-latest"') }}
+    # Measured on GitHub's runners: 50 runs took 38 to 41 minutes, so a
+    # half is about 20, and 22 with the race build.
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        half: [1, 2]
+    env:
+      CGO_ENABLED: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Clear what an earlier run left
+        run: bash "$GITHUB_WORKSPACE/scripts/ci/cleanup.sh"
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: ${{ runner.environment == 'github-hosted' }}
+      - name: Stream tests and the render slots' order, 25 times
+        run: make race-streams-api RACE_REPEATS=25
       - name: Leave nothing behind
         if: always()
         run: bash "$GITHUB_WORKSPACE/scripts/ci/cleanup.sh" --check
@@ -447,10 +483,16 @@ jobs:
   # commands run in it unchanged (apt, sudo, /etc/hosts, the CA store,
   # systemd units, ports 80, 443 and 8080), so a permanent runner keeps none
   # of it, and the box is deleted at the end, whatever happened.
+  #
+  # Every build and apt run here prints its output, so a failure shows its
+  # cause, and mirrors that do not answer fail it in minutes, not ten
+  # (test/installbox/Dockerfile).
   install:
     name: Install paths (the README's docker run, Compose, and docs/install.md's paths)
     needs: web
     runs-on: ${{ fromJSON(vars.RUNS_ON || '"ubuntu-latest"') }}
+    # Measured on GitHub's runners: 5 to 6 minutes, 14 on a day of slow
+    # mirrors.
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -475,15 +517,20 @@ jobs:
       # version from 1.0.0 on), so their text runs unchanged. The box gets
       # those and nothing else, refuses to start when a page names another,
       # and cannot reach GitHub or its registry (test/installbox/run.sh).
+      # Measured: under a minute.
       - name: The image, under the names the docs give it
+        timeout-minutes: 10
         run: |
           set -eu
           names=$(go run ./scripts/release doc-images)
           tags=()
           for name in $names; do tags+=(-t "$name"); done
           printf 'Building %s %s\n' "${tags[@]}"
-          docker build -q "${tags[@]}" --build-arg VERSION="$(go run ./scripts/release version)" .
+          docker build --progress=plain "${tags[@]}" --build-arg VERSION="$(go run ./scripts/release version)" .
+      # Measured: 36 to 42 s; 332 on a day of slow mirrors. The box's build
+      # now gives apt 120 s (test/installbox/Dockerfile).
       - name: Start the disposable machine
+        timeout-minutes: 5
         run: test/installbox/run.sh start
       - name: The README's quick start, exactly as written
         run: |
@@ -561,16 +608,21 @@ jobs:
           test/installbox/run.sh reader 'cd /opt/docker/skirl && docker compose down -v && sudo rm -rf /opt/docker/skirl && docker rm -f traefik && docker network rm proxy'
       # The page says to install Caddy as caddyserver.com says; here it is
       # Ubuntu's package, with the test certificate in place of Let's Encrypt.
+      # apt shows its output and is bounded as in the box's build (its
+      # 80-skirl-ci, and 120 s); measured: 7 s, 204 on a day of slow mirrors.
       - name: "Install guide: Caddy"
         run: |
-          test/installbox/run.sh root 'apt-get update -q >/dev/null && apt-get install -y -q caddy >/dev/null && systemctl start caddy'
+          test/installbox/run.sh root 'timeout 120 sh -c "apt-get update -q && apt-get install -y -q caddy" && systemctl start caddy'
           test/installbox/run.sh path caddy -replace 'notify.example.com {=>notify.example.com {\n    tls /etc/ssl/skirl-test/cert.pem /etc/ssl/skirl-test/key.pem'
           test/installbox/run.sh reader 'cd /opt/docker/skirl && docker compose down -v && sudo rm -rf /opt/docker/skirl && sudo systemctl disable --now caddy'
-      # The test certificate where certbot would put Let's Encrypt's.
+      # The test certificate where certbot would put Let's Encrypt's. apt and
+      # systemctl on lines of their own: set -e does not stop at the first
+      # half of an &&.
       - name: "Install guide: nginx"
         run: |
           test/installbox/run.sh root 'set -eu
-          apt-get install -y -q nginx >/dev/null && systemctl start nginx
+          timeout 120 apt-get install -y -q nginx
+          systemctl start nginx
           install -d /etc/letsencrypt/live/notify.example.com
           cp /etc/ssl/skirl-test/cert.pem /etc/letsencrypt/live/notify.example.com/fullchain.pem
           cp /etc/ssl/skirl-test/key.pem /etc/letsencrypt/live/notify.example.com/privkey.pem'
@@ -614,6 +666,7 @@ jobs:
   restore:
     name: Backup and restore in Docker (docs/help/backup.md, as written)
     runs-on: ${{ fromJSON(vars.RUNS_ON || '"ubuntu-latest"') }}
+    # Measured on GitHub's runners: 1 to 2 minutes.
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -625,14 +678,16 @@ jobs:
           cache: ${{ runner.environment == 'github-hosted' }}
       # Nothing is published while a change is tested: the image under the
       # names VERSION gives the page (scripts/release doc-images), and
-      # docker-restore.sh fails if the page names another.
+      # docker-restore.sh fails if the page names another. Every step's
+      # output, so a failed build shows why. Measured: under a minute.
       - name: The image, under the names the page gives it
+        timeout-minutes: 10
         run: |
           set -eu
           names=$(go run ./scripts/release doc-images)
           tags=()
           for name in $names; do tags+=(-t "$name"); done
-          docker build -q "${tags[@]}" --build-arg VERSION="$(go run ./scripts/release version)" .
+          docker build --progress=plain "${tags[@]}" --build-arg VERSION="$(go run ./scripts/release version)" .
       - name: The page's backup and restore in Docker
         run: bash scripts/ci/docker-restore.sh
       - name: Leave nothing behind
