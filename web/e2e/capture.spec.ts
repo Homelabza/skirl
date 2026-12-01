@@ -266,11 +266,15 @@ test('New template asks before saving over a template, and refuses auto and forg
   await kept.getByRole('button', { name: 'Save', exact: true }).click()
   await expect.poll(() => message('tpl-kept')).toBe('edited')
   await expect(page.getByRole('group', { name: /^Replace / })).toHaveCount(0)
-  // Customise saves the copy under the built-in's name without asking again.
+  // Customise saves the copy under the built-in's name without asking
+  // again; its Save waits for a change, as every Save does.
   await page.goto('/admin/templates/slack')
   await page.getByRole('button', { name: 'Customise' }).click()
-  await page.getByRole('form', { name: 'Template slack' }).getByRole('button', { name: 'Save', exact: true }).click()
-  await expect.poll(() => message('slack')).not.toBeUndefined()
+  const copy = page.getByRole('form', { name: 'Template slack' })
+  await expect(copy.getByRole('button', { name: 'Save', exact: true })).toBeDisabled()
+  await copy.getByLabel('Message', { exact: true }).fill('our slack')
+  await copy.getByRole('button', { name: 'Save', exact: true }).click()
+  await expect.poll(() => message('slack')).toBe('our slack')
   await expect(page.getByRole('group', { name: /^Replace / })).toHaveCount(0)
   for (const n of ['tpl-kept', 'gitea', 'slack']) expect((await admin.delete(`/api/v1/admin/templates/${n}`)).status()).toBe(204)
   await ctx.close()

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
+import { unsaved } from '../lib/unsaved.ts'
 import { useSynced } from '../lib/useSynced.ts'
 import { type FormEvent, useState } from 'react'
 import { type QuietHours, useQuietHours, useSaveQuietHours } from '../api/quiet.ts'
@@ -66,13 +67,15 @@ function QuietForm({ saved }: { saved: QuietHours }) {
   }
   const toggleDay = (d: number) => set({ days: form.days.includes(d) ? form.days.filter((x) => x !== d) : [...form.days, d].sort() })
   const valid = !form.enabled || (form.days.length > 0 && form.timezone.trim() !== '' && form.from !== '' && form.to !== '')
+  const next = { ...form, timezone: form.timezone.trim() }
+  const dirty = unsaved(next, base)
   const submit = (e: FormEvent) => {
     e.preventDefault()
-    save.mutate({ ...form, timezone: form.timezone.trim() }, { onSuccess: () => setDone(true) })
+    save.mutate(next, { onSuccess: () => setDone(true) })
   }
   return (
     <form className="form quiet-form" onSubmit={submit}>
-      <LeaveGuard dirty={JSON.stringify(form) !== JSON.stringify(base)} />
+      <LeaveGuard dirty={dirty} />
       <label className="check-row">
         <input type="checkbox" checked={form.enabled} onChange={(e) => set({ enabled: e.target.checked })} />
         <span>Quiet hours on</span>
@@ -120,7 +123,7 @@ function QuietForm({ saved }: { saved: QuietHours }) {
         {save.isError ? <span className="form-error"><ErrorText error={save.error} /></span> : done ? 'Saved.' : ''}
       </p>
       <div>
-        <button type="submit" className="btn btn-primary" disabled={save.isPending || !valid}>
+        <button type="submit" className="btn btn-primary" disabled={save.isPending || !valid || !dirty}>
           Save
         </button>
       </div>

@@ -167,7 +167,8 @@ jobs:
 
   # The race detector over every package once, then the tests that are
   # repeated: those of a device's state while everything else is written
-  # to it here, and the API's in the race-streams job beside it. Each of
+  # to it and of a render's deadline here, and the API's in the
+  # race-streams job beside it. Each of
   # them runs 50 times on every push and pull request, so an ordering fault
   # that fails one run in hundreds shows here, not in a review (the T4
   # round's stream fault, the RC1 round's lost refusal); release.yml
@@ -179,7 +180,8 @@ jobs:
     needs: web
     runs-on: ${{ fromJSON(vars.RUNS_ON || '"ubuntu-latest"') }}
     # Measured on GitHub's runners: 9.5 minutes for the packages once and
-    # 11.5 for the 50 runs of a device's state, about 22 in all.
+    # 11.5 for the 50 runs of a device's state, about 22 in all. The 50 runs
+    # of a render's deadline took 22 s on a laptop.
     timeout-minutes: 35
     env:
       # The race detector needs cgo on Linux. Tests only; release builds stay cgo-free.
@@ -204,6 +206,8 @@ jobs:
           ./cmd/skirl/ ./test/compat/
       - name: A device's state while everything else is written to it, 50 times
         run: make race-streams-push
+      - name: A render stopped by its deadline, 50 times
+        run: make race-streams-tmpl
       - name: Leave nothing behind
         if: always()
         run: bash "$GITHUB_WORKSPACE/scripts/ci/cleanup.sh" --check
@@ -630,11 +634,15 @@ jobs:
           cp /etc/ssl/skirl-test/key.pem /etc/letsencrypt/live/notify.example.com/privkey.pem'
           test/installbox/run.sh path nginx
           test/installbox/run.sh reader 'cd /opt/docker/skirl && docker compose down -v && sudo rm -rf /opt/docker/skirl && sudo systemctl disable --now nginx'
-      # The release's archive of the version the page downloads (VERSION's,
-      # written there by scripts/release install-docs), made here and served
+      # The release's archive of the version the page downloads, and the
+      # unit at that version's tag (VERSION's, written there by
+      # scripts/release install-docs), made here from this commit and served
       # from the box in place of GitHub, then the page's own commands under
-      # the box's systemd (deploy/skirl.service). A download of any other
-      # version is left pointing at GitHub, which the box cannot reach.
+      # the box's systemd (deploy/skirl.service). Each -replace is built from
+      # VERSION, and the guide runner fails when one matches nothing in the
+      # path, so a page that downloads another version, or the unit from
+      # main, fails here (TestInstallJobServesTheVersionsDownloads); a
+      # download left pointing at GitHub fails too, as the box cannot reach it.
       - name: "Install guide: the binary with systemd"
         run: |
           set -eu
@@ -645,7 +653,7 @@ jobs:
           test/installbox/run.sh reader 'cd ~/release && (python3 -m http.server 8099 --bind 127.0.0.1 >/dev/null 2>&1 &)'
           test/installbox/run.sh path systemd \
             -replace "https://github.com/homelabza/skirl/releases/download/v$version/=>http://127.0.0.1:8099/" \
-            -replace 'https://raw.githubusercontent.com/homelabza/skirl/main/deploy/=>http://127.0.0.1:8099/'
+            -replace "https://raw.githubusercontent.com/homelabza/skirl/v$version/deploy/=>http://127.0.0.1:8099/"
           test/installbox/run.sh root 'set -eu
           test -f /var/lib/skirl/skirl.db
           [ "$(stat -c %U:%a /var/lib/skirl)" = skirl:700 ]

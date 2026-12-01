@@ -4,6 +4,12 @@
   "reports_from": 5,
   "revisions": [
     {
+      "revision": 7,
+      "fingerprint": "422e79be1e40885626d0538ca0b531120fe0949c23692e72dad851b12dc1bc78",
+      "changed": "The setup check finds the integrator's start in the logs Wazuh rotates each night, so a day after a restart it no longer says Wrong on a working manager, nor tells you to restart it; when no log Wazuh still keeps records that start, it says it cannot tell, and how to be sure. Deliveries work as before, so ossec.conf's block, its token and the running manager are kept: no configure step, no restart.",
+      "repeat": ["install", "owner", "check-setup"]
+    },
+    {
       "revision": 6,
       "fingerprint": "4ca31809a70c50bfa265a35e7acd39fe84547b3cedaa8bb0a0d4753888d535ee",
       "changed": "Words only: the comments name Help pages, not files in Skirl's repository, and the refusal of a token with dots says what the Send tab shows now. The files work as before, so ossec.conf's block, its token and the running manager are kept: no configure step, no restart.",

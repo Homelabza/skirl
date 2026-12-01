@@ -54,7 +54,7 @@ function DeviceItem({ device: d, current, now, onTurnOff }: ItemProps) {
               Name of this device
             </label>
             <input id={`dev-${d.id}`} className="input" value={label} maxLength={128} onChange={(e) => setLabel(e.target.value)} autoFocus />
-            <button type="submit" className="btn btn-primary btn-small" disabled={rename.isPending}>
+            <button type="submit" className="btn btn-primary btn-small" disabled={rename.isPending || label === d.label}>
               Save
             </button>
             <button type="button" className="btn btn-ghost btn-small" onClick={() => (setLabel(d.label), setEditing(false))}>

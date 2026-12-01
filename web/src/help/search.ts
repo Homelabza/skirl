@@ -12,10 +12,19 @@ import type { HelpPage } from './pages.ts'
 // A result is the page, the heading and the line that matches best, and
 // opens at that heading. Code and tables are searched too, but the line
 // shown is always words: a sentence, or one cell of a table row, never a
-// line of code or a row's cells run together.
+// line of code or a row's cells run together. A line shown starts where a
+// sentence does, or where its list item, quote or cell does: a paragraph
+// that goes on with the sentence before a command ("…, with your folder's
+// path:", the command, "and restart Skirl, …") is shown with that
+// sentence's start (lead).
 
-/** A line of a section: prose (a paragraph, a list item, a quote), a table row with its cells apart (head: the table's header), or a line of code. */
-export type HelpLine = { text: string; kind: 'prose' } | { text: string; kind: 'row'; cells: string[]; head: boolean } | { text: string; kind: 'code' }
+/**
+ * A line of a section: prose (a paragraph, a list item, a quote; lead: the
+ * start of the sentence a paragraph goes on with, from before the code
+ * between them), a table row with its cells apart (head: the table's
+ * header), or a line of code.
+ */
+export type HelpLine = { text: string; kind: 'prose'; lead?: string } | { text: string; kind: 'row'; cells: string[]; head: boolean } | { text: string; kind: 'code' }
 
 /** A section of a page: under one heading, up to the next. */
 export type HelpSection = { page: HelpPage; title: string; heading: string; anchor: string; lines: HelpLine[] }
@@ -46,6 +55,23 @@ export function plain(line: string): string {
     .trim()
 }
 
+type Prose = { text: string; lead?: string }
+
+/** A line of prose as a result shows it: from the start of its sentence, which may be before a block of code. */
+export function shownLine(l: Prose): string {
+  return l.lead ? `${l.lead} … ${l.text}` : l.text
+}
+
+/**
+ * Where the last sentence of a line of prose starts, as a lead: after the
+ * last . ! or ? that a capital or a digit follows; failing that, where the
+ * line's own sentence starts.
+ */
+function lastSentence(l: Prose): string {
+  const at = [...l.text.matchAll(/[.!?]["”’)]*\s+(?=[\p{Lu}\p{N}"“(])/gu)].at(-1)
+  return at ? l.text.slice(at.index + at[0].length) : shownLine(l)
+}
+
 /** The sections of a help page, with GitHub's anchors (repeats numbered as anchorsOf does). */
 export function sectionsOf(page: HelpPage, title: string, markdown: string): HelpSection[] {
   const out: HelpSection[] = []
@@ -53,14 +79,22 @@ export function sectionsOf(page: HelpPage, title: string, markdown: string): Hel
   let cur: HelpSection = { page, title, heading: title, anchor: '', lines: [] }
   let fenced = false
   let inTable = false
+  // The line of prose just before a block of code, and whether that block
+  // has just ended: a paragraph after it that starts with a small letter
+  // (not code, a list item or a quote) goes on with that line's sentence.
+  let intro: Prose | undefined
+  let afterCode = false
   for (const raw of markdown.replace(/<!--[\s\S]*?-->/g, '').split('\n')) {
     const t = raw.trim()
     const head = !inTable
     inTable = !fenced && t.startsWith('|')
     if (t.startsWith('```') || t.startsWith('~~~')) {
       fenced = !fenced
+      afterCode = !fenced && !!intro
       continue
     }
+    const goesOn = !fenced && afterCode && intro && /^\p{Ll}/u.test(t) ? intro : undefined
+    if (!fenced && t) [intro, afterCode] = [undefined, false]
     const h = fenced ? null : /^(#{1,6})\s+(.*?)\s*#*\s*$/.exec(raw)
     if (h) {
       const text = plain(h[2])
@@ -85,7 +119,10 @@ export function sectionsOf(page: HelpPage, title: string, markdown: string): Hel
       continue
     }
     const line = plain(raw)
-    if (line) cur.lines.push({ text: line, kind: 'prose' })
+    if (!line) continue
+    const l: Extract<HelpLine, { kind: 'prose' }> = { text: line, kind: 'prose', ...(goesOn ? { lead: lastSentence(goesOn) } : {}) }
+    cur.lines.push(l)
+    intro = l
   }
   out.push(cur)
   return out
@@ -176,7 +213,8 @@ function holds(text: string, words: string[][]): number {
  * as many; never a line of code. When none holds any (the words are in the
  * heading, or only in code), the section's first sentence; failing that,
  * the widest cell of its table's first row under the header; '' when it
- * has neither. A table's header is searched, never shown.
+ * has neither. A table's header is searched, never shown. A sentence is
+ * shown from its start, which may be before a block of code (shownLine).
  */
 export function excerpt(lines: HelpLine[], words: string[][]): string {
   let best = ''
@@ -186,12 +224,12 @@ export function excerpt(lines: HelpLine[], words: string[][]): string {
     for (const t of texts) {
       // Twice the words a text holds, and one more for a sentence.
       const n = holds(t, words) * 2 + (l.kind === 'prose' ? 1 : 0)
-      if (n > score && n > 1) [best, score] = [t, n]
+      if (n > score && n > 1) [best, score] = [l.kind === 'prose' ? shownLine(l) : t, n]
     }
   }
   if (best) return best
   const first = lines.find((l) => l.kind === 'prose')
-  if (first) return first.text
+  if (first) return shownLine(first)
   const row = lines.find((l) => l.kind === 'row' && !l.head)
   return row?.kind === 'row' ? row.cells.reduce((a, b) => (b.length > a.length ? b : a), '') : ''
 }

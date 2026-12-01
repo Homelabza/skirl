@@ -68,9 +68,9 @@ export function StepAdmin() {
               The setup token proves you run this server, so nobody who reaches it first can make the admin. Skirl prints a new one in its log at every start until the
               admin exists, on the line with setup_token: use the last one. In Docker:
             </p>
-            <CodeBox text="docker logs skirl 2>&1 | grep setup_token" label="The setup token, in Docker" />
+            <CodeBox text="docker logs skirl 2>&1 | grep setup_token | tail -n 1" label="The setup token, in Docker" />
             <p className="muted small">With systemd:</p>
-            <CodeBox text="journalctl -u skirl | grep setup_token" label="The setup token, with systemd" />
+            <CodeBox text="sudo journalctl -u skirl -o cat | grep setup_token | tail -n 1" label="The setup token, with systemd" />
             <p className="muted small">
               When SKIRL_SETUP_TOKEN is set, it is that value instead, and nothing is printed. Lost it? Restart Skirl and take the new one, or make the admin on
               the server itself, as the install guide's "Before the first admin exists" shows.

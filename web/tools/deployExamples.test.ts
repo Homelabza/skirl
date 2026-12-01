@@ -106,8 +106,11 @@ describe('the Docker companion compose files', () => {
 // whole, from the repository, the install guide, Help or a topic's Send tab.
 // A comment in one points to what the person has (a Help page of their own
 // Skirl, by its title, or the public documentation at its address), never
-// to a path in this repository, which they do not have.
-describe('the files people copy from deploy/', () => {
+// to a path in this repository, which they do not have. The same holds for
+// the built-in templates: skirl template show prints one whole, comments
+// and all, as a file to edit and set again, and the admin API's list of
+// templates (GET /api/v1/admin/templates) carries the same text.
+describe('the files people copy from deploy/, and the built-in templates', () => {
   const top = readdirSync(repo, { withFileTypes: true })
     .filter((d) => d.isDirectory() && d.name !== '.git')
     .map((d) => d.name)
@@ -147,5 +150,27 @@ describe('the files people copy from deploy/', () => {
       comments(readFileSync(file, 'utf8')).flatMap((c) => repoPaths(c.text).map((p) => `${relative(repo, file)}:${c.line}: ${p}`)),
     )
     expect(found, 'point to a Help page by its title, or to the public documentation by its address').toEqual([])
+  })
+
+  /** A template's comments: as above, outside a | block, whose lines are the template's own text (internal/tmpl/yaml.go reads them so). */
+  const templateComments = (text: string) => {
+    let block = false
+    const outside = text.split('\n').map((line) => {
+      if (/^\S/.test(line)) block = /^[\w-]+:\s*\|/.test(line)
+      return block && !/^\S/.test(line) ? '' : line
+    })
+    return comments(outside.join('\n'))
+  }
+
+  it('no comment in a built-in template names a path in the repository', () => {
+    const dir = join(repo, 'internal', 'tmpl', 'builtin')
+    const ymls = readdirSync(dir).filter((f) => f.endsWith('.yml'))
+    expect(ymls.length).toBeGreaterThanOrEqual(10)
+    const found = ymls.flatMap((f) =>
+      templateComments(readFileSync(join(dir, f), 'utf8')).flatMap((c) => repoPaths(c.text).map((p) => `internal/tmpl/builtin/${f}:${c.line}: ${p}`)),
+    )
+    expect(found, 'point to a Help page by its title, as the files in deploy/ do').toEqual([])
+    // A line of a | block is the template's text, not a comment: "PR #{{ .number }}" is not read as one.
+    expect(templateComments('message: |\n  PR #{{ .number }} in docs/x.md\n# a comment\ntitle: x')).toEqual([{ line: 3, text: ' a comment' }])
   })
 })

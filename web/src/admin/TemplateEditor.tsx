@@ -12,6 +12,7 @@ import { TemplatePreview } from './TemplatePreview.tsx'
 import { usePreview } from './usePreview.ts'
 import { ErrorText } from '../components/ErrorText.tsx'
 import { ReplaceAsk } from '../components/ReplaceAsk.tsx'
+import { unsaved } from '../lib/unsaved.ts'
 
 type TextPart = 'title' | 'message' | 'priority' | 'tags' | 'click' | 'sequence_id' | 'event'
 
@@ -27,6 +28,9 @@ const PARTS: { key: TextPart; label: string; hint: string; rows: number }[] = [
 ]
 
 const asText = (v: unknown) => JSON.stringify(v, null, 2)
+
+/** A template's parts as they read: an empty part is no part, whichever the server or the editor wrote. */
+const asRead = (p: TemplateParts) => Object.fromEntries(Object.entries(p).map(([k, v]) => [k, v === '' ? null : v]))
 
 function parseHeaders(text: string): Record<string, string> {
   const out: Record<string, string> = {}
@@ -80,6 +84,9 @@ export function TemplateEditor({
   const taken = reserved !== null
   const save = useSaveTemplate()
   const del = useDeleteTemplate()
+  // Against the template as the page opened it: for a new one, nothing
+  // saved and no name; for a built-in being customised, the built-in.
+  const dirty = name.trim() !== draft.name || unsaved(asRead(parts), asRead(partsOf(draft.parts)))
   const id = useId()
   // The part last edited and where its cursor was, for "Insert" (TemplateHelp).
   const last = useRef<{ key: TextPart; el: HTMLTextAreaElement } | null>(null)
@@ -245,7 +252,7 @@ export function TemplateEditor({
             <p className="form-status" role="status" aria-live="polite">
               {save.isError ? <span className="form-error"><ErrorText error={save.error} /></span> : save.isSuccess || savedNote ? 'Saved. In force now.' : ''}
             </p>
-            <button type="submit" className="btn btn-primary" disabled={save.isPending || name.trim() === '' || taken || ask !== null}>
+            <button type="submit" className="btn btn-primary" disabled={save.isPending || name.trim() === '' || taken || ask !== null || !dirty}>
               Save
             </button>
             {!draft.isNew &&

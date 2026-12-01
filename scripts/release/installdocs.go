@@ -14,7 +14,7 @@ package main
 //     1.0.0 to the last 1.x;
 //   - what only a version's own name can say, in docs/install.md (a
 //     download, the tag an attestation names, the image whose digest to look
-//     up): VERSION itself.
+//     up, the tag deploy/skirl.service is downloaded from): VERSION itself.
 //
 //	go run ./scripts/release install-docs   write them for VERSION (after raising it), and
 //	                                        Help's example outputs' facts (helpfacts.go)
@@ -94,9 +94,58 @@ var (
 	composeImage = regexp.MustCompile(`^\s*image: ghcr\.io/homelabza/skirl(?:-docker)?:`)
 	// ownVersion is where docs/install.md names the version itself: the
 	// download, the archives and the SBOM, skirl version's answer, the tag
-	// an attestation names, and the reproducible build's argument.
-	ownVersion = regexp.MustCompile("(?m)(releases/download/v|skirl_|refs/tags/v|the tag `v|in place of `|build-in-images\\.sh |^skirl )(" + fullVersion + ")")
+	// an attestation names, the tag the systemd unit is downloaded from, and
+	// the reproducible build's argument.
+	ownVersion = regexp.MustCompile("(?m)(releases/download/v|skirl_|refs/tags/v|the tag `v|in place of `|raw\\.githubusercontent\\.com/homelabza/skirl/v|build-in-images\\.sh |^skirl )(" + fullVersion + ")")
+	// rawFile is a file of the repository downloaded as it is at a ref: a
+	// reader is given only the version's tag, so the file (deploy/skirl.service)
+	// matches the binary beside it; main's may already be the next version's.
+	rawFile = regexp.MustCompile(`raw\.githubusercontent\.com/homelabza/skirl/([^/\s]+)/`)
 )
+
+// SetupTokenCommands are the commands a reader is given to find the setup
+// token in Skirl's log, one for each way of running it, written so in every
+// place that gives one (RC4, section 3, item 2). Until the admin exists every
+// start prints a new token and only the newest works, so each prints the last
+// line with setup_token= and no other: the one token that works. Skirl logs
+// to stderr, which docker logs keeps apart (2>&1); Compose's logs merge
+// both. The journal is read as root, since only root and the groups adm and
+// systemd-journal may read it, and -o cat leaves out the time, host and
+// process each line starts with.
+var SetupTokenCommands = map[string]string{
+	"docker":  "docker logs skirl 2>&1 | grep setup_token | tail -n 1",
+	"compose": "docker compose logs skirl | grep setup_token | tail -n 1",
+	"systemd": "sudo journalctl -u skirl -o cat | grep setup_token | tail -n 1",
+}
+
+// setupTokenCommand is a command that greps Skirl's log for the setup token:
+// in a code block or a comment, to the end of its line; in the app's code, to
+// the end of its string.
+var setupTokenCommand = regexp.MustCompile("(?:sudo )?(?:docker (?:compose )?logs|journalctl)[^\n\"`|]*\\|[ \t]*grep[ \t]+setup_token\\b[^\n\"`]*")
+
+// setupTokenProblems is what text, the file rel, gives to find the setup
+// token that is not one of SetupTokenCommands.
+func setupTokenProblems(rel, text string) []string {
+	var out []string
+	for _, c := range setupTokenCommand.FindAllString(text, -1) {
+		known := false
+		for _, form := range SetupTokenCommands {
+			known = known || c == form
+		}
+		if known {
+			continue
+		}
+		way := "docker"
+		switch {
+		case strings.Contains(c, "compose"):
+			way = "compose"
+		case strings.Contains(c, "journalctl"):
+			way = "systemd"
+		}
+		out = append(out, fmt.Sprintf("%s gives %q to find the setup token: write %q, as every other place does (SetupTokenCommands)", rel, c, SetupTokenCommands[way]))
+	}
+	return out
+}
 
 // replaceTags gives each of text's image references the tag with returns,
 // when it returns one; with is given the tag, its line, and whether a digest
@@ -252,6 +301,12 @@ func InstallDocs(root string) (version string, changes []InstallDocChange, stray
 				stray = append(stray, fmt.Sprintf("%s downloads %s's release: VERSION is %s", rel, m[1], version))
 			}
 		}
+		for _, m := range rawFile.FindAllStringSubmatch(want, -1) {
+			if m[1] != "v"+version {
+				stray = append(stray, fmt.Sprintf("%s downloads a file of the repository at %s: VERSION %s gives its tag, v%s", rel, m[1], version, version))
+			}
+		}
+		stray = append(stray, setupTokenProblems(rel, want)...)
 	}
 	return version, changes, slices.Compact(stray), nil
 }

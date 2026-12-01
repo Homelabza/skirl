@@ -55,8 +55,8 @@ export function Diagnostics({ conn: firstConn = null, open: firstOpen = null }: 
     // The server checks are not run from here: reading them (GET
     // /admin/diagnostics) starts a run nobody asked for when the last is
     // old or missing, which tries only the push services the devices use.
-    // Every push service is tried only when an admin presses Run checks
-    // again (README.md's Privacy).
+    // Every push service is tried only when an admin presses Check again
+    // (README.md's Privacy).
   }, [settings])
   if (!settings) return <Loading />
 
@@ -99,7 +99,7 @@ export function Diagnostics({ conn: firstConn = null, open: firstOpen = null }: 
               browserChecks(settings)
             }}
           >
-            {checking || !conn ? 'Checking…' : 'Run checks again'}
+            {checking || !conn ? 'Checking…' : 'Check again'}
           </button>
         </div>
       </header>

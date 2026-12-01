@@ -47,7 +47,7 @@ On the **Send to this topic** tab, a sender that already sends to the topic is p
 
 For a sender with files of Skirl's own (the Wazuh integration, so far), the tab also says which revision those files are. Their revision is a number of their own, raised only when their content changes, so an upgrade of Skirl that leaves them as they were asks for nothing:
 
-- **The current revision**: "Its files are revision 6, the current one: nothing to repeat", with the number of the files the tab's steps install. The files on the manager said so themselves.
+- **The current revision**: "Its files are revision 7, the current one: nothing to repeat", with the number of the files the tab's steps install. The files on the manager said so themselves.
 - **An older revision**: each revision since, what it changed, and the steps that bring the files up to date. Installing the current files once covers them all.
 - **No revision**: "Its files do not say which revision they are". They are older than the first files that say, so every revision is listed, with the steps that bring them up to date.
 

@@ -2,7 +2,7 @@
 
 import { lazy, Suspense, useState } from 'react'
 import { useAdminDevices, useAdminTestDevice } from '../api/setup.ts'
-import type { AdminDeviceRow, DeviceRowState } from '../api/types.ts'
+import type { AdminDeviceRow, AdminDevices, DeviceRowState } from '../api/types.ts'
 import { ago } from '../lib/ago.ts'
 import { errorText } from '../lib/errors.ts'
 import { useNow } from '../lib/useNow.ts'
@@ -28,6 +28,21 @@ const STATES: Record<DeviceRowState, { label: string; icon: 'ok' | 'warning' | '
   never: { label: 'No sign-in yet', icon: 'warning' },
 }
 
+const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
+
+/**
+ * The line beside the list's heading. A device is a browser or phone with
+ * notifications on (internal/diagnostics.SummariseAt counts them). A line
+ * with a browser's last report (a seen_at, no device) is not one, so it is
+ * counted apart: the P1 screenshot said "0 devices, 2 people" above two
+ * rows of "Chrome on macOS", Blocked.
+ */
+function countLine(d: AdminDevices): string {
+  const browsers = d.rows.filter((r) => !r.device_id && r.seen_at).length
+  const line = `${plural(d.devices, 'device', 'devices')}, ${plural(d.people, 'person', 'people')}`
+  return browsers ? `${line}, ${plural(browsers, 'browser', 'browsers')} without notifications` : line
+}
+
 /** Everyone's devices, and why each person who is not receiving is not. */
 export function AdminDevicesTable({ installLink }: { installLink: string }) {
   const devices = useAdminDevices()
@@ -40,9 +55,7 @@ export function AdminDevicesTable({ installLink }: { installLink: string }) {
         <h2 className="section-title" id="devices-h">
           Devices
         </h2>
-        <span className="muted small">
-          {d.devices} {d.devices === 1 ? 'device' : 'devices'}, {d.people} {d.people === 1 ? 'person' : 'people'}
-        </span>
+        <span className="muted small">{countLine(d)}</span>
       </div>
       <div className="table-wrap">
         <table className="diag-table data-table">

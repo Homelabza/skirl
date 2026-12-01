@@ -87,7 +87,7 @@ type Run struct {
 type Scope int
 
 const (
-	// Asked: an admin asked (Run checks again, the wizard): every push
+	// Asked: an admin asked (Check again, the wizard): every push
 	// service is tried, as README.md's Privacy section says.
 	Asked Scope = iota
 	// Unattended: nobody asked (the schedule, or a page that found the
@@ -341,10 +341,10 @@ func (r *Runner) pushReach(ctx context.Context, scope Scope) Check {
 	}
 	switch {
 	case tried == 0:
-		c.Status, c.Found = Skipped, "No device uses a push service yet. Run checks again to try Google, Mozilla and Apple."
+		c.Status, c.Found = Skipped, "No device uses a push service yet. Check again to try Google, Mozilla and Apple."
 		return c
 	case len(down) == 0 && tried < len(c.Services):
-		c.Status, c.Found = Pass, "The push services your devices use answer. Run checks again to try the others too."
+		c.Status, c.Found = Pass, "The push services your devices use answer. Check again to try the others too."
 		return c
 	case len(down) == 0:
 		c.Status, c.Found = Pass, "Every push service answers: Google, Mozilla and Apple."

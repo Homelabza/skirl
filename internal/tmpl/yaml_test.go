@@ -5,6 +5,7 @@ package tmpl
 import (
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"unicode/utf8"
@@ -172,6 +173,51 @@ func TestLastLineWithoutLineBreak(t *testing.T) {
 		if deref(f.Message) != c.want || deref(with.Message) != c.want || FormatFile(f) != FormatFile(with) {
 			t.Errorf("%q reads %q, with a line break %q, want %q for both", c.src, deref(f.Message), deref(with.Message), c.want)
 		}
+	}
+}
+
+// key:value with no space after the colon loads, read as key: value. YAML
+// needs the space: without it the line is text, not a key, and ntfy
+// v2.38.2 (gopkg.in/yaml.v2) refuses the file (400 40048). Skirl stays
+// lenient on purpose (docs/ntfy-compat.md, Message templates; the golden
+// run's TestTemplateFileKeyValueWithoutSpace).
+func TestKeyValueWithoutSpace(t *testing.T) {
+	const without = "title:'{{ .alert }}'\nmessage:|\n  load high\n  on {{ .host }}\npriority:4\ntags:warning,cpu\n" +
+		"click:https://grafana.example.com/d/1?a=b:c\nevent:'{{ .kind }}'\nevents:\n  - {id:firing, label:\"Firing\", default:false}\n" +
+		"actions:\n  - label:Open\n    url:'{{ .u }}'\n"
+	const with = "title: '{{ .alert }}'\nmessage: |\n  load high\n  on {{ .host }}\npriority: 4\ntags: warning,cpu\n" +
+		"click: https://grafana.example.com/d/1?a=b:c\nevent: '{{ .kind }}'\nevents:\n  - {id: firing, label: \"Firing\", default: false}\n" +
+		"actions:\n  - label: Open\n    url: '{{ .u }}'\n"
+	f, err := ParseFile(without)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range []struct {
+		part string
+		got  *string
+		want string
+	}{
+		{"title", f.Title, "{{ .alert }}"},
+		{"message", f.Message, "load high\non {{ .host }}\n"},
+		{"priority", f.Priority, "4"},
+		{"tags", f.Tags, "warning,cpu"},
+		{"click", f.Click, "https://grafana.example.com/d/1?a=b:c"}, // the first colon ends the key
+		{"event", f.Event, "{{ .kind }}"},
+	} {
+		if deref(c.got) != c.want {
+			t.Errorf("%s reads %q, want %q", c.part, deref(c.got), c.want)
+		}
+	}
+	if !slices.Equal(f.Events, []EventKind{{"firing", "Firing", false}}) || !slices.Equal(f.Actions, []Action{{"Open", "{{ .u }}"}}) {
+		t.Errorf("events %v, actions %v", f.Events, f.Actions)
+	}
+	// The same file as with the spaces YAML needs.
+	g, err := ParseFile(with)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if FormatFile(f) != FormatFile(g) {
+		t.Errorf("without the spaces:\n%s\nwith them:\n%s", FormatFile(f), FormatFile(g))
 	}
 }
 

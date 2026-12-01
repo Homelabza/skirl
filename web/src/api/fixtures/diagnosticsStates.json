@@ -30,7 +30,7 @@
             {
               "id": "push-reach",
               "status": "skipped",
-              "found": "No device uses a push service yet. Run checks again to try Google, Mozilla and Apple.",
+              "found": "No device uses a push service yet. Check again to try Google, Mozilla and Apple.",
               "services": [
                 {
                   "host": "fcm.googleapis.com",
@@ -1869,7 +1869,7 @@
             {
               "id": "push-reach",
               "status": "pass",
-              "found": "The push services your devices use answer. Run checks again to try the others too.",
+              "found": "The push services your devices use answer. Check again to try the others too.",
               "services": [
                 {
                   "host": "fcm.googleapis.com",

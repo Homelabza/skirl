@@ -7,6 +7,7 @@ import { Field } from '../components/Field.tsx'
 import { LeaveGuard } from '../components/LeaveGuard.tsx'
 import { DURATION_EXAMPLE, parseDuration } from '../lib/duration.ts'
 import { VISIBILITY } from '../lib/topics.ts'
+import { unsaved } from '../lib/unsaved.ts'
 import { useSynced } from '../lib/useSynced.ts'
 import { fixedAt } from '../setup/fixedAt.ts'
 import { VISIBILITY_MEANS } from '../topic/topicLib.ts'
@@ -21,11 +22,12 @@ export function DefaultsForm({ s }: { s: ConsoleSettings }) {
   const [saved, setSaved] = useState(false)
   const n = Number(days)
   const ok = Number.isInteger(n) && n >= 1 && n <= 3650
-  const dirty = days !== String(s.defaults.retention_days) || visibility !== s.defaults.visibility || canCreate !== s.defaults.can_create_topics
+  const next = { retention_days: n, visibility, can_create_topics: canCreate }
+  const dirty = unsaved(next, s.defaults)
   const submit = (e: FormEvent) => {
     e.preventDefault()
     setSaved(false)
-    save.mutate({ defaults: { retention_days: n, visibility, can_create_topics: canCreate } }, { onSuccess: () => setSaved(true) })
+    save.mutate({ defaults: next }, { onSuccess: () => setSaved(true) })
   }
   return (
     <form className="form settings-fields" onSubmit={submit}>
@@ -58,7 +60,7 @@ export function DefaultsForm({ s }: { s: ConsoleSettings }) {
         {save.isError ? <span className="form-error"><ErrorText error={save.error} /></span> : saved ? 'Saved. Applies from now on.' : ''}
       </p>
       <div>
-        <button type="submit" className="btn btn-primary" disabled={save.isPending || !ok}>
+        <button type="submit" className="btn btn-primary" disabled={save.isPending || !ok || !dirty}>
           Save
         </button>
       </div>

@@ -11,6 +11,7 @@
 package main
 
 import (
+	"encoding/json"
 	"net/http"
 	"os"
 	"os/exec"
@@ -51,8 +52,12 @@ func stepRun(t *testing.T, rel, job, name string) string {
 
 // fakeGH answers what the steps ask GitHub, from the environment: the
 // commit a tag names (FAKE_SHA), whether the release is a draft
-// (FAKE_DRAFT), the tags of the releases published (FAKE_PUBLISHED). Each
-// call's arguments, one per line, then "--", go to $GH_LOG.
+// (FAKE_DRAFT), and the releases GitHub lists (FAKE_RELEASES, the API's
+// JSON, releasesJSON), with the step's own --jq applied as gh applies it.
+// An attestation verifies unless its image's reference has FAKE_UNATTESTED
+// in it, and is written to $CALLS_LOG too, in order with docker's calls
+// (fakeDocker). Each call's arguments, one per line, then "--", go to
+// $GH_LOG.
 const fakeGH = `#!/bin/sh
 for a in "$@"; do printf '%s\n' "$a" >> "$GH_LOG"; done
 echo -- >> "$GH_LOG"
@@ -62,11 +67,38 @@ case "$1 $2" in
   "api repos/homelabza/skirl/actions/workflows/ci.yml/runs"*) echo 1 ;;
   "api repos/homelabza/skirl/releases/tags/"*) echo "${FAKE_DRAFT:-false}" ;;
   "api repos/homelabza/skirl/actions/workflows/release.yml/runs"*) echo '{"id":7,"status":"completed","conclusion":"success"}' ;;
-  "api --paginate") for p in $FAKE_PUBLISHED; do echo "$p"; done ;;
+  "api --paginate")
+    q="" prev=""
+    for a in "$@"; do [ "$prev" = --jq ] && q=$a; prev=$a; done
+    printf '%s' "${FAKE_RELEASES:-[]}" | jq -r "$q" ;;
+  "attestation verify")
+    [ -z "${CALLS_LOG:-}" ] || echo "gh $*" >> "$CALLS_LOG"
+    case "$3" in *"${FAKE_UNATTESTED:-no image is unattested}"*) echo 'Error: verifying with issuer "sigstore.dev"' >&2; exit 1 ;; esac ;;
   "release create") ;;
   *) echo "fake gh: not expected: $*" >&2; exit 9 ;;
 esac
 `
+
+// releasesJSON is GitHub's list of releases (GET /repos/…/releases), each
+// given as its tag, with " draft" or " pre-release" after it when it is one.
+func releasesJSON(t *testing.T, releases ...string) string {
+	t.Helper()
+	type release struct {
+		Tag        string `json:"tag_name"`
+		Draft      bool   `json:"draft"`
+		Prerelease bool   `json:"prerelease"`
+	}
+	list := []release{}
+	for _, r := range releases {
+		tag, marks, _ := strings.Cut(r, " ")
+		list = append(list, release{tag, strings.Contains(marks, "draft"), strings.Contains(marks, "pre-release")})
+	}
+	b, err := json.Marshal(list)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(b)
+}
 
 // The tree a step runs in: VERSION, the repository's CHANGELOG.md and
 // published.json, one commit; the bin directory with go (this package) and
@@ -297,9 +329,9 @@ func TestReleasePlanRefusesAStalePublishedList(t *testing.T) {
 		status   int
 		says     string
 	}{
-		{"1.0.0-rc.3 published and not listed", published("v1.0.0-rc.2", "v1.0.0-rc.3"), 0, "GitHub has published 1.0.0-rc.3, older than 1.0.0"},
+		{"1.0.0-rc.4 published and not listed", published("v1.0.0-rc.2", "v1.0.0-rc.3", "v1.0.0-rc.4"), 0, "GitHub has published 1.0.0-rc.4, older than 1.0.0"},
 		{"1.0.0-rc.2 listed and only a draft", []gitHubRelease{{Tag: "v1.0.0-rc.2", Draft: true}}, 0, "lists 1.0.0-rc.2 under versions, and GitHub has no published release of it"},
-		{"the API failing", published("v1.0.0-rc.2"), 503, "cannot check scripts/release/published.json against GitHub"},
+		{"the API failing", published("v1.0.0-rc.2", "v1.0.0-rc.3"), 503, "cannot check scripts/release/published.json against GitHub"},
 	} {
 		for _, run := range []struct {
 			name string
@@ -319,13 +351,14 @@ func TestReleasePlanRefusesAStalePublishedList(t *testing.T) {
 	}
 	// Listed as GitHub has it: the tag of 1.0.0 goes ahead.
 	tr := newStepTree(t, "1.0.0")
-	tr.api.lists(published("v1.0.0-rc.2", "v0.0.1-rc.1-not-a-version"))
+	tr.api.lists(published("v1.0.0-rc.2", "v1.0.0-rc.3", "v0.0.1-rc.1-not-a-version"))
 	wantOutputs(t, "plan of v1.0.0", tr.run(t, plan, tag(tr)), map[string]string{"publish": "true", "version": "1.0.0"})
-	// This round's pull request: VERSION 1.0.0-rc.3, GitHub with 1.0.0-rc.2
-	// published and 1.0.0-rc.1's draft (seen only by a token that may push).
-	tr = newStepTree(t, "1.0.0-rc.3")
-	tr.api.lists(append(published("v1.0.0-rc.2"), gitHubRelease{Tag: "v1.0.0-rc.1", Draft: true}))
-	wantOutputs(t, "the dry run of 1.0.0-rc.3", tr.run(t, plan, dry(tr)), map[string]string{"publish": "false", "version": "1.0.0-rc.3+dryrun.42"})
+	// This round's pull request: VERSION 1.0.0-rc.4, GitHub with 1.0.0-rc.2
+	// and 1.0.0-rc.3 published and 1.0.0-rc.1's draft (seen only by a token
+	// that may push).
+	tr = newStepTree(t, "1.0.0-rc.4")
+	tr.api.lists(append(published("v1.0.0-rc.2", "v1.0.0-rc.3"), gitHubRelease{Tag: "v1.0.0-rc.1", Draft: true}))
+	wantOutputs(t, "the dry run of 1.0.0-rc.4", tr.run(t, plan, dry(tr)), map[string]string{"publish": "false", "version": "1.0.0-rc.4+dryrun.42"})
 }
 
 // What the plan refuses before anything is published: a tag that is not v
@@ -374,16 +407,16 @@ func TestPromoteMovesNoTagForAReleaseCandidate(t *testing.T) {
 	}
 
 	for _, c := range []struct {
-		version, published, tags, summary string
+		version, releases, tags, summary string
 	}{
-		{"1.0.0-rc.1", "", "", "### v1.0.0-rc.1: no tag moves"},
-		{"1.0.0-rc.2", "v0.9.0", "", "### v1.0.0-rc.2: no tag moves"},
-		{"1.0.0", "", "1.0 1 latest ", "### v1.0.0: moving 1.0 1 latest "},
+		{"1.0.0-rc.1", releasesJSON(t, "v1.0.0-rc.1 pre-release"), "", "### v1.0.0-rc.1: no tag moves"},
+		{"1.0.0-rc.2", releasesJSON(t, "v0.9.0", "v1.0.0-rc.2 pre-release"), "", "### v1.0.0-rc.2: no tag moves"},
+		{"1.0.0", releasesJSON(t, "v1.0.0"), "1.0 1 latest ", "### v1.0.0: moving 1.0 1 latest "},
 	} {
 		tr := newStepTree(t, c.version)
 		r := tr.run(t, tagStep, map[string]string{"EVENT_TAG": "v" + c.version, "INPUT_TAG": ""})
 		wantOutputs(t, "promote's tag for v"+c.version, r, map[string]string{"tag": "v" + c.version, "version": c.version})
-		r = tr.run(t, checks, map[string]string{"TAG": "v" + c.version, "VERSION": c.version, "FAKE_PUBLISHED": c.published})
+		r = tr.run(t, checks, map[string]string{"TAG": "v" + c.version, "VERSION": c.version, "FAKE_RELEASES": c.releases})
 		wantOutputs(t, "promote's checks for v"+c.version, r, map[string]string{"tags": c.tags})
 		if !strings.Contains(r.summary, c.summary) {
 			t.Errorf("promote for v%s: summary %q, want %q", c.version, r.summary, c.summary)

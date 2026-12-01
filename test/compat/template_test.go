@@ -175,6 +175,26 @@ func TestTemplateFileWithoutFinalLineBreak(t *testing.T) {
 	}
 }
 
+// skirl-differs: a template file with key:value and no space after the
+// colon (testdata/templates/compat-no-space.yml, on purpose). YAML needs
+// the space: ntfy reads its files with gopkg.in/yaml.v2, which takes such
+// a line for text, not a key, and refuses the file (400 40048). Skirl reads
+// the line as a key and loads the file (internal/tmpl/yaml.go). The golden
+// run checks ntfy's refusal first, so the difference docs/ntfy-compat.md
+// lists is still one.
+func TestTemplateFileKeyValueWithoutSpace(t *testing.T) {
+	t.Parallel()
+	tp, body := topic(t), `{"alert": "HighCPU", "host": "web1"}`
+	if onNtfy {
+		wantError(t, do(t, http.MethodPost, "/"+tp, body, map[string]string{"Template": "compat-no-space"}), 400, 40048)
+	}
+	skirlDiffers(t, "a template file with key:value and no space after the colon loads")
+	m := publish(t, tp, body, map[string]string{"Template": "compat-no-space"})
+	if m["title"] != "HighCPU" || m["message"] != "load high\non web1" || m["priority"] != float64(4) {
+		t.Errorf("%v", m)
+	}
+}
+
 var budgetDiffers = map[string]bool{"limit/timeout-nested-range": true, "limit/timeout-pipeline": true}
 
 // As ntfy with every publish: NULs are removed from the text.

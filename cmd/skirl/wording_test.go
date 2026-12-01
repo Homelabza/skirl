@@ -155,3 +155,20 @@ func TestWhatSkirlPrintsNamesAPriorityOneWay(t *testing.T) {
 		}
 	}
 }
+
+// Words the app no longer uses, in what the server prints too (the
+// Diagnostics findings name the page's button); web/tools/wording.test.ts's
+// RETIRED holds the app and Help to the same.
+var retiredWords = []struct{ old, now string }{
+	{"Run checks again", "Check again, as Diagnostics' button and setup's steps say it"},
+}
+
+func TestWhatSkirlPrintsUsesTheAppsWords(t *testing.T) {
+	for _, s := range goStrings(t, "cmd", "internal") {
+		for _, r := range retiredWords {
+			if strings.Contains(s.text, r.old) {
+				t.Errorf("%s: %q, now %s\n\t%q", s.where, r.old, r.now, s.text)
+			}
+		}
+	}
+}

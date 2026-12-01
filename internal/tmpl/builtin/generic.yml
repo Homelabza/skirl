@@ -1,7 +1,8 @@
-# Any webhook, with no template written (docs/specs/T1b.md, section 1):
-# auto works out each part from the usual field names of whatever JSON
-# arrives (internal/tmpl/generic.go); a body that is not JSON is the
-# message. Customise it to change one part and keep the others.
+# Any webhook, with no template written (the Any webhook page of Help, in
+# your Skirl): auto works out each part from the usual field names of
+# whatever JSON arrives, which that page lists under "What it looks for";
+# a body that is not JSON is the message. Customise it to change one part
+# and keep the others.
 title: '{{ auto "title" }}'
 message: '{{ auto "message" }}'
 priority: '{{ auto "priority" }}'

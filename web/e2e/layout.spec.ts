@@ -24,6 +24,7 @@ import { codeBoxProblems } from './codeBoxes.ts'
 import { walkConfirmations } from './confirmChecks.ts'
 import { contrastProblems } from './contrastChecks.ts'
 import { copyButtonProblems } from './copyButtons.ts'
+import { deviceCountProblems } from './deviceCount.ts'
 import { emojiProblems } from './emojiChecks.ts'
 import { emptySpaceProblems } from './emptySpace.ts'
 import { startSkirl } from './firstload.ts'
@@ -33,8 +34,12 @@ import { movedWhenLoaded } from './heldChunk.ts'
 import { axe, expect, test, watch } from './helpers.ts'
 import { GO_STYLE_TIME } from '../src/lib/duration.ts'
 import { helpProblems } from './helpChecks.ts'
+import { bannersShown } from './inboxBanners.ts'
 import { layoutProblems, sidebarProblems } from './layoutChecks.ts'
 import { notFoundProblems } from './notFoundChecks.ts'
+import { phoneLinkProblems } from './phoneLinkChecks.ts'
+import { printsBoxProblems } from './printsBoxes.ts'
+import { saveProblems } from './saveButtons.ts'
 import { SETUP_HEADERS } from './setupToken.ts'
 import { heldSpinners } from './spinners.ts'
 import { goStyleTimes } from './timeText.ts'
@@ -113,6 +118,7 @@ function routes(): string[] {
     '/admin/settings/attachments',
     '/admin/settings/scheduled',
     '/admin/settings/pictures',
+    '/admin/settings/sign-in',
     '/admin/settings/https',
     '/admin/settings/rate-limits',
     '/no-such-page',
@@ -262,24 +268,32 @@ async function check(page: Page, where: string, desktop: boolean) {
 for (const theme of THEMES) {
   for (const size of WIDTHS) {
     test(`every route at ${size.width} px, ${theme}`, async ({ browser }) => {
+      // Every route and every check on it, in one test: 21-23 s on CI's
+      // runners before RC4's checks (Saves, the prints boxes, step 5, the
+      // device count) added about a fifth, which Playwright's 30 s default
+      // would no longer leave room for.
+      test.setTimeout(90_000)
       const found: string[] = []
       Object.assign(tally, { measured: 0, sampled: 0, emoji: 0 })
       const { ctx, page, problems } = await themed(browser, theme, size, ADMIN)
       for (const path of routes()) {
         await open(page, path)
         found.push(...(await check(page, path, size.desktop)))
+        // Every Save off until its form changes (e2e/saveButtons.ts).
+        found.push(...(await saveProblems(page, path)))
         if (path === '/inbox') await unreadLineAgrees(page, size.desktop)
-        // The connection test's spinners, held running; then step 5's Copy
-        // link. Only its Copy is checked there: this server has no public
-        // address saved, so step 5's QR code is not drawn.
+        if (path === '/inbox') await bannersShown(page)
+        // The connection test's spinners, held running; then step 5, which
+        // has no QR code here: this server has no public address saved (e2e/phoneLinkChecks.ts).
         if (path === '/setup') {
           found.push(...(await heldSpinners(page)))
-          await open(page, '/setup?step=5')
-          found.push(...(await page.evaluate(copyButtonProblems)).map((p) => `/setup?step=5: ${p}`))
+          found.push(...(await phoneLinkProblems(page, open, (p, where) => check(p, where, size.desktop))))
         }
         // A device this Skirl does not have (it has none): the filter says
         // so, never "Device 1" (the RC1 last pass, item 10).
         if (path.endsWith('device=1')) await expect(page.getByRole('button', { name: 'A removed device only ✕' })).toBeVisible()
+        // The count beside Devices is its list's, a browser's report apart (e2e/deviceCount.ts).
+        if (path === '/admin/diagnostics') found.push(...(await deviceCountProblems(page)))
         // The Send tab with Any webhook picked: the template builder, a body caught.
         if (path === '/topics/alerts-uptime?tab=send') {
           await page.getByRole('button', { name: 'Any webhook', exact: true }).click()
@@ -310,6 +324,8 @@ for (const theme of THEMES) {
       }
       // Overview beside Diagnostics (e2e/adminChecks.ts).
       found.push(...(await adminProblems(page, open)))
+      // What each sender's commands print, in Connect and on the Send tab (e2e/printsBoxes.ts).
+      found.push(...(await printsBoxProblems(page, open)))
       // One not-found page, as the admin, a member and signed out (e2e/notFoundChecks.ts).
       const checked = (p: Page, where: string) => check(p, where, size.desktop)
       found.push(...(await notFoundProblems(page, 'admin', open, checked)))
@@ -419,6 +435,7 @@ test('leaving a settings page with unsaved changes asks first', async ({ browser
   await page.getByLabel('Longest delay').fill('48')
   await page.getByRole('button', { name: 'Save' }).click()
   await expect(page.getByText('Saved. In force now.')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Save' }), 'Save, once saved').toBeDisabled()
   await page.getByRole('link', { name: 'Back to Settings' }).click()
   await expect(page.getByRole('link', { name: /^Scheduled delivery/ })).toContainText('2 days')
   await ctx.close()

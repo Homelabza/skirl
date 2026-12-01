@@ -110,7 +110,7 @@ function TokenItem({ t, now, onSecret }: { t: Token; now: Date; onSecret: (t: To
             <Field label="Name">
               {(p) => <input {...p} className="input" value={name} onChange={(e) => setName(e.target.value)} required maxLength={128} />}
             </Field>
-            <button type="submit" className="btn btn-primary btn-small" disabled={rename.isPending || name.trim() === ''}>
+            <button type="submit" className="btn btn-primary btn-small" disabled={rename.isPending || name.trim() === '' || name.trim() === t.name}>
               Save
             </button>
             <button type="button" className="btn btn-ghost btn-small" onClick={() => setEditing(false)}>

@@ -1,6 +1,6 @@
 # When something does not work
 
-Start with **Admin → Diagnostics** (admins): it checks the server, the connection from your browser, the push services and every device, and says what to do about each problem. **Run checks again** after a fix. What each check means: [Diagnostics](diagnostics.md).
+Start with **Admin → Diagnostics** (admins): it checks the server, the connection from your browser, the push services and every device, and says what to do about each problem. **Check again** after a fix. What each check means: [Diagnostics](diagnostics.md).
 
 - An error message on screen, or in a script's answer: [Error messages](errors.md) explains each one.
 - A message that did not reach a phone: open it; it says what happened on each device, and [Delivery and the delivery log](delivery.md) says what each answer means.

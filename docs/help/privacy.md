@@ -23,7 +23,7 @@ A message sent with `Cache: no` is never stored and sends no push: it reaches on
 
 ### The push check in Diagnostics
 
-The check that the push services answer (on the **Push** card of **Admin → Diagnostics**) opens a secure connection to `fcm.googleapis.com`, `updates.push.services.mozilla.com` and `web.push.apple.com` on port 443 and closes it again, without sending a request: nothing goes to them but what opening a secure connection takes. It only proves the server can reach them. The checks run by themselves shortly after Skirl starts, every 30 minutes and after the public address or the proxy settings change; those runs try only the push services your devices use. **Run checks again** tries all three. [Diagnostics](diagnostics.md#push-services-answer) explains the check.
+The check that the push services answer (on the **Push** card of **Admin → Diagnostics**) opens a secure connection to `fcm.googleapis.com`, `updates.push.services.mozilla.com` and `web.push.apple.com` on port 443 and closes it again, without sending a request: nothing goes to them but what opening a secure connection takes. It only proves the server can reach them. The checks run by themselves shortly after Skirl starts, every 30 minutes and after the public address or the proxy settings change; those runs try only the push services your devices use. **Check again** tries all three. [Diagnostics](diagnostics.md#push-services-answer) explains the check.
 
 Finding these services' addresses uses the server's own DNS, like any other program on it.
 

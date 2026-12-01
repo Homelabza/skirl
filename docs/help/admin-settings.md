@@ -1,6 +1,6 @@
 # Admin settings
 
-**Admin → Settings** lists the server's settings in sections, each with what it is set to now. A section opens as a page of its own with one **Save** at the foot, and what you save applies at once, without a restart. Only admins see these pages.
+**Admin → Settings** lists the server's settings in sections, each with what it is set to now. A section opens as a page of its own with one **Save** at the foot, off until something on the page is changed and off again once it is saved; what you save applies at once, without a restart. Only admins see these pages.
 
 Each setting below says what it does, what it is when nobody has changed it, what it may be set to, and what happens to things that are already there when you change it.
 

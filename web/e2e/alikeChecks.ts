@@ -8,11 +8,13 @@
 // "Buttons (up to 3)" 2 px right of the other labels; "Rename" as grey text
 // beside the bordered Rotate and Revoke; "Keep messages (days)" with its
 // unit in the label, where the other settings put it beside the field.
+// After it, the inbox banners' "Dismiss" and the delivery log's "Clear" as
+// grey text beside the outlined "Continue setup", "Set up" and "Filter".
 
 /**
  * No heading larger than the page's title; a legend's text at its
- * fieldset's edge; a list item's buttons alike, a ghost among outlined
- * ones only as Cancel; a field's unit beside it, not in its label.
+ * fieldset's edge; a row's buttons alike, a ghost among outlined ones only
+ * as Cancel; a field's unit beside it, not in its label.
  */
 export function alikeProblems(): string[] {
   const problems: string[] = []
@@ -58,17 +60,18 @@ export function alikeProblems(): string[] {
     if (Math.abs(at - edge) > 0.5) problems.push(`the label "${words(legend).slice(0, 40)}" starts ${Math.round((at - edge) * 10) / 10} px from its group's edge, where the labels around it start`)
   }
 
-  // The actions of one item of a list (a token's Rename, Rotate and
-  // Revoke; a device's) are peers, drawn alike: a ghost button (no border,
-  // no fill) among outlined ones reads as text beside buttons, unless it is
-  // the way back (Cancel), which steps back on purpose.
+  // The buttons of one row (a list item's actions, such as a token's
+  // Rename, Rotate and Revoke; a banner's; a form's, such as the delivery
+  // log's Filter and Clear) are peers, drawn alike: a ghost button (no
+  // border, no fill) among outlined ones reads as text beside buttons,
+  // unless it is the way back (Cancel), which steps back on purpose.
   const clear = (c: string) => c === 'transparent' || /rgba\(.*,\s*0\)$/.test(c)
   const look = (b: Element) => {
     const cs = getComputedStyle(b)
     const edge = parseFloat(cs.borderLeftWidth) > 0 && cs.borderLeftStyle !== 'none' && !clear(cs.borderLeftColor)
     return edge && clear(cs.backgroundColor) ? 'outlined' : !edge && clear(cs.backgroundColor) ? 'ghost' : 'filled'
   }
-  for (const group of new Set([...document.querySelectorAll('li .btn')].map((b) => b.parentElement))) {
+  for (const group of new Set([...document.querySelectorAll('.btn')].map((b) => b.parentElement))) {
     if (!group) continue
     const row = [...group.children].filter((b) => b.matches('.btn') && shown(b) && !(b as HTMLButtonElement).disabled)
     const outlined = row.find((b) => look(b) === 'outlined')

@@ -1,0 +1,8 @@
+# No space after each colon, on purpose (template_test.go,
+# TestTemplateFileKeyValueWithoutSpace): ntfy refuses this file, Skirl
+# loads it.
+title:'{{ .alert }}'
+message:|
+  load high
+  on {{ .host }}
+priority:4

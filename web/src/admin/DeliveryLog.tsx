@@ -153,7 +153,7 @@ function LogFilters({ value, onChange, device }: { value: LogFilter; onChange: (
         </button>
       )}
       {(value.status || value.user || value.topic || value.device) && (
-        <button type="button" className="btn btn-ghost" onClick={clear}>
+        <button type="button" className="btn btn-outline" onClick={clear}>
           Clear
         </button>
       )}
