@@ -328,9 +328,10 @@ test('a sender’s help page opens its filled-in setup', async ({ browser }) => 
   await expect(page).toHaveURL(/\/topics\/wazuh\?tab=send&sender=wazuh$/)
   await expect(page.getByRole('button', { name: 'Wazuh', exact: true })).toHaveAttribute('aria-pressed', 'true')
   const note = page.getByRole('region', { name: 'Wazuh already sends to this topic' })
-  await expect(note).toContainText('Its files are revision 4; the current ones are revision 5. What changed since:')
+  await expect(note).toContainText('Its files are revision 4; the current ones are revision 6. What changed since:')
+  await expect(note).toContainText('Revision 6: Words only:')
   await expect(note).toContainText('Revision 5: Each delivery ends within its time')
-  await expect(note).toContainText('To bring them to revision 5, repeat steps 1, 2, 5 and 6.')
+  await expect(note).toContainText('To bring them to revision 6, repeat steps 1, 2, 5 and 6.')
   // Its steps, with this server's address.
   await expect(page.getByRole('list').filter({ hasText: 'Check the setup' })).toContainText(`address: ${ORIGIN}/wazuh`)
   // Set this up: Connect a system at the sender.

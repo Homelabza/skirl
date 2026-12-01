@@ -406,9 +406,9 @@ const RUNNERS: Record<WebhookId, (s: WebhookSnippet) => Promise<void>> = {
     expect(logOf()).toHaveLength(1)
     expect(logOf()[0]).toContain('custom-skirl: could not post alert')
     expect(logOf()[0]).toContain('refused the connection')
-    // The placeholder shown before a token exists: named as such, not as a bad address.
+    // A token with dots (a masked one, or an older Skirl's placeholder): named as such, not as a bad address.
     expect(deliver(one, url, 'tk_••••••••••••').status).toBe(2)
-    expect(logOf()[1]).toContain('the <api_key> is the placeholder Skirl shows before a token is made')
+    expect(logOf()[1]).toContain('the <api_key> has dots in it, so it is not a token')
     // A wrong address: named as the address.
     expect(deliver(one, 'notify.example.com/wazuh', key).status).toBe(2)
     expect(logOf()[2]).toContain('the <hook_url> must start with https:// or http://')

@@ -1,6 +1,8 @@
-# /opt/docker/skirl/compose.yml: Skirl behind a Cloudflare Tunnel
-# (docs/install.md). The tunnel's route sends notify.example.com to
-# http://skirl:8080 on the network both containers join.
+# /opt/docker/skirl/compose.yml: Skirl behind a Cloudflare Tunnel, as the
+# install guide sets it up:
+# https://github.com/homelabza/skirl/blob/main/docs/install.md#cloudflare-tunnel
+# The tunnel's route sends notify.example.com to http://skirl:8080 on the
+# network both containers join.
 # .env holds SKIRL_SETUP_TOKEN, which the setup wizard asks for before it
 # creates the first admin.
 services:

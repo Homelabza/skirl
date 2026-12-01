@@ -45,7 +45,8 @@ const hsts = 'HSTS: none here. Skirl sends it itself once you turn on Admin → 
 
 const header = (lines: string[]) => lines.map((l) => (l ? `# ${l}` : '#')).join('\n') + '\n'
 
-const made = 'Made from the setup wizard\'s fix table (web/src/setup/fixes.ts) and tested against the real proxy in CI (web/e2e/proxies.spec.ts).'
+/** Where the file comes from, in words the person has: no path in the repository (tools/deployExamples.test.ts). */
+const made = 'Made from the setup wizard\'s fix table and tested against the real proxy in Skirl\'s CI.'
 
 /** deploy/<path> → its content. */
 export const DEPLOY_FILES: Record<string, string> = {

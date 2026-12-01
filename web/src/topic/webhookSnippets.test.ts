@@ -102,7 +102,7 @@ describe('the Wazuh steps', () => {
     expect(at('--check-connection')).toBeLessThan(test)
     const setup = all.find((s) => runs(s, '--check-setup'))
     expect(setup?.prints?.split('\n')).toEqual([
-      'files: revision 5',
+      'files: revision 6',
       'ossec.conf: one custom-skirl block',
       'address: https://notify.example.com/alerts',
       'token: a Skirl token',

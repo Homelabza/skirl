@@ -4,6 +4,12 @@
   "reports_from": 5,
   "revisions": [
     {
+      "revision": 6,
+      "fingerprint": "4ca31809a70c50bfa265a35e7acd39fe84547b3cedaa8bb0a0d4753888d535ee",
+      "changed": "Words only: the comments name Help pages, not files in Skirl's repository, and the refusal of a token with dots says what the Send tab shows now. The files work as before, so ossec.conf's block, its token and the running manager are kept: no configure step, no restart.",
+      "repeat": ["install", "owner"]
+    },
+    {
       "revision": 5,
       "fingerprint": "bf2f69c46d564d3c9ec2e89cdcb434aec5edc29b71b1615e569c3b32a25ac5b6",
       "changed": "Each delivery ends within its time however slowly a server answers, no redirect is followed, a plain http:// address to another machine is warned about, and the files tell Skirl which they are.",
