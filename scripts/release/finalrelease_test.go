@@ -108,7 +108,11 @@ func TestPromoteMovesTagsWhenTheReleaseIsPublished(t *testing.T) {
 // anything more it makes a new index, with a digest of its own. Every call
 // goes to $CALLS_LOG, one line each. FAKE_REGISTRY_ANSWERS, when set, is the
 // digest the registry then gives every tag create writes (a tag moved
-// elsewhere at once).
+// elsewhere at once). A create whose source has FAKE_PUSH_DENIED in it
+// fails and writes nothing (the registry refused the push). FAKE_REPUSH,
+// "name:tag digest", is that tag pushed again, to that digest, just after
+// it is first read (the exact version's tag moved between the check and
+// the move).
 const fakeDocker = `#!/bin/sh
 echo "docker $*" >> "$CALLS_LOG"
 case "$1 $2 $3" in
@@ -117,6 +121,7 @@ case "$1 $2 $3" in
     d=$(awk -v r="$4" '$1 == r { d = $2 } END { print d }' "$FAKE_REGISTRY")
     [ -n "$d" ] || { echo "ERROR: $4: not found" >&2; exit 1; }
     [ "$5 $6" = "--format {{.Manifest.Digest}}" ] || { echo "fake docker: inspect $*" >&2; exit 9; }
+    [ -z "${FAKE_REPUSH:-}" ] || [ "$4" != "${FAKE_REPUSH%% *}" ] || echo "$FAKE_REPUSH" >> "$FAKE_REGISTRY"
     echo "$d" ;;
   "buildx imagetools create")
     shift 3
@@ -128,6 +133,7 @@ case "$1 $2 $3" in
         *) src="$src $1"; shift ;;
       esac
     done
+    case "$src" in *"${FAKE_PUSH_DENIED:-no push is denied}"*) echo "ERROR: failed to push:$src: denied" >&2; exit 1 ;; esac
     set -- $src
     d=${1#*@}
     [ $# = 1 ] && [ -z "$more" ] || d=sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
@@ -153,14 +159,18 @@ func registry(t *testing.T, file string) map[string]string {
 	return out
 }
 
-// promote.yml's last step for 1.0.0: for the server's image and the
-// companion's, the digest 1.0.0 names, its attestation verified with the
-// guide's command, then 1.0, 1 and latest pointed at that digest and read
-// back. A tag names an image index, and an index's digest is the hash of its
-// list of the three platforms' manifests, so a moved tag with 1.0.0's digest
-// has 1.0.0's three platforms (on ghcr.io, 1.0.0-rc.3's index lists
-// linux/amd64, linux/arm64 and linux/arm/v7, and its attestation's subject is
-// that index's digest). When a check fails, the step fails, and says which.
+// promote.yml's last step for 1.0.0. First both images are checked, the
+// server's and the companion's: the digest 1.0.0 names, and its attestation
+// verified with the guide's command. Only then do the tags move: 1.0, 1 and
+// latest pointed at the digest that was verified (not looked up again by
+// tag) and read back, the server's image and then the companion's. A tag
+// names an image index, and an index's digest is the hash of its list of
+// the three platforms' manifests, so a moved tag with 1.0.0's digest has
+// 1.0.0's three platforms (on ghcr.io, 1.0.0-rc.3's index lists
+// linux/amd64, linux/arm64 and linux/arm/v7, and its attestation's subject
+// is that index's digest). When a check fails, no tag of either image
+// moves, and the step fails naming the image; when a move fails, the step
+// fails naming the tags moved so far.
 func TestPromoteMovesEachTagToTheAttestedImages(t *testing.T) {
 	const wf = ".github/workflows/promote.yml"
 	move := stepRun(t, wf, "tags", "Move them to the attested images")
@@ -174,12 +184,14 @@ func TestPromoteMovesEachTagToTheAttestedImages(t *testing.T) {
 	if server != imageName || companion != imageName+"-docker" {
 		t.Fatalf("%s: env IMAGE %q, COMPANION_IMAGE %q", wf, server, companion)
 	}
+	images := []string{server, companion}
 	digest := func(c string) string { return "sha256:" + strings.Repeat(c, 64) }
 	before := map[string]string{
 		server + ":1.0.0": digest("a"), companion + ":1.0.0": digest("b"),
 		server + ":1.0.0-rc.4": digest("c"), companion + ":1.0.0-rc.4": digest("d"),
 	}
-	run := func(extra map[string]string) (stepResult, map[string]string, []string) {
+	// run runs the step against the registry before, less the tags missing.
+	run := func(extra map[string]string, missing ...string) (stepResult, map[string]string, []string) {
 		tr := newStepTree(t, "1.0.0")
 		if err := os.WriteFile(filepath.Join(tr.bin, "docker"), []byte(fakeDocker), 0o700); err != nil {
 			t.Fatal(err)
@@ -188,7 +200,9 @@ func TestPromoteMovesEachTagToTheAttestedImages(t *testing.T) {
 		reg, calls := filepath.Join(dir, "registry"), filepath.Join(dir, "calls")
 		var lines []string
 		for ref, d := range before {
-			lines = append(lines, ref+" "+d)
+			if !slices.Contains(missing, ref) {
+				lines = append(lines, ref+" "+d)
+			}
 		}
 		if err := os.WriteFile(reg, []byte(strings.Join(lines, "\n")+"\n"), 0o600); err != nil {
 			t.Fatal(err)
@@ -205,21 +219,34 @@ func TestPromoteMovesEachTagToTheAttestedImages(t *testing.T) {
 		b, _ := os.ReadFile(calls)
 		return r, registry(t, reg), strings.Split(strings.TrimSpace(string(b)), "\n")
 	}
+	// moved is the images that have any of the moving tags.
+	moved := func(after map[string]string) []string {
+		var out []string
+		for _, image := range images {
+			if slices.ContainsFunc([]string{"1.0", "1", "latest"}, func(tag string) bool { _, ok := after[image+":"+tag]; return ok }) {
+				out = append(out, image)
+			}
+		}
+		return out
+	}
 
+	// Both pass: every check first, then every move, each image's tags to
+	// the digest its check verified.
 	r, after, calls := run(nil)
 	if r.err != nil {
 		t.Fatalf("the move: %v\n%s", r.err, r.out)
 	}
-	var want []string
-	want = append(want, "docker login ghcr.io -u owner --password-stdin")
-	for _, image := range []string{server, companion} {
-		d := before[image+":1.0.0"]
+	want := []string{"docker login ghcr.io -u owner --password-stdin"}
+	for _, image := range images {
 		want = append(want,
 			"docker buildx imagetools inspect "+image+":1.0.0 --format {{.Manifest.Digest}}",
 			// The flag put together, as TestSignerIdentityNamesTheOwnerAsGitHubDoes
 			// reads every file for one written out.
-			"gh attestation verify oci://"+image+"@"+d+" --repo homelabza/skirl --cert-"+"identity "+signerRepoURL+"/.github/workflows/release.yml@refs/tags/v1.0.0 --source-ref refs/tags/v1.0.0 --deny-self-hosted-runners",
-			"docker buildx imagetools create --tag "+image+":1.0 --tag "+image+":1 --tag "+image+":latest "+image+"@"+d)
+			"gh attestation verify oci://"+image+"@"+before[image+":1.0.0"]+" --repo homelabza/skirl --cert-"+"identity "+signerRepoURL+"/.github/workflows/release.yml@refs/tags/v1.0.0 --source-ref refs/tags/v1.0.0 --deny-self-hosted-runners")
+	}
+	for _, image := range images {
+		d := before[image+":1.0.0"]
+		want = append(want, "docker buildx imagetools create --tag "+image+":1.0 --tag "+image+":1 --tag "+image+":latest "+image+"@"+d)
 		for _, tag := range []string{"1.0", "1", "latest"} {
 			want = append(want, "docker buildx imagetools inspect "+image+":"+tag+" --format {{.Manifest.Digest}}")
 			if after[image+":"+tag] != d {
@@ -234,7 +261,7 @@ func TestPromoteMovesEachTagToTheAttestedImages(t *testing.T) {
 		}
 	}
 	if !slices.Equal(calls, want) {
-		t.Errorf("the move's calls, in order:\n  %s\nwant\n  %s", strings.Join(calls, "\n  "), strings.Join(want, "\n  "))
+		t.Errorf("the move's calls, in order (both checks before any move):\n  %s\nwant\n  %s", strings.Join(calls, "\n  "), strings.Join(want, "\n  "))
 	}
 	if len(after) != len(before)+6 {
 		t.Errorf("the registry has %d tags, want %d: %v", len(after), len(before)+6, after)
@@ -243,33 +270,61 @@ func TestPromoteMovesEachTagToTheAttestedImages(t *testing.T) {
 		t.Error("the token is on a command line: docker login takes it on stdin")
 	}
 
-	// What stops it, and what has moved by then. The server's image is
-	// moved before the companion's is checked: if the companion's
-	// attestation fails, the server's tags have moved and the companion's
-	// have not, and the step fails; run it again (workflow_dispatch) once
-	// the cause is fixed.
-	for _, c := range []struct {
-		what  string
-		extra map[string]string
-		says  string
-		moved []string // the images whose tags moved
-	}{
-		{"the server's attestation fails", map[string]string{"FAKE_UNATTESTED": server + "@"}, `verifying with issuer "sigstore.dev"`, nil},
-		{"the companion's attestation fails", map[string]string{"FAKE_UNATTESTED": companion + "@"}, `verifying with issuer "sigstore.dev"`, []string{server}},
-		{"a moved tag reads back another digest", map[string]string{"FAKE_REGISTRY_ANSWERS": digest("f")}, "::error::" + server + ":1.0 is " + digest("f") + ", not " + digest("a"), nil},
-	} {
-		r, after, calls := run(c.extra)
-		if r.err == nil || !strings.Contains(r.out, c.says) {
-			t.Errorf("%s: %v, %q; want it to fail, saying %q", c.what, r.err, r.out, c.says)
-		}
-		for _, image := range []string{server, companion} {
-			_, moved := after[image+":latest"]
-			if want := slices.Contains(c.moved, image); moved != want && c.extra["FAKE_REGISTRY_ANSWERS"] == "" {
-				t.Errorf("%s: %s's tags moved: %v, want %v (%v)", c.what, image, moved, want, calls)
+	// The exact version's tag pushed again, to another image, once it has
+	// been read: the tags move to the digest that was verified all the same.
+	r, after, calls = run(map[string]string{"FAKE_REPUSH": server + ":1.0.0 " + digest("9")})
+	if r.err != nil {
+		t.Fatalf("the move, 1.0.0 pushed again after its check: %v\n%s", r.err, r.out)
+	}
+	for _, image := range images {
+		for _, tag := range []string{"1.0", "1", "latest"} {
+			if d := before[image+":1.0.0"]; after[image+":"+tag] != d {
+				t.Errorf("1.0.0 pushed again after its check: %s:%s is %q, want %s, the digest verified", image, tag, after[image+":"+tag], d)
 			}
 		}
-		if c.extra["FAKE_REGISTRY_ANSWERS"] != "" && slices.ContainsFunc(calls, func(l string) bool { return strings.Contains(l, companion) }) {
-			t.Errorf("%s: it went on to the companion: %v", c.what, calls)
+	}
+	if after[server+":1.0.0"] != digest("9") || !slices.Equal(calls, want) {
+		t.Errorf("1.0.0 pushed again after its check: %s:1.0.0 is %s; calls\n  %s", server, after[server+":1.0.0"], strings.Join(calls, "\n  "))
+	}
+
+	// What stops it, and what has moved by then. A check that fails moves
+	// nothing. A move that fails can leave the server's tags moved and the
+	// companion's not (two repositories, written one tag at a time): the
+	// step says which have moved, and running it again (workflow_dispatch)
+	// once the cause is fixed moves the rest.
+	nothingMoved := ". No tag of either image has moved."
+	for _, c := range []struct {
+		what    string
+		extra   map[string]string
+		missing []string // tags not in the registry
+		says    []string
+		moved   []string // the images whose moving tags were written
+	}{
+		{"the server's attestation fails", map[string]string{"FAKE_UNATTESTED": server + "@"}, nil,
+			[]string{`verifying with issuer "sigstore.dev"`, "::error::Refusing: the attestation of " + server + ":1.0.0 (" + digest("a") + ") does not verify" + nothingMoved}, nil},
+		{"the companion's attestation fails", map[string]string{"FAKE_UNATTESTED": companion + "@"}, nil,
+			[]string{`verifying with issuer "sigstore.dev"`, "::error::Refusing: the attestation of " + companion + ":1.0.0 (" + digest("b") + ") does not verify" + nothingMoved}, nil},
+		{"the companion's 1.0.0 is not in the registry", nil, []string{companion + ":1.0.0"},
+			[]string{companion + ":1.0.0: not found", "::error::Refusing: " + companion + ":1.0.0 cannot be read" + nothingMoved}, nil},
+		{"a moved tag reads back another digest", map[string]string{"FAKE_REGISTRY_ANSWERS": digest("f")}, nil,
+			[]string{"::error::" + server + ":1.0 is " + digest("f") + ", not " + digest("a") + ". Moved and read back: none."}, []string{server}},
+		{"the companion's tags cannot be written", map[string]string{"FAKE_PUSH_DENIED": companion + "@"}, nil,
+			[]string{"::error::Moving " + companion + "'s tags to " + digest("b") + " failed. Moved and read back: " + server + ":1.0 " + server + ":1 " + server + ":latest.", "Run this workflow again with the tag v1.0.0"}, []string{server}},
+	} {
+		r, after, calls := run(c.extra, c.missing...)
+		if r.err == nil {
+			t.Errorf("%s: it passed; want it to fail\n%s", c.what, r.out)
+		}
+		for _, s := range c.says {
+			if !strings.Contains(r.out, s) {
+				t.Errorf("%s: the step says %q; want %q in it", c.what, r.out, s)
+			}
+		}
+		if got := moved(after); !slices.Equal(got, c.moved) {
+			t.Errorf("%s: the tags of %v moved, want %v\n  %s", c.what, got, c.moved, strings.Join(calls, "\n  "))
+		}
+		if c.moved == nil && slices.ContainsFunc(calls, func(l string) bool { return strings.Contains(l, "imagetools create") }) {
+			t.Errorf("%s: a check failed and it still pushed: %v", c.what, calls)
 		}
 	}
 	// The exact version not published: nothing is verified or moved.

@@ -7,13 +7,14 @@ name: Move the image tags
 #    starts this workflow (a release made or published with GITHUB_TOKEN
 #    starts nothing, so no workflow can do it for him);
 # 2. every job of the release run for that tag passed;
-# 3. the images under the exact version are the ones that run attested,
-#    checked with the documented command (docs/install.md, Checking a
-#    download), and the tags are moved to those digests, which is checked
-#    after.
+# 3. both images under the exact version, the server's and the companion's,
+#    are the ones that run attested, checked with the documented command
+#    (docs/install.md, Checking a download) before either image's tags
+#    move; the tags are then moved to the digests checked, and read back.
 # A pre-release (1.2.3-rc.N) moves none. Which tags move:
 # scripts/release/tags.go (a fix for an older line moves only its own
-# MAJOR.MINOR). If it failed, run it again from the Actions tab
+# MAJOR.MINOR). A failed check moves no tag; a failed move says which tags
+# have moved. Either way, run it again from the Actions tab
 # (workflow_dispatch) with the tag, once the cause is fixed.
 on:
   release:
@@ -113,22 +114,38 @@ jobs:
           # The repository as the signing certificate names it (release.yml's
           # verify job): Homelabza, with a capital H, from GitHub's own names.
           REPOSITORY_URL: ${{ github.server_url }}/${{ github.repository }}
-        # The same gh attestation verify as docs/install.md and release.yml,
-        # flag for flag, on the digest the exact version names now; then the
-        # tags are pointed at that digest, and read back.
+        # Both images are checked before any tag moves, so a failed check
+        # moves nothing: the digest each exact version names now, and its
+        # attestation, with the same gh attestation verify as docs/install.md
+        # and release.yml, flag for flag. Then each image's tags are pointed
+        # at the digest that was verified (not looked up again by tag) and
+        # read back, the server's and then the companion's. Those are writes
+        # to two repositories, one tag at a time, which no registry makes as
+        # one: if one fails, the error names the tags moved so far, and
+        # running this again moves the rest (a tag already moved stays).
         run: |
           set -eu
           printf '%s' "$GH_TOKEN" | docker login ghcr.io -u "$ACTOR" --password-stdin
+          attested=""
           for image in "$IMAGE" "$COMPANION_IMAGE"; do
-            digest=$(docker buildx imagetools inspect "$image:$VERSION" --format '{{.Manifest.Digest}}')
-            gh attestation verify "oci://$image@$digest" --repo homelabza/skirl --cert-identity "$REPOSITORY_URL"/.github/workflows/release.yml@refs/tags/v"$VERSION" --source-ref refs/tags/v"$VERSION" --deny-self-hosted-runners
+            digest=$(docker buildx imagetools inspect "$image:$VERSION" --format '{{.Manifest.Digest}}') \
+              || { echo "::error::Refusing: $image:$VERSION cannot be read. No tag of either image has moved."; exit 1; }
+            gh attestation verify "oci://$image@$digest" --repo homelabza/skirl --cert-identity "$REPOSITORY_URL"/.github/workflows/release.yml@refs/tags/v"$VERSION" --source-ref refs/tags/v"$VERSION" --deny-self-hosted-runners \
+              || { echo "::error::Refusing: the attestation of $image:$VERSION ($digest) does not verify. No tag of either image has moved."; exit 1; }
+            attested="$attested $image@$digest"
+          done
+          moved=""
+          fail() { echo "::error::$1 Moved and read back:${moved:- none}. Run this workflow again with the tag v$VERSION once the cause is fixed."; exit 1; }
+          for ref in $attested; do
+            image=${ref%@*} digest=${ref#*@}
             args=""
             for t in $TAGS; do args="$args --tag $image:$t"; done
             # One source, no annotations: the index is pushed as it is, same digest.
-            docker buildx imagetools create $args "$image@$digest"
+            docker buildx imagetools create $args "$image@$digest" || fail "Moving $image's tags to $digest failed."
             for t in $TAGS; do
-              now=$(docker buildx imagetools inspect "$image:$t" --format '{{.Manifest.Digest}}')
-              [ "$now" = "$digest" ] || { echo "::error::$image:$t is $now, not $digest"; exit 1; }
+              now=$(docker buildx imagetools inspect "$image:$t" --format '{{.Manifest.Digest}}') || fail "$image:$t cannot be read back."
+              [ "$now" = "$digest" ] || fail "$image:$t is $now, not $digest."
+              moved="$moved $image:$t"
               echo "$image:$t → $digest" >> "$GITHUB_STEP_SUMMARY"
             done
           done
