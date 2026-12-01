@@ -12,8 +12,11 @@
 // Wazuh's bundled Python, whose OpenSSL looks for certificates where no
 // distribution keeps them. That is what failed on the first real server
 // ("CERTIFICATE_VERIFY_FAILED: unable to get local issuer certificate").
-// Then (COMP1) the manager's own wazuh user plants links at every name the
-// script uses, and root runs the steps again: nothing is written through them.
+// Then (RC4) Wazuh rotates ossec.log as it does every night, and the setup
+// check still finds what the integrator said when it started, or says what
+// is wrong, or that it cannot tell. Then (COMP1) the manager's own wazuh
+// user plants links at every name the script uses, and root runs the steps
+// again: nothing is written through them, or read.
 // Run by .github/workflows/wazuh.yml; skipped unless SKIRL_E2E_WAZUH is set
 // (the image is over a gigabyte).
 
@@ -194,6 +197,98 @@ function shell(script: string, user = 'root'): { code: number; out: string } {
   return { code: r.status ?? -1, out: `${r.stdout}${r.stderr}`.split(token).join('[redacted]') }
 }
 
+/** The Wazuh entry's steps for this manager, as the app shows them. */
+function wazuhSteps(level?: number) {
+  const r = WEBHOOKS.find((s) => s.id === 'wazuh')?.render({ server: FROM_CONTAINER_TLS, topic: 'wazuh', token, username: ADMIN.username, events: '', level })
+  if (r?.kind !== 'steps') throw new Error('the Wazuh entry has no steps')
+  return r.steps
+}
+
+const ENABLED = "wazuh-integratord: Enabling integration for: 'custom-skirl'"
+const LOGS = '/var/ossec/logs'
+/** The pid in a daemon's pid file, as wazuh-control reads it. */
+const pidOf = (daemon: string) => shell(`ls /var/ossec/var/run | sed -n 's/^${daemon}-\\([0-9]*\\)\\.pid$/\\1/p'`).out.trim()
+
+/**
+ * ossec.log rotated by Wazuh's monitord, once monitord.size_rotate is 1 MB
+ * (the next test sets it): root fills it past that with lines
+ * nothing reads, and monitord renames it into logs/wazuh/<year>/<Mon>/ and
+ * compresses it, as it does every night.
+ */
+async function rotate() {
+  expect(shell(`awk 'BEGIN { for (i = 0; i < 12000; i++) printf "skirl-test filler %0100d\\n", 0 }' >> ${LOGS}/ossec.log`).code).toBe(0)
+  await until('monitord rotates ossec.log', async () => shell(`[ "$(stat -c %s ${LOGS}/ossec.log)" -lt 1048576 ]`).code === 0, 60_000)
+}
+
+// RC4, section 1: on the owner's manager, a day after its last restart, the
+// setup check said "Wrong: wazuh-integratord has not enabled custom-skirl:
+// restart the manager". Nothing was wrong: Wazuh had moved what the
+// integrator said when it started from ossec.log into an archive. Wazuh's
+// monitord rotates ossec.log just after midnight, and whenever it reaches
+// monitord.size_rotate MB, with the same function (w_rotate_log) into the
+// same folders; the size rotation names the archive for the day, the
+// midnight one for the day before. The test cannot wait for midnight, so
+// monitord, restarted alone, gets the smallest size, 1 MB, and rotate()
+// fills ossec.log past it: the integrator keeps running from the steps'
+// restart, and what it said then is only in the archive, as a day later.
+test('the setup check finds the start Wazuh rotated into an archive, and says what it cannot know', async () => {
+  test.setTimeout(600_000)
+  expect(shell('/var/ossec/bin/wazuh-control status').out, 'the first test set the manager up').toContain('wazuh-integratord is running')
+  const setup = wazuhSteps().find((s) => s.id === 'check-setup')
+  const prints = setup?.prints ?? ''
+  expect(prints.split('\n')).toContain(ENABLED)
+  const check = () => {
+    const o = shell(setup?.code?.text ?? '')
+    return { code: o.code, out: o.out.trim() }
+  }
+  /** What the steps show, with line in place of the integrator's, last at the end, and the exit status. */
+  const instead = (line: string, last: string, code: number) => ({ code, out: prints.replace(ENABLED, line).replace(/\nOK$/, `\n${last}`) })
+  const shown = { code: 0, out: prints }
+  expect(check(), 'as the steps left it').toEqual(shown)
+
+  // A rotation: the start is in the archive only.
+  const pid = pidOf('wazuh-integratord')
+  expect(shell(`set -e
+echo monitord.size_rotate=1 >> /var/ossec/etc/local_internal_options.conf
+m=${pidOf('wazuh-monitord')}; kill $m; while [ -e /proc/$m ]; do sleep 1; done
+/var/ossec/bin/wazuh-control start < /dev/null > /dev/null 2>&1`).code).toBe(0)
+  await until('monitord runs again', async () => shell('/var/ossec/bin/wazuh-control status').out.includes('wazuh-monitord is running'), 60_000)
+  await rotate()
+  expect(shell(`grep -c 'Started (pid: ${pid})' ${LOGS}/ossec.log`).out.trim()).toBe('0')
+  expect(shell(`for f in ${LOGS}/wazuh/*/*/ossec-*.log.gz; do zcat "$f"; done | grep -c 'wazuh-integratord: INFO: Started (pid: ${pid})'`).out.trim()).toBe('1')
+  expect(check(), 'a rotation later').toEqual(shown)
+
+  // The block edited after the start (another level), without a restart.
+  expect(shell('cp -p /var/ossec/etc/ossec.conf /root/skirl-rotate.good').code).toBe(0)
+  const edit = wazuhSteps(10).find((s) => s.id === 'configure')?.code?.text ?? ''
+  expect(edit).toContain('<level>10</level>')
+  expect(shell(edit).code).toBe(0)
+  expect(check(), 'the block edited').toEqual(instead('Wrong: ossec.conf changed after wazuh-integratord last started: restart the manager', 'Not ready: fix what is wrong above.', 1))
+  expect(shell('rm -f /var/ossec/etc/ossec.conf && cp -p /root/skirl-rotate.good /var/ossec/etc/ossec.conf && rm /root/skirl-rotate.good').code).toBe(0)
+  expect(check(), 'the block as it was').toEqual(shown)
+
+  // The archives gone: it cannot tell, and says how to be sure; not wrong.
+  expect(shell(`mkdir /root/skirl-archives && mv ${LOGS}/wazuh/* /root/skirl-archives/`).code).toBe(0)
+  const unknown = check()
+  const since = /^Cannot tell whether wazuh-integratord enabled custom-skirl: it has run since (\d{4}\/\d\d\/\d\d \d\d:\d\d:\d\d), /m.exec(unknown.out)?.[1] ?? ''
+  expect(unknown, 'the archives gone').toEqual(
+    instead(`Cannot tell whether wazuh-integratord enabled custom-skirl: it has run since ${since}, and no log Wazuh still keeps records that start; to be sure, run --check-connection, then send the test alert`, 'OK', 0),
+  )
+  expect(shell(`mv /root/skirl-archives/* ${LOGS}/wazuh/ && rmdir /root/skirl-archives`).code).toBe(0)
+
+  // The integrator stopped, then started again: its new start is in ossec.log.
+  expect(shell(`kill ${pid}; while [ -e /proc/${pid} ]; do sleep 1; done`).code).toBe(0)
+  expect(check(), 'the integrator stopped').toEqual(
+    instead('Wrong: wazuh-integratord is not running: restart the manager; if it stops again, /var/ossec/logs/ossec.log says why', 'Not ready: fix what is wrong above.', 1),
+  )
+  expect(shell('/var/ossec/bin/wazuh-control start < /dev/null > /dev/null 2>&1').code).toBe(0)
+  await until('the integrator starts again', async () => {
+    const now = pidOf('wazuh-integratord')
+    return now !== '' && shell(`grep -A1 'Started (pid: ${now})' ${LOGS}/ossec.log`).out.includes("Enabling integration for: 'custom-skirl'")
+  })
+  expect(check(), 'started again').toEqual(shown)
+})
+
 // COMP1 (docs/security/review-2026-11.md), on the manager the steps set up:
 // Wazuh makes /var/ossec/etc and /var/ossec/logs 770 wazuh:wazuh, so whoever
 // runs as wazuh can plant links at every name the script uses there. Here
@@ -329,6 +424,35 @@ done`
   shell(`ln -s /etc/cron.d/skirl-pwned ${E}/.skirl-l && mv -f ${E}/.skirl-l ${E}/ossec.conf`, 'wazuh')
   expect(shell(`mv -T ${E}/ossec.conf.skirl-backup ${E}/ossec.conf && stat -c '%F %U:%G %a' ${E}/ossec.conf`).out.trim()).toBe('regular file root:wazuh 660')
   nothingWritten('the way back')
+
+  // 11. The archives the setup check reads (logs/wazuh/<year>/<Mon>/, all
+  // wazuh's), once what the integrator said at its start is only there: each
+  // folder, then the archive, a link to root's own, then the archive a pipe.
+  // Each is refused in its own line, at once, and nothing is read through it.
+  reset()
+  await rotate()
+  const archive = shell(`ls -t ${LOGS}/wazuh/*/*/ossec-*.log.gz | head -n 1`).out.trim()
+  expect(archive).toMatch(/^\/var\/ossec\/logs\/wazuh\/\d{4}\/[A-Z][a-z]{2}\/ossec-\d\d(-\d{3})?\.log\.gz$/)
+  expect(shell(step('--check-setup')).out).toContain(ENABLED)
+  const [year, month] = archive.split('/').slice(5, 7)
+  for (const [at, plant] of [
+    [`${LOGS}/wazuh`, 'ln -s /root'],
+    [`${LOGS}/wazuh/${year}`, 'ln -s /root'],
+    [`${LOGS}/wazuh/${year}/${month}`, 'ln -s /root'],
+    [archive, 'ln -s /root/skirl-canary'],
+    [archive, 'mkfifo'],
+  ]) {
+    expect(shell(`mv ${at} ${LOGS}/skirl-moved && ${plant} ${at}`, 'wazuh').code, at).toBe(0)
+    const began = Date.now()
+    const o = shell(step('--check-setup')).out
+    expect(Date.now() - began, at).toBeLessThan(60_000)
+    expect(o.split('\n').filter((l) => l.startsWith(`Wrong: ${at} is `)), `${plant} at ${at}: ${o}`).toHaveLength(1)
+    expect(o, at).not.toContain(ENABLED)
+    expect(o, at).not.toContain(SECRET)
+    expect(shell(`rm -f ${at} && mv ${LOGS}/skirl-moved ${at}`, 'wazuh').code, at).toBe(0)
+  }
+  expect(shell(step('--check-setup')).out, 'the archives back').toContain(ENABLED)
+  nothingWritten('the archives')
 
   // As the first test left it.
   reset()
