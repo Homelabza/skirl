@@ -62,9 +62,16 @@ describe('help search over the real pages', () => {
     for (const s of sections) {
       const md = markdown.get(s.page) ?? ''
       const raws = md.replace(/<!--[\s\S]*?-->/g, '').split('\n').map((r) => r.trim())
-      const words = new Set(s.lines.flatMap((l) => l.text.toLowerCase().split(/\s+/)).filter((w) => queryWords(w).length > 0))
-      for (const w of words) {
-        const line = excerpt(s.lines, queryWords(w))
+      // Each word of its text and its tables once, as search reads it
+      // ("restart," and "restart" are one), and one in none of them, as a
+      // word found only in code or the heading is: the section's first line.
+      const words = new Map<string, string[][]>([['', [['zzqqzz']]]])
+      for (const t of new Set(s.lines.flatMap((l) => (l.kind === 'code' ? [] : l.text.toLowerCase().split(/\s+/))))) {
+        const q = queryWords(t)
+        if (q.length > 0) words.set(q.join(' '), q)
+      }
+      for (const w of words.values()) {
+        const line = excerpt(s.lines, w)
         if (!line || s.lines.some((l) => l.kind === 'row' && l.cells.includes(line))) continue
         shown++
         const l = s.lines.find((x) => x.kind === 'prose' && shownLine(x) === line)
