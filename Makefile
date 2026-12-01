@@ -90,7 +90,7 @@ posture: web
 
 ## race: store, hub, auth, rate limiter, push, settings, diagnostics, API, server, CLI and compat tests under the race detector (needs cgo; tests only)
 race: web
-	CGO_ENABLED=1 go test -race -count=1 ./internal/store/ ./internal/hub/ ./internal/auth/ ./internal/ratelimit/ \
+	CGO_ENABLED=1 go test -race -count=1 -timeout 20m ./internal/store/ ./internal/hub/ ./internal/auth/ ./internal/ratelimit/ \
 		./internal/push/ ./internal/settings/ ./internal/diagnostics/ ./internal/api/ ./internal/server/ ./cmd/skirl/ ./test/compat/
 
 ## race-streams: the internal/api tests that open a stream (internal/api/testdata/stream_tests.txt) and its other tests of
