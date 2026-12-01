@@ -15,6 +15,48 @@ file, and sets itself up from the browser.
 
 How to install it is at the end of these notes: [Installing](#installing).
 
+### Upgrading from 1.0.0-rc.2
+
+1.0.0-rc.3 is the polish round: no new features, and nothing a sender or a
+subscriber relies on changes. Upgrade as usual
+([Upgrading](docs/help/upgrading.md)). The one thing to do is for the Wazuh
+integration; nothing else needs doing. What you will notice:
+
+- **The Wazuh files are revision 6.** Only their words changed: their
+  comments name Help pages instead of files in Skirl's repository, and the
+  refusal of a token with dots says what the Send tab shows now. A topic
+  that Wazuh sends to says so on its **Send to this topic** tab, with the
+  steps to repeat: steps 1 and 2, putting the two files in
+  `/var/ossec/integrations/` again and giving them their owner and mode.
+  Keep ossec.conf's block, its token and the running manager: no configure
+  step and no restart. Files of revision 5 go on working until then.
+- **Pages that do not exist** all look the same: **Nothing here**, inside
+  the app, with a link to the nearest page. A member at an admin address
+  sees the same page. Signed out, such an address asks you to sign in
+  first.
+- **Copy buttons** are all one style, the outlined button of the code boxes,
+  including **Copy install link** in Diagnostics and the field rows of a
+  topic's Send tab.
+- **Confirmations** all go back with **Cancel**.
+- **Admin → Overview and Diagnostics** show the Devices check alike: someone
+  without a receiving device is a warning on both. Diagnostics' **Save proxy
+  settings** waits for a change, and a device without a name reads
+  **Unnamed device**. A delivery log filtered to one device names its
+  person.
+- **Admin → Settings:** units stand beside their field (**Keep messages**,
+  days).
+- **Help on a phone:** wide tables scroll inside their own box, and names,
+  error codes and printed output no longer break inside words. Search shows
+  a sentence from the page, not a line of code. ✔ and three other marks are
+  drawn in the text's colour, so they show in the dark theme, in the inbox
+  too.
+- **Setup:** steps 3 and 4 both say **Check again**, and their spinners show
+  in the light theme. **Connect** numbers the Docker companion's steps 1 to
+  4 and labels shell code boxes `sh`, as Help does.
+- **The files in `deploy/`** that you may have copied (Compose, the
+  companion, the proxy examples, `skirl.service`) changed only in their
+  comments, which now point to Help. Nothing to copy again.
+
 ### What Skirl does that an ntfy server does not
 
 - **It sets itself up from the browser.** No config file: a wizard tests
