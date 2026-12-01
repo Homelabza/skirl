@@ -6,7 +6,7 @@ import type { AdminDeviceRow, DeviceRowState } from '../api/types.ts'
 import { ago } from '../lib/ago.ts'
 import { errorText } from '../lib/errors.ts'
 import { useNow } from '../lib/useNow.ts'
-import { deviceStatus } from '../push/deviceStatus.ts'
+import { deviceName, deviceStatus } from '../push/deviceStatus.ts'
 import { lastErrorText } from '../push/handler.ts'
 import type { TestFact } from '../push/selfTest.ts'
 import { CopyButton } from './CopyButton.tsx'
@@ -90,7 +90,8 @@ export function DeviceRow({ r, now, installLink }: { r: AdminDeviceRow; now: Dat
       <td className="strong" data-label="Person">
         {r.user}
       </td>
-      <td data-label="Device">{r.label}</td>
+      {/* A device's own name, or "Unnamed device" as the delivery log and Settings → Devices say; a person without one, what their browser reported. */}
+      <td data-label="Device">{r.device_id ? deviceName(r.label) : r.label}</td>
       <td data-label="Skirl build">
         {r.device_id ? <span className="mono small">{r.worker_build || 'not reported yet'}</span> : null}
         {r.needs_update && <span className="small cell-sub status-text-warning">Needs to open Skirl once to update</span>}

@@ -26,6 +26,18 @@ export type DeviceStatus = {
   test: boolean
 }
 
+/**
+ * A device by the name it was given, "Unnamed device" without one, never by
+ * its id: in Settings → Devices, Diagnostics → Devices and the delivery log.
+ */
+export const deviceName = (label: string | undefined): string => label || 'Unnamed device'
+
+/**
+ * Someone's device, as a filter names it: "ann's Chrome on macOS", so two
+ * people's "Chrome on macOS" read apart (user: the user name the rows show).
+ */
+export const ownedDevice = (user: string, label: string | undefined): string => `${user}'s ${label || deviceName(label).toLowerCase()}`
+
 /** The three reasons, in the words the status uses. */
 export const ATTENTION: Record<Attention, string> = {
   failed: 'A notification failed to reach it since it last confirmed one',

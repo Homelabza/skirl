@@ -9,6 +9,7 @@ import { AnswerLine, HandlerLine } from '../components/DeliveryLines.tsx'
 import { HelpEntry } from '../components/HelpEntry.tsx'
 import { StatusIcon } from '../components/StatusIcon.tsx'
 import { statusHelp } from '../help/entries.ts'
+import { deviceName, ownedDevice } from '../push/deviceStatus.ts'
 import { failureWhere } from '../lib/failures.ts'
 import { formatTime } from '../lib/time.ts'
 import { useNow } from '../lib/useNow.ts'
@@ -25,23 +26,21 @@ const STATUS: Record<DeliveryStatus, { label: string; icon: 'ok' | 'warning' | '
 
 const FILTERS = ['status', 'user', 'topic', 'device'] as const
 
-/** A device by the name it was given, as its row in Diagnostics → Devices and Settings → Devices ("Unnamed device" without one), never by its id. */
-const deviceName = (label: string) => label || 'Unnamed device'
-
 /**
- * The device the log is filtered to, by name (the RC1 last pass, item 10):
- * from its rows, which are all that device's, else from everyone's devices
- * (Diagnostics → Devices), asked only then. A device removed since has no
- * rows left, since its lines go with it: "removed" once the list says it
- * is not there; undefined while that is not known yet.
+ * The device the log is filtered to, by name and whose (the RC1 last pass,
+ * item 10; the polish list before 1.0.0: two people's "Chrome on macOS"
+ * read alike): from its rows, which are all that device's, else from
+ * everyone's devices (Diagnostics → Devices), asked only then. A device
+ * removed since has no rows left, since its lines go with it: "removed"
+ * once the list says it is not there; undefined while that is not known yet.
  */
 function useFilteredDevice(id: string, rows: LogRow[], loaded: boolean): { name?: string; removed: boolean } {
   const row = id ? rows.find((r) => String(r.device_id) === id) : undefined
   const devices = useAdminDevices(!!id && loaded && !row)
   if (!id) return { removed: false }
-  if (row) return { name: deviceName(row.device), removed: false }
+  if (row) return { name: ownedDevice(row.user, row.device), removed: false }
   const known = devices.data?.rows.find((r) => r.device_id !== undefined && String(r.device_id) === id)
-  if (known) return { name: deviceName(known.label), removed: false }
+  if (known) return { name: ownedDevice(known.user, known.label), removed: false }
   return { removed: devices.isSuccess }
 }
 
