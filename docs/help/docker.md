@@ -37,7 +37,7 @@ An optional companion container watches Docker’s events and posts the ones wor
        cap_drop: [ALL]
        security_opt: [no-new-privileges:true]
      skirl-docker:
-       image: ghcr.io/homelabza/skirl-docker:1.0.0-rc.1
+       image: ghcr.io/homelabza/skirl-docker:1.0.0-rc.2
        restart: unless-stopped
        depends_on: [socket-proxy]
        environment:
@@ -66,7 +66,7 @@ An optional companion container watches Docker’s events and posts the ones wor
    # read-only or not; the safer form (compose.safer.yml) puts a proxy in front.
    services:
      skirl-docker:
-       image: ghcr.io/homelabza/skirl-docker:1.0.0-rc.1
+       image: ghcr.io/homelabza/skirl-docker:1.0.0-rc.2
        restart: unless-stopped
        # The socket is root's: whoever can use it is root on the host.
        user: "0:0"

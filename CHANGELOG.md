@@ -206,6 +206,10 @@ How to install it is at the end of these notes: [Installing](#installing).
   readable message; admins write their own in the browser, and `skirl
   template set` asks before replacing one (`--force` skips the question, and
   scripts need it).
+- `skirl template set --file` reads a file whose last part is a `|+` block
+  as YAML does. It took the end of the file for one more empty line, so that
+  part ended in one line break too many, and gained another each time the
+  source `skirl template show` prints was set again.
 - **Any webhook**, with no template written: the generic template finds the
   title, the text, the priority and the link in what a tool sends. A title,
   priority, tags, link, text or sequence id the sender gives in a header or
@@ -455,6 +459,14 @@ How to install it is at the end of these notes: [Installing](#installing).
   macOS and Windows, with checksums, build provenance and an SBOM. The
   documented attestation check accepts only the release workflow, at that
   version's tag, built on GitHub's own machines (GitHub CLI 2.68 or newer).
+- 1.0.0-rc.1 was built and never published. The release's last job checks
+  what it has just published with the documented `gh attestation verify`
+  command, and that command named the organisation `homelabza`, where the
+  signature says `Homelabza`: the check compares that name letter for
+  letter, so it failed, and the draft release stayed a draft.
+  The documented command and the release's own now name `Homelabza`. If you
+  copied the command before, copy it again from
+  [Checking a download](docs/install.md#checking-a-download).
 - Releases are reproducible: the same commit gives the same archives, the
   web app included. The release builds everything twice in the
   Dockerfile's pinned images and stops if the two differ; you can build a

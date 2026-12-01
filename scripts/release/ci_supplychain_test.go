@@ -9,6 +9,7 @@ package main
 import (
 	"crypto/sha256"
 	"encoding/hex"
+	"fmt"
 	"io/fs"
 	"os"
 	"os/exec"
@@ -114,11 +115,13 @@ func attestFlags(line string) map[string]string {
 // with attestations; --signer-workflow was a prefix until gh 2.102), the
 // ref the run started from (--source-ref) and GitHub's runners
 // (--deny-self-hosted-runners: tag runs build only there), and the release's
-// own verify job runs the same command as docs/install.md.
+// own verify job runs the same command as docs/install.md. The workflows
+// build the signer's address from GitHub's own names (workflowRepoURL), so
+// it is the organisation as the certificate spells it.
 func TestSEC1_CI3_AttestationVerifyPinsWorkflowAndTag(t *testing.T) {
 	want := map[string]string{
 		"--repo":                     "homelabza/skirl",
-		"--cert-identity":            "https://github.com/homelabza/skirl/.github/workflows/release.yml@refs/tags/v<VERSION>",
+		"--cert-identity":            signerRepoURL + "/.github/workflows/release.yml@refs/tags/v<VERSION>",
 		"--source-ref":               "refs/tags/v<VERSION>",
 		"--deny-self-hosted-runners": "",
 	}
@@ -129,7 +132,15 @@ func TestSEC1_CI3_AttestationVerifyPinsWorkflowAndTag(t *testing.T) {
 				continue
 			}
 			n++
-			if got := attestFlags(line); !reflect.DeepEqual(got, want) {
+			got := attestFlags(line)
+			if strings.HasPrefix(rel, ".github/") {
+				id, built := strings.CutPrefix(got["--cert-identity"], "$"+repoURLVar)
+				if !built {
+					t.Errorf("%s:%d: --cert-identity %s: build it from $%s, not written out", rel, i+1, got["--cert-identity"], repoURLVar)
+				}
+				got["--cert-identity"] = signerRepoURL + id
+			}
+			if !reflect.DeepEqual(got, want) {
 				t.Errorf("%s:%d: %q\n  checks %v\n  want   %v (the release workflow at the tag, started from the tag, on GitHub's runners)",
 					rel, i+1, strings.TrimSpace(line), got, want)
 			}
@@ -138,12 +149,139 @@ func TestSEC1_CI3_AttestationVerifyPinsWorkflowAndTag(t *testing.T) {
 			t.Errorf("%s has no gh attestation verify command", rel)
 		}
 	}
+	// Every step that verifies has the address from GitHub's own names.
+	for _, rel := range []string{".github/workflows/release.yml", ".github/workflows/promote.yml"} {
+		n := 0
+		for name, job := range workflowJobs(t, rel) {
+			for _, st := range steps(job) {
+				if !strings.Contains(strings.Join(st, "\n"), "gh attestation verify") {
+					continue
+				}
+				n++
+				if v := field(st, repoURLVar); v != workflowRepoURL {
+					t.Errorf("%s, job %s, step %s: env %s is %q, want %q", rel, name, field(st, "name"), repoURLVar, v, workflowRepoURL)
+				}
+			}
+		}
+		if n == 0 {
+			t.Errorf("%s: no step runs gh attestation verify", rel)
+		}
+	}
+}
+
+// The signer as the certificate names it. Sigstore's certificate for a
+// workflow run carries the workflow's address with the organisation as
+// GitHub spells it, Homelabza, and gh attestation verify compares
+// --cert-identity letter for letter: written homelabza, the release's own
+// verify job refused 1.0.0-rc.1's attestations ("verifying with issuer
+// \"sigstore.dev\""). Git, --repo, the API and GitHub's web addresses
+// ignore case, so nothing else showed it (docs/security/going-public.md,
+// step 10).
+const (
+	signerOwner   = "Homelabza"
+	signerRepoURL = "https://github.com/" + signerOwner + "/skirl"
+	// repoURLVar is the step's variable the workflows build the address in,
+	// and workflowRepoURL what it is set to: the run's own names.
+	repoURLVar      = "REPOSITORY_URL"
+	workflowRepoURL = "${{ github.server_url }}/${{ github.repository }}"
+)
+
+// signerFlag is a flag that names the signer, and where its value starts.
+var signerFlag = regexp.MustCompile(`--(?:cert-identity|signer-workflow)(?:-regex)?(?:=|[ \t]+)`)
+
+// signerProblems is what is wrong with line's signer flags: a value that
+// names the owner other than as GitHub spells it, or not at all. A value
+// with neither a / nor a $ is the next word of a sentence about the flag.
+// A workflow's $REPOSITORY_URL is the run's own name (checked in CI3).
+func signerProblems(line string) []string {
+	var out []string
+	for _, loc := range signerFlag.FindAllStringIndex(line, -1) {
+		words := shellWords(line[loc[1]:])
+		if len(words) == 0 {
+			continue
+		}
+		v := words[0]
+		if !strings.ContainsAny(v, "/$") {
+			continue
+		}
+		v = strings.Replace(v, "$"+repoURLVar, signerRepoURL, 1)
+		flag := strings.TrimRight(line[loc[0]:loc[1]], "= \t")
+		names := regexp.MustCompile(`(?i)`+signerOwner).FindAllString(v, -1)
+		if len(names) == 0 {
+			out = append(out, fmt.Sprintf("%s %s does not name the owner, %s", flag, v, signerOwner))
+		}
+		for _, n := range names {
+			if n != signerOwner {
+				out = append(out, fmt.Sprintf("%s %s names the owner %s, not %s as the signature does", flag, v, n, signerOwner))
+				break
+			}
+		}
+	}
+	return out
+}
+
+// TestSignerIdentityNamesTheOwnerAsGitHubDoes: every --cert-identity and
+// --signer-workflow in the repository (its files and the ones not yet
+// added, but what .gitignore leaves out) names the owner Homelabza, so a
+// documented or a CI command cannot refuse a good release again.
+func TestSignerIdentityNamesTheOwnerAsGitHubDoes(t *testing.T) {
+	out, err := exec.Command("git", "-C", ciRepoRoot, "ls-files", "-z", "--cached", "--others", "--exclude-standard").Output()
+	if err != nil {
+		t.Fatalf("git ls-files: %v", err)
+	}
+	found := 0
+	for _, rel := range strings.Split(strings.TrimRight(string(out), "\x00"), "\x00") {
+		b, err := os.ReadFile(filepath.Join(ciRepoRoot, rel))
+		if err != nil || slices.Contains(b, 0) {
+			continue // removed from the tree but not yet from the index, or not text
+		}
+		for i, line := range strings.Split(string(b), "\n") {
+			if signerFlag.MatchString(line) {
+				found++
+			}
+			for _, p := range signerProblems(line) {
+				t.Errorf("%s:%d: %s", rel, i+1, p)
+			}
+		}
+	}
+	if found < 7 { // install.md's three, release.yml's three, promote.yml's one
+		t.Errorf("found %d signer flags in the repository: the search finds nothing", found)
+	}
+	// What it refuses and what it lets be. The flags are put together at
+	// run time, so the search above does not find these lines in this file.
+	ci, sw := "--cert-"+"identity", "--signer-"+"workflow"
+	good := `gh attestation verify f --repo homelabza/skirl ` + ci + ` ` + signerRepoURL + `/.github/workflows/release.yml@refs/tags/v1.0.0 --source-ref refs/tags/v1.0.0`
+	lower := strings.ToLower(signerOwner)
+	for _, line := range []string{
+		strings.Replace(good, signerOwner, lower, 1),
+		strings.Replace(good, signerOwner, strings.ToUpper(signerOwner), 1),
+		`gh attestation verify f ` + ci + `=https://github.com/` + lower + `/skirl/.github/workflows/release.yml@refs/tags/v1`,
+		`gh attestation verify f ` + sw + ` ` + lower + `/skirl/.github/workflows/release.yml`,
+		`gh attestation verify f ` + ci + `-regex '^https://github\.com/` + lower + `/skirl/'`,
+		`gh attestation verify f ` + ci + ` "$IDENTITY"`,
+		`gh attestation verify f ` + ci + ` https://github.com/someone/skirl/.github/workflows/release.yml@refs/tags/v1`,
+	} {
+		if len(signerProblems(line)) == 0 {
+			t.Errorf("not refused: %s", line)
+		}
+	}
+	for _, line := range []string{
+		good,
+		`gh attestation verify f ` + sw + ` ` + signerOwner + `/skirl/.github/workflows/release.yml`,
+		`gh attestation verify "$f" --repo homelabza/skirl ` + ci + ` "$` + repoURLVar + `"/.github/workflows/release.yml@refs/tags/v"$VERSION"`,
+		"`" + ci + "` takes only the release workflow",
+		"(" + ci + " is compared whole by every gh with attestations)",
+	} {
+		if p := signerProblems(line); len(p) != 0 {
+			t.Errorf("refused: %s: %v", line, p)
+		}
+	}
 }
 
 // The commands the checks above must refuse: test.11's, and ones that
 // look as if they pin the workflow and tag but do not.
 func TestCI3RefusesLooseVerifyCommands(t *testing.T) {
-	good := `gh attestation verify f --repo homelabza/skirl --cert-identity https://github.com/homelabza/skirl/.github/workflows/release.yml@refs/tags/v1.0.0 --source-ref refs/tags/v1.0.0 --deny-self-hosted-runners`
+	good := `gh attestation verify f --repo homelabza/skirl --cert-identity https://github.com/Homelabza/skirl/.github/workflows/release.yml@refs/tags/v1.0.0 --source-ref refs/tags/v1.0.0 --deny-self-hosted-runners`
 	want := attestFlags(good)
 	if len(want) != 4 {
 		t.Fatalf("attestFlags(%q) = %v", good, want)
@@ -152,17 +290,17 @@ func TestCI3RefusesLooseVerifyCommands(t *testing.T) {
 		`gh attestation verify f --repo homelabza/skirl`,
 		`gh attestation verify "$f" --repo "$GITHUB_REPOSITORY"`,
 		// The workflow as a prefix, which gh before 2.102 matched as one.
-		`gh attestation verify f --repo homelabza/skirl --signer-workflow homelabza/skirl/.github/workflows/release.yml --source-ref refs/tags/v1.0.0 --deny-self-hosted-runners`,
-		`gh attestation verify f --repo homelabza/skirl --cert-identity-regex '^https://github.com/homelabza/skirl/.github/workflows/release.yml@refs/tags/v1.0.0' --source-ref refs/tags/v1.0.0 --deny-self-hosted-runners`,
-		`gh attestation verify f --repo homelabza/skirl --cert-identity https://github.com/homelabza/skirl/.github/workflows/release.yml@refs/heads/main --source-ref refs/tags/v1.0.0 --deny-self-hosted-runners`,
-		`gh attestation verify f --repo homelabza/skirl --cert-identity https://github.com/homelabza/skirl/.github/workflows/release.yml@refs/tags/v1.0.0 --source-ref refs/tags/v1.0.0`,
-		`gh attestation verify f --repo homelabza/skirl --cert-identity https://github.com/homelabza/skirl/.github/workflows/release.yml@refs/tags/v1.0.0 --source-ref refs/tags/v1.0.0 --deny-self-hosted-runners=false`,
-		`gh attestation verify f --repo homelabza/skirl --cert-identity https://github.com/homelabza/skirl/.github/workflows/release.yml@refs/tags/v1.0.0 --deny-self-hosted-runners`,
-		`gh attestation verify f --owner homelabza --cert-identity https://github.com/homelabza/skirl/.github/workflows/release.yml@refs/tags/v1.0.0 --source-ref refs/tags/v1.0.0 --deny-self-hosted-runners`,
+		`gh attestation verify f --repo homelabza/skirl --signer-workflow Homelabza/skirl/.github/workflows/release.yml --source-ref refs/tags/v1.0.0 --deny-self-hosted-runners`,
+		`gh attestation verify f --repo homelabza/skirl --cert-identity-regex '^https://github.com/Homelabza/skirl/.github/workflows/release.yml@refs/tags/v1.0.0' --source-ref refs/tags/v1.0.0 --deny-self-hosted-runners`,
+		`gh attestation verify f --repo homelabza/skirl --cert-identity https://github.com/Homelabza/skirl/.github/workflows/release.yml@refs/heads/main --source-ref refs/tags/v1.0.0 --deny-self-hosted-runners`,
+		`gh attestation verify f --repo homelabza/skirl --cert-identity https://github.com/Homelabza/skirl/.github/workflows/release.yml@refs/tags/v1.0.0 --source-ref refs/tags/v1.0.0`,
+		`gh attestation verify f --repo homelabza/skirl --cert-identity https://github.com/Homelabza/skirl/.github/workflows/release.yml@refs/tags/v1.0.0 --source-ref refs/tags/v1.0.0 --deny-self-hosted-runners=false`,
+		`gh attestation verify f --repo homelabza/skirl --cert-identity https://github.com/Homelabza/skirl/.github/workflows/release.yml@refs/tags/v1.0.0 --deny-self-hosted-runners`,
+		`gh attestation verify f --owner homelabza --cert-identity https://github.com/Homelabza/skirl/.github/workflows/release.yml@refs/tags/v1.0.0 --source-ref refs/tags/v1.0.0 --deny-self-hosted-runners`,
 		// Anything more than the four flags, a second identity among them.
 		good + ` --cert-identity-regex .`,
 		// A comment hiding the flags from the shell.
-		`gh attestation verify f --repo homelabza/skirl # --cert-identity https://github.com/homelabza/skirl/.github/workflows/release.yml@refs/tags/v1.0.0 --source-ref refs/tags/v1.0.0 --deny-self-hosted-runners`,
+		`gh attestation verify f --repo homelabza/skirl # --cert-identity https://github.com/Homelabza/skirl/.github/workflows/release.yml@refs/tags/v1.0.0 --source-ref refs/tags/v1.0.0 --deny-self-hosted-runners`,
 	} {
 		if reflect.DeepEqual(attestFlags(line), want) {
 			t.Errorf("accepted: %s", line)
@@ -170,8 +308,8 @@ func TestCI3RefusesLooseVerifyCommands(t *testing.T) {
 	}
 	for _, line := range []string{
 		good,
-		`gh attestation verify "oci://$IMAGE:$VERSION" --repo homelabza/skirl --cert-identity https://github.com/homelabza/skirl/.github/workflows/release.yml@refs/tags/v"$VERSION" --source-ref refs/tags/v"$VERSION" --deny-self-hosted-runners`,
-		`gh attestation verify f --repo=homelabza/skirl --cert-identity=https://github.com/homelabza/skirl/.github/workflows/release.yml@refs/tags/v${VERSION} --source-ref=refs/tags/v${VERSION} --deny-self-hosted-runners=true`,
+		`gh attestation verify "oci://$IMAGE:$VERSION" --repo homelabza/skirl --cert-identity https://github.com/Homelabza/skirl/.github/workflows/release.yml@refs/tags/v"$VERSION" --source-ref refs/tags/v"$VERSION" --deny-self-hosted-runners`,
+		`gh attestation verify f --repo=homelabza/skirl --cert-identity=https://github.com/Homelabza/skirl/.github/workflows/release.yml@refs/tags/v${VERSION} --source-ref=refs/tags/v${VERSION} --deny-self-hosted-runners=true`,
 	} {
 		if got := attestFlags(line); !reflect.DeepEqual(got, want) {
 			t.Errorf("refused: %s: %v", line, got)

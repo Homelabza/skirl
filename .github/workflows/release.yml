@@ -663,6 +663,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ needs.plan.outputs.version }}
           ACTOR: ${{ github.actor }}
+          # The repository as the signing certificate names it, from GitHub's
+          # own names for the server and the repository: the organisation is
+          # Homelabza, with a capital H, and the identity is compared as
+          # written (docs/security/going-public.md, step 10).
+          REPOSITORY_URL: ${{ github.server_url }}/${{ github.repository }}
         # docs/install.md's command, flag for flag, with this version: the
         # release workflow at this tag, started from it, on GitHub's runners
         # (scripts/release/ci_supplychain_test.go compares the two).
@@ -670,8 +675,8 @@ jobs:
           set -eu
           sha256sum --ignore-missing -c SHA256SUMS
           for f in skirl_*; do
-            gh attestation verify "$f" --repo homelabza/skirl --cert-identity https://github.com/homelabza/skirl/.github/workflows/release.yml@refs/tags/v"$VERSION" --source-ref refs/tags/v"$VERSION" --deny-self-hosted-runners
+            gh attestation verify "$f" --repo homelabza/skirl --cert-identity "$REPOSITORY_URL"/.github/workflows/release.yml@refs/tags/v"$VERSION" --source-ref refs/tags/v"$VERSION" --deny-self-hosted-runners
           done
           printf '%s' "$GH_TOKEN" | docker login ghcr.io -u "$ACTOR" --password-stdin
-          gh attestation verify "oci://$IMAGE:$VERSION" --repo homelabza/skirl --cert-identity https://github.com/homelabza/skirl/.github/workflows/release.yml@refs/tags/v"$VERSION" --source-ref refs/tags/v"$VERSION" --deny-self-hosted-runners
-          gh attestation verify "oci://$COMPANION_IMAGE:$VERSION" --repo homelabza/skirl --cert-identity https://github.com/homelabza/skirl/.github/workflows/release.yml@refs/tags/v"$VERSION" --source-ref refs/tags/v"$VERSION" --deny-self-hosted-runners
+          gh attestation verify "oci://$IMAGE:$VERSION" --repo homelabza/skirl --cert-identity "$REPOSITORY_URL"/.github/workflows/release.yml@refs/tags/v"$VERSION" --source-ref refs/tags/v"$VERSION" --deny-self-hosted-runners
+          gh attestation verify "oci://$COMPANION_IMAGE:$VERSION" --repo homelabza/skirl --cert-identity "$REPOSITORY_URL"/.github/workflows/release.yml@refs/tags/v"$VERSION" --source-ref refs/tags/v"$VERSION" --deny-self-hosted-runners

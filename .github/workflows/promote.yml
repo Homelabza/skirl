@@ -110,6 +110,9 @@ jobs:
           ACTOR: ${{ github.actor }}
           VERSION: ${{ steps.tag.outputs.version }}
           TAGS: ${{ steps.checks.outputs.tags }}
+          # The repository as the signing certificate names it (release.yml's
+          # verify job): Homelabza, with a capital H, from GitHub's own names.
+          REPOSITORY_URL: ${{ github.server_url }}/${{ github.repository }}
         # The same gh attestation verify as docs/install.md and release.yml,
         # flag for flag, on the digest the exact version names now; then the
         # tags are pointed at that digest, and read back.
@@ -118,7 +121,7 @@ jobs:
           printf '%s' "$GH_TOKEN" | docker login ghcr.io -u "$ACTOR" --password-stdin
           for image in "$IMAGE" "$COMPANION_IMAGE"; do
             digest=$(docker buildx imagetools inspect "$image:$VERSION" --format '{{.Manifest.Digest}}')
-            gh attestation verify "oci://$image@$digest" --repo homelabza/skirl --cert-identity https://github.com/homelabza/skirl/.github/workflows/release.yml@refs/tags/v"$VERSION" --source-ref refs/tags/v"$VERSION" --deny-self-hosted-runners
+            gh attestation verify "oci://$image@$digest" --repo homelabza/skirl --cert-identity "$REPOSITORY_URL"/.github/workflows/release.yml@refs/tags/v"$VERSION" --source-ref refs/tags/v"$VERSION" --deny-self-hosted-runners
             args=""
             for t in $TAGS; do args="$args --tag $image:$t"; done
             # One source, no annotations: the index is pushed as it is, same digest.

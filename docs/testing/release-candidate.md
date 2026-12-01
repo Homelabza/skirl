@@ -1,13 +1,16 @@
-# Trying 1.0.0-rc.1 beside the test install
+# Trying 1.0.0-rc.2 beside the test install
 
-For the owner, once he has pushed the tag `v1.0.0-rc.1`, its release run
+For the owner, once he has pushed the tag `v1.0.0-rc.2`, its release run
 has passed and he has published the draft release (docs/specs/RC1.md,
 section 3). It installs the published image,
-`ghcr.io/homelabza/skirl:1.0.0-rc.1`, from an empty folder on his server,
+`ghcr.io/homelabza/skirl:1.0.0-rc.2`, from an empty folder on his server,
 the way [the install guide](../install.md) does, and checks what a
 stranger would get. Release candidates have only their own tag: `1`,
 `1.0` and `latest` do not exist before 1.0.0, and the guide at this
-version names `1.0.0-rc.1` ([Images and tags](../install.md#images-and-tags)).
+version names `1.0.0-rc.2` ([Images and tags](../install.md#images-and-tags)).
+The first release candidate, 1.0.0-rc.1, was built and never published
+([going-public.md](../security/going-public.md), step 10): this is the
+first one to try.
 
 The test install is left as it is. The release candidate has a folder,
 a Compose project, a container, a volume, a port and a web address of
@@ -34,11 +37,11 @@ On your computer, with the [GitHub CLI](https://cli.github.com) signed in.
 The release is published, as a pre-release:
 
 ```sh
-gh release view v1.0.0-rc.1 --repo homelabza/skirl --json isDraft,isPrerelease,tagName --jq '"\(.tagName) draft=\(.isDraft) prerelease=\(.isPrerelease)"'
+gh release view v1.0.0-rc.2 --repo homelabza/skirl --json isDraft,isPrerelease,tagName --jq '"\(.tagName) draft=\(.isDraft) prerelease=\(.isPrerelease)"'
 ```
 
 ```text
-v1.0.0-rc.1 draft=false prerelease=true
+v1.0.0-rc.2 draft=false prerelease=true
 ```
 
 While the image is private (before setting 15 of
@@ -55,18 +58,18 @@ command ([Checking a download](../install.md#checking-a-download)) for
 this tag:
 
 ```sh
-gh attestation verify oci://ghcr.io/homelabza/skirl:1.0.0-rc.1 --repo homelabza/skirl --cert-identity https://github.com/homelabza/skirl/.github/workflows/release.yml@refs/tags/v1.0.0-rc.1 --source-ref refs/tags/v1.0.0-rc.1 --deny-self-hosted-runners
+gh attestation verify oci://ghcr.io/homelabza/skirl:1.0.0-rc.2 --repo homelabza/skirl --cert-identity https://github.com/Homelabza/skirl/.github/workflows/release.yml@refs/tags/v1.0.0-rc.2 --source-ref refs/tags/v1.0.0-rc.2 --deny-self-hosted-runners
 ```
 
 ```sh
-gh attestation verify oci://ghcr.io/homelabza/skirl-docker:1.0.0-rc.1 --repo homelabza/skirl --cert-identity https://github.com/homelabza/skirl/.github/workflows/release.yml@refs/tags/v1.0.0-rc.1 --source-ref refs/tags/v1.0.0-rc.1 --deny-self-hosted-runners
+gh attestation verify oci://ghcr.io/homelabza/skirl-docker:1.0.0-rc.2 --repo homelabza/skirl --cert-identity https://github.com/Homelabza/skirl/.github/workflows/release.yml@refs/tags/v1.0.0-rc.2 --source-ref refs/tags/v1.0.0-rc.2 --deny-self-hosted-runners
 ```
 
 Each prints `Verification succeeded!`. The image has all three platforms
 (`linux/amd64`, `linux/arm64`, `linux/arm/v7`):
 
 ```sh
-docker buildx imagetools inspect ghcr.io/homelabza/skirl:1.0.0-rc.1
+docker buildx imagetools inspect ghcr.io/homelabza/skirl:1.0.0-rc.2
 ```
 
 And no tag moved: a pre-release moves none, so this fails with "not found":
@@ -107,7 +110,7 @@ proxy on this machine:
 name: skirl-rc
 services:
   skirl:
-    image: ghcr.io/homelabza/skirl:1.0.0-rc.1
+    image: ghcr.io/homelabza/skirl:1.0.0-rc.2
     container_name: skirl-rc
     restart: unless-stopped
     env_file:
@@ -210,17 +213,17 @@ it from there, sign in as the release candidate's admin and press
 wizard's **Your devices** shows the phone receiving once its test arrives.
 
 **A first message.** **Topics → New topic**: Topic `rc-test`, Text
-`First message from 1.0.0-rc.1`, **Send**. It arrives on the phone as a
+`First message from 1.0.0-rc.2`, **Send**. It arrives on the phone as a
 notification, and the message's deliveries say "received" for the phone.
 
 ## 4. What to check
 
-- **The version.** **Admin → Overview** says `Skirl 1.0.0-rc.1` (no
+- **The version.** **Admin → Overview** says `Skirl 1.0.0-rc.2` (no
   `+` and a commit after it), and its commit is the tag's. In your clone
   of the repository:
 
   ```sh
-  git rev-parse --short=12 v1.0.0-rc.1
+  git rev-parse --short=12 v1.0.0-rc.2
   ```
 
   On the server, the same from the program:
@@ -229,7 +232,7 @@ notification, and the message's deliveries say "received" for the phone.
   docker exec skirl-rc /skirl version
   ```
 
-  Its first line is `skirl 1.0.0-rc.1`.
+  Its first line is `skirl 1.0.0-rc.2`.
 - **Diagnostics.** **Admin → Diagnostics**, opened at
   `https://notify-rc.example.com`, then **Run checks again**: "The server
   checks pass. The connection checks from this browser pass." Every card
@@ -254,7 +257,7 @@ notification, and the message's deliveries say "received" for the phone.
   prints the same hash as, in your clone (on macOS),
 
   ```sh
-  git show v1.0.0-rc.1:THIRD_PARTY_NOTICES.md | shasum -a 256
+  git show v1.0.0-rc.2:THIRD_PARTY_NOTICES.md | shasum -a 256
   ```
 
   and the same for `LICENSE`.
@@ -286,7 +289,7 @@ notification, and the message's deliveries say "received" for the phone.
   ```
 
   ```sh
-  docker run --rm --volumes-from skirl-rc --entrypoint /skirl -v "$PWD/skirl-rc-backup.tar.gz":/restore/skirl-rc-backup.tar.gz:ro ghcr.io/homelabza/skirl:1.0.0-rc.1 restore --force --data-dir /data /restore/skirl-rc-backup.tar.gz
+  docker run --rm --volumes-from skirl-rc --entrypoint /skirl -v "$PWD/skirl-rc-backup.tar.gz":/restore/skirl-rc-backup.tar.gz:ro ghcr.io/homelabza/skirl:1.0.0-rc.2 restore --force --data-dir /data /restore/skirl-rc-backup.tar.gz
   ```
 
   ```sh
@@ -298,7 +301,7 @@ notification, and the message's deliveries say "received" for the phone.
   was. The backup also checks out in a one-off container:
 
   ```sh
-  docker run --rm --entrypoint /skirl -v "$PWD/skirl-rc-backup.tar.gz":/restore/skirl-rc-backup.tar.gz:ro ghcr.io/homelabza/skirl:1.0.0-rc.1 restore --data-dir /tmp/skirl-check /restore/skirl-rc-backup.tar.gz
+  docker run --rm --entrypoint /skirl -v "$PWD/skirl-rc-backup.tar.gz":/restore/skirl-rc-backup.tar.gz:ro ghcr.io/homelabza/skirl:1.0.0-rc.2 restore --data-dir /tmp/skirl-check /restore/skirl-rc-backup.tar.gz
   ```
 
 Write down anything that differs from this page or from Help, as for a
@@ -319,7 +322,7 @@ cd / && sudo rm -rf /opt/docker/skirl-rc
 ```
 
 ```sh
-docker image rm ghcr.io/homelabza/skirl:1.0.0-rc.1
+docker image rm ghcr.io/homelabza/skirl:1.0.0-rc.2
 ```
 
 Take the `notify-rc.example.com` block out of the proxy and reload it (or
