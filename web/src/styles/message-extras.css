@@ -86,7 +86,8 @@
   overflow-wrap: anywhere;
 }
 
-/* Admin → Settings: a number and its unit. */
+/* A number and its unit beside it, never in the label (Admin → Settings,
+   Admin → Topics → New topic, a topic's Settings tab). */
 
 .input-unit {
   display: flex;

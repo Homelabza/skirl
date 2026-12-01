@@ -223,8 +223,8 @@ test('Admin → Settings', async () => {
 test('Admin → Settings → New topics and people', async () => {
   await live(
     '/admin/settings/topics-and-people',
-    (p) => expect(p.getByLabel('Keep messages (days)')).toHaveValue('14'),
+    (p) => expect(p.getByLabel('Keep messages')).toHaveValue('14'),
     (p) => p.request.patch('/api/v1/admin/settings', { data: { defaults: { retention_days: 21, visibility: 'private', can_create_topics: false } } }).then((r) => expect(r.status()).toBe(200)),
-    (p) => expect(p.getByLabel('Keep messages (days)')).toHaveValue('21', WITHIN),
+    (p) => expect(p.getByLabel('Keep messages')).toHaveValue('21', WITHIN),
   )
 })

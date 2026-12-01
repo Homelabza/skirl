@@ -6,12 +6,13 @@
 // each: Settings → Notifications' "Get alerts on this device." larger than
 // the page's title; "It may" (Settings → Access tokens) and a template's
 // "Buttons (up to 3)" 2 px right of the other labels; "Rename" as grey text
-// beside the bordered Rotate and Revoke.
+// beside the bordered Rotate and Revoke; "Keep messages (days)" with its
+// unit in the label, where the other settings put it beside the field.
 
 /**
  * No heading larger than the page's title; a legend's text at its
  * fieldset's edge; a list item's buttons alike, a ghost among outlined
- * ones only as Cancel.
+ * ones only as Cancel; a field's unit beside it, not in its label.
  */
 export function alikeProblems(): string[] {
   const problems: string[] = []
@@ -77,5 +78,10 @@ export function alikeProblems(): string[] {
     }
   }
 
+  // A unit stands beside its field, never in its label ("Keep messages (days)").
+  for (const label of document.querySelectorAll('.field-label, label')) {
+    const text = words(label)
+    if (shown(label) && /\((?:days?|hours?|minutes?|seconds?|ms|bytes?|[KMG]B)\)$/i.test(text)) problems.push(`the label "${text}" holds its unit: it goes beside the field`)
+  }
   return problems
 }

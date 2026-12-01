@@ -18,6 +18,7 @@
 
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { type Browser, request as apiRequest, type Locator, type Page } from '@playwright/test'
+import { adminProblems } from './adminChecks.ts'
 import { alikeProblems } from './alikeChecks.ts'
 import { walkConfirmations } from './confirmChecks.ts'
 import { contrastProblems } from './contrastChecks.ts'
@@ -276,6 +277,8 @@ for (const theme of THEMES) {
           found.push(...(await check(page, `${path}, Delete pressed`, size.desktop)))
         }
       }
+      // Overview beside Diagnostics (e2e/adminChecks.ts).
+      found.push(...(await adminProblems(page, open)))
       await ctx.close()
       const out = await themed(browser, theme, size)
       for (const path of SIGNED_OUT) {

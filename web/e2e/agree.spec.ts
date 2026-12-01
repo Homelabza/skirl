@@ -52,7 +52,7 @@ test('Overview and Diagnostics say the same, and the devices check has its card'
   // Nothing published yet: not a problem, said plainly (docs/specs/T4.md, item 5).
   const deliveries = p.locator('.diag-card').filter({ hasText: 'Deliveries' })
   await expect(deliveries).toContainText('Nothing to send')
-  await expect(deliveries).toContainText('nothing published in the last 24 hours')
+  await expect(deliveries).toContainText('Nothing published in the last 24 hours')
   await expect(deliveries.getByRole('button', { name: 'What to do' })).toHaveCount(0)
   const headline = (await p.locator('.page-sub').innerText()).replace(/\s+/g, ' ')
 

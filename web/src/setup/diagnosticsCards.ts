@@ -144,7 +144,7 @@ export function cardsOf(conn: Connection | null, checks: ServerCheck[] | null, r
                     ? plural(untied ?? 0, 'device needs Skirl opened once', 'devices need Skirl opened once')
                     : 'Everyone receiving',
       // A list that could not be read counts nothing (RC1: it said "Everyone receiving").
-      sub: devSt === 'running' ? '' : devSt === 'fail' ? 'the device list could not be read' : `${dc.receiving ?? 0} receiving, ${dc.waiting ?? 0} waiting, ${dc.failing ?? 0} failing${toUpdate(rows)}`,
+      sub: devSt === 'running' ? '' : devSt === 'fail' ? 'The device list could not be read' : `${dc.receiving ?? 0} receiving, ${dc.waiting ?? 0} waiting, ${dc.failing ?? 0} failing${toUpdate(rows)}`,
       browser: [],
       server: devices,
     },
@@ -172,7 +172,7 @@ export function toUpdate(rows: AdminDeviceRow[]): string {
  */
 export function deliveriesCard(status: CheckStatus | 'running', counts: Record<string, number>, waiting: string): { title: string; sub: string } {
   if (status === 'running') return { title: waiting, sub: '' }
-  if (status === 'fail') return { title: 'Not checked', sub: 'the delivery log could not be read' }
+  if (status === 'fail') return { title: 'Not checked', sub: 'The delivery log could not be read' }
   const n = (k: string) => counts[k] ?? 0
   const tried = n('queued') + n('sent') + n('received') + n('failed')
   // Recent deliveries lists messages only: the tests among them are said (RC1).
@@ -184,7 +184,7 @@ export function deliveriesCard(status: CheckStatus | 'running', counts: Record<s
   if (tried > 0) return { title: 'Getting through', sub: `${tried} sent, ${n('received')} received in the last 24 hours${tests}` }
   if (n('skipped') > 0) return { title: 'None sent', sub: `${n('skipped')} skipped in the last 24 hours, none failed` }
   if (n('messages') > 0) return { title: 'None due', sub: `${plural(n('messages'), 'message', 'messages')} in the last 24 hours, no device subscribed` }
-  return { title: 'Nothing to send', sub: 'nothing published in the last 24 hours' }
+  return { title: 'Nothing to send', sub: 'Nothing published in the last 24 hours' }
 }
 
 /**

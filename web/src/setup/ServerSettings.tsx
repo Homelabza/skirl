@@ -92,6 +92,8 @@ function ProxyForm({ settings }: { settings: SetupSettings }) {
     .split(/[\s,]+/)
     .map((s) => s.trim())
     .filter(Boolean)
+  // Nothing to save while the form says what is saved, as with Save address.
+  const unchanged = enabled === settings.proxy_enabled.value && list.join('\n') === settings.proxy_trusted.value.join('\n')
   const send = () => {
     setSignOut(null)
     save.mutate(
@@ -174,7 +176,7 @@ function ProxyForm({ settings }: { settings: SetupSettings }) {
         </p>
       )}
       <div className="form-actions">
-        <button type="submit" className={signOut ? 'btn btn-danger' : 'btn btn-outline'} disabled={save.isPending || counting}>
+        <button type="submit" className={signOut ? 'btn btn-danger' : 'btn btn-outline'} disabled={save.isPending || counting || unchanged}>
           {signOut ? 'Sign them out and save' : confirm ? 'Trust it and save' : 'Save proxy settings'}
         </button>
         {signOut && (
