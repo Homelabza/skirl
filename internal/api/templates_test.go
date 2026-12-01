@@ -119,8 +119,12 @@ func TestSEC1_TMPL1_OneSenderStarvesTemplatePublishes(t *testing.T) {
 	}
 	// The other publish's body, read to its end: the publish asks for a slot
 	// next (applyTemplate reads the whole body, then Begin waits for one).
+	// None of the flood's renders may have begun yet (asked 0): the four
+	// given a slot can still be reading their bodies.
 	var asked, queued int
+	readToEnd := false
 	req := httptest.NewRequest(http.MethodPost, "/ops", &atEnd{r: strings.NewReader(`{"title":"Disk full","message":"db1 is at 99%"}`), at: func() {
+		readToEnd = true
 		queued = floodWaiting(t)
 		asked = begun()
 	}})
@@ -139,8 +143,11 @@ func TestSEC1_TMPL1_OneSenderStarvesTemplatePublishes(t *testing.T) {
 	own, ok := began[other]
 	mu.Unlock()
 	t.Logf("the flood's slowest answer after %v; the other publish answered %d after %v: %s", slowest.Round(time.Millisecond), rec.Code, waited.Round(time.Millisecond), strings.TrimSpace(rec.Body.String()))
-	if rec.Code != http.StatusOK || !ok || asked == 0 {
+	if rec.Code != http.StatusOK {
 		t.Fatalf("TMPL1 another sender's templated publish was refused while one sender's templates ran: %d %s", rec.Code, rec.Body)
+	}
+	if !readToEnd || !ok {
+		t.Fatalf("the test did not see the other publish ask for a slot (%t) or begin its render (%t)", readToEnd, ok)
 	}
 	ahead := own - asked - 1
 	t.Logf("it asked for a slot after %d renders had begun, with %d of the flood's publishes waiting; %d of their renders began before its own", asked, queued, ahead)
