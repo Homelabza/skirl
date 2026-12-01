@@ -35,8 +35,11 @@ var (
 	ErrBandwidth = errors.New("daily download volume reached")
 )
 
+// idAlphabet is lower-case base32's: no separator, dot or NUL.
+const idAlphabet = "abcdefghijklmnopqrstuvwxyz234567"
+
 // idEncoding: lower-case base32 without padding, safe in a URL and a file name.
-var idEncoding = base32.NewEncoding("abcdefghijklmnopqrstuvwxyz234567").WithPadding(base32.NoPadding)
+var idEncoding = base32.NewEncoding(idAlphabet).WithPadding(base32.NoPadding)
 
 // IDLen is the length of a file id: 20 random bytes, 160 bits.
 const IDLen = 32
@@ -168,13 +171,21 @@ func newID() string {
 	return idEncoding.EncodeToString(b)
 }
 
-// ValidID reports whether id could be a file id.
+// ValidID reports whether id could be a file id: IDLen characters of
+// idAlphabet (160 bits, every such text decodes) and nothing else. It is
+// what keeps a link a request names from being any other path (Open). Not
+// idEncoding.DecodeString: that skips CR and LF, and takes a last 0xff for
+// NoPadding's pad.
 func ValidID(id string) bool {
 	if len(id) != IDLen {
 		return false
 	}
-	_, err := idEncoding.DecodeString(id)
-	return err == nil
+	for i := range len(id) {
+		if strings.IndexByte(idAlphabet, id[i]) < 0 {
+			return false
+		}
+	}
+	return true
 }
 
 func (s *Service) path(id string) string { return filepath.Join(s.dir, id) }
