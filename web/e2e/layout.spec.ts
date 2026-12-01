@@ -268,6 +268,11 @@ async function check(page: Page, where: string, desktop: boolean) {
 for (const theme of THEMES) {
   for (const size of WIDTHS) {
     test(`every route at ${size.width} px, ${theme}`, async ({ browser }) => {
+      // Every route and every check on it, in one test: 21-23 s on CI's
+      // runners before RC4's checks (Saves, the prints boxes, step 5, the
+      // device count) added about a fifth, which Playwright's 30 s default
+      // would no longer leave room for.
+      test.setTimeout(90_000)
       const found: string[] = []
       Object.assign(tally, { measured: 0, sampled: 0, emoji: 0 })
       const { ctx, page, problems } = await themed(browser, theme, size, ADMIN)
