@@ -2,7 +2,6 @@
 
 // The admin console's sections: one chunk, loaded when an admin opens it
 // (router.tsx), so members never download it.
-export { AdminNotFound } from './AdminNotFound.tsx'
 export { AdminSettings, AdminSettingsSection } from './AdminSettings.tsx'
 export { AdminTemplate, AdminTemplates } from './AdminTemplates.tsx'
 export { AdminTokens } from './AdminTokens.tsx'

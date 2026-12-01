@@ -226,7 +226,8 @@ test('members cannot open the wizard, the admin area or any admin route', async 
   await page.goto('/setup')
   await expect(page).toHaveURL(/\/inbox$/)
   await page.goto('/admin/diagnostics')
-  await expect(page.getByRole('heading', { name: 'Admins only' })).toBeVisible()
+  // What any address without a page shows, in the app's frame (docs/specs/P1.md, section 1, decision 3).
+  await expect(page.getByRole('heading', { level: 1, name: 'Nothing here' })).toBeVisible()
   await expect(page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Admin' })).toHaveCount(0)
   for (const [method, path] of [
     ['GET', '/api/v1/setup/probe'],
