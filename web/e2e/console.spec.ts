@@ -276,7 +276,7 @@ test('the delivery log filters', async ({ page, browser }) => {
     // said "Nothing here"). Old phone fails here, and so may a device of an
     // earlier test.
     await page.goto('/admin/diagnostics')
-    const again = page.getByRole('button', { name: 'Run checks again' })
+    const again = page.getByRole('button', { name: 'Check again', exact: true })
     await expect(again).toBeEnabled({ timeout: 15_000 })
     await again.click()
     const deliveries = page.locator('.diag-card').filter({ hasText: 'Deliveries' })

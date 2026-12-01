@@ -167,7 +167,7 @@ func (sc *scene) seen(u store.User, platform, state string) {
 func (sc *scene) admin() store.User { return sc.hs.admin }
 
 // The scenes: each card's every state the lists below it can show. Each
-// stores a run first (the wizard's, Run checks again or the schedule's),
+// stores a run first (the wizard's, Check again or the schedule's),
 // then changes what Skirl holds, as people use it until the next run.
 var scenes = []struct {
 	name  string

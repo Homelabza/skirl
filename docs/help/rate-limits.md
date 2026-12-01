@@ -138,7 +138,7 @@ rate limits are off (--no-rate-limit); only the failed-login limit applies
 These are fixed, not settings:
 
 - **Send a test**: 6 test notifications a minute per person ("too many test notifications, please wait").
-- **Run checks again** on Diagnostics: 6 runs a minute for the whole server ("too many diagnostic runs, please wait").
+- **Check again** on Diagnostics: 6 runs a minute for the whole server ("too many diagnostic runs, please wait").
 - Tokens: 100 per person ([How many tokens](tokens.md#how-many-tokens)).
 - Files: size and download allowances ([Attachments](admin-settings.md#attachments)).
 - **Search**: one search at a time per person and two at once on the server; one search looks at no more than the newest 10,000 matches and stops after 2 seconds ([When a search is cut short](inbox.md#when-a-search-is-cut-short)).
