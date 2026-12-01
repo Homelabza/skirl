@@ -102,7 +102,9 @@ test.beforeAll(async () => {
   d('pull', '-q', BUSYBOX)
   // The image under the name its compose files give it (VERSION's tag,
   // written by scripts/release install-docs), built from the repository.
-  d('build', '-q', '-f', resolve('../cmd/skirl-docker/Dockerfile'), '-t', COMPANION_IMAGE, '--build-arg', 'VERSION=e2e', resolve('..'))
+  // Plain progress, not -q: a failed build's error then ends with the
+  // failing step's last lines.
+  d('build', '--progress=plain', '-f', resolve('../cmd/skirl-docker/Dockerfile'), '-t', COMPANION_IMAGE, '--build-arg', 'VERSION=e2e', resolve('..'))
 })
 
 test.afterAll(async () => {
