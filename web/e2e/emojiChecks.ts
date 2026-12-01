@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
-// A tag's emoji is seen in either theme (docs/testing/polish-before-1.0.md,
+// A tag's emoji is seen in either theme (the polish round, docs/specs/P1.md:
 // Help → Message features: heavy_check_mark's ✔️ was nearly invisible in
 // the dark theme, in Help and in the inbox alike). Measured from its pixels,
 // as the emoji font drew it: the pixel furthest from what is behind it must
