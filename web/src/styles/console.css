@@ -167,14 +167,23 @@
   font-size: 13px;
 }
 
+/* A value and its Copy, side by side: a long value wraps in its own
+   column, never pushing Copy under it (e2e/copyButtons.ts). */
 .send-field dd {
   display: flex;
-  flex-wrap: wrap;
   gap: 8px;
   align-items: center;
   justify-content: space-between;
   margin: 0;
   overflow-wrap: anywhere;
+}
+
+.send-field dd > span {
+  min-width: 0;
+}
+
+.send-field dd > .btn {
+  flex: none;
 }
 
 .send-steps {

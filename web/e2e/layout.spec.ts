@@ -20,6 +20,7 @@ import { readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { type Browser, request as apiRequest, type Locator, type Page } from '@playwright/test'
 import { walkConfirmations } from './confirmChecks.ts'
 import { contrastProblems } from './contrastChecks.ts'
+import { copyButtonProblems } from './copyButtons.ts'
 import { startSkirl } from './firstload.ts'
 import { axe, expect, test, watch } from './helpers.ts'
 import { GO_STYLE_TIME } from '../src/lib/duration.ts'
@@ -57,6 +58,8 @@ function routes(): string[] {
     '/topics/alerts-uptime?tab=send',
     '/topics/alerts-uptime?tab=access',
     '/topics/alerts-uptime?tab=settings',
+    // A sender's values with Copy, the topic's name long enough to wrap on a phone.
+    '/topics/layout-01-a-longer-topic-name?tab=send&sender=uptime-kuma',
     '/search?q=disk',
     '/settings',
     '/settings/notifications',
@@ -224,6 +227,8 @@ const tally = { measured: 0, sampled: 0 }
 
 async function check(page: Page, where: string, desktop: boolean) {
   const found = [...(await page.evaluate(layoutProblems, { desktop })), ...(desktop ? await page.evaluate(sidebarProblems) : [])]
+  // Every Copy drawn one way (e2e/copyButtons.ts).
+  for (const more of [copyButtonProblems]) found.push(...(await page.evaluate(more)))
   // No time as Go writes it ("1m0s"), but on the help page of the template
   // functions, which read and write Go's forms as ntfy's do (tools/helpTimes.test.ts).
   if (!where.startsWith('/help/template-functions')) found.push(...(await page.evaluate(goStyleTimes, GO_STYLE_TIME.source)).map((t) => `a time as Go writes it, ${t}`))
@@ -243,6 +248,12 @@ for (const theme of THEMES) {
         await open(page, path)
         found.push(...(await check(page, path, size.desktop)))
         if (path === '/inbox') await unreadLineAgrees(page, size.desktop)
+        // Step 5's Copy link. Only its Copy is checked there: this server
+        // has no public address saved, so step 5's QR code is not drawn.
+        if (path === '/setup') {
+          await open(page, '/setup?step=5')
+          found.push(...(await page.evaluate(copyButtonProblems)).map((p) => `/setup?step=5: ${p}`))
+        }
         // A device this Skirl does not have (it has none): the filter says
         // so, never "Device 1" (the RC1 last pass, item 10).
         if (path.endsWith('device=1')) await expect(page.getByRole('button', { name: 'A removed device only ✕' })).toBeVisible()

@@ -7,6 +7,12 @@
 // a help page outside its code blocks (docs/help/), and in the app's own
 // text (inline <code> or plain JSX text in web/src). A copy box holds
 // commands only: no "$ " prompt and no output.
+//
+// And every Copy is the one CopyButton, drawn as the code boxes draw it
+// (docs/specs/P1.md, section 1: it was drawn four ways): no class of its own,
+// and no copy control made by hand but the three listed below, each drawn
+// as what it stands among. e2e/copyButtons.ts measures the same on every
+// page.
 
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join, relative } from 'node:path'
@@ -171,4 +177,82 @@ describe('a command is always alone in its own copy box', () => {
     expect(inProse('x', ' makes curl fail when Skirl refuses the message', ['-f'])).toEqual([])
     expect(inProse('x', 'then systemctl restart wazuh-manager, and', [])).toHaveLength(1)
   })
+})
+
+// --- Copy buttons ---------------------------------------------------------
+
+/** What copies without CopyButton, and why it is drawn otherwise. */
+const COPIES_OTHERWISE: Record<string, string> = {
+  'web/src/components/MessageRow.tsx': 'Copy link to message, an item of the message’s menu, drawn as its other items',
+  'web/src/components/MessageActions.tsx': 'a sender’s own copy button on a message, labelled and drawn as the sender’s other buttons',
+  'web/src/help/HelpMarkdown.tsx': 'the # beside a heading, which copies the link to it',
+}
+const OWN_COPY = ['web/src/components/CopyButton.tsx', 'web/src/lib/clipboard.ts']
+
+/** An element's name as written: button, Link, Menu.Item. */
+const jsxName = (n: Node): string => {
+  const name = (n.openingElement as Node | undefined)?.name as Node | undefined
+  if (name?.type === 'JSXIdentifier') return String(name.name)
+  if (name?.type === 'JSXMemberExpression') return `${String((name.object as Node).name)}.${String((name.property as Node).name)}`
+  return ''
+}
+
+function copyControls(): string[] {
+  const found: string[] = []
+  const all = (dir: string): string[] =>
+    readdirSync(dir).flatMap((name) => {
+      const p = join(dir, name)
+      if (statSync(p).isDirectory()) return all(p)
+      return /\.tsx?$/.test(name) && !/\.test\.tsx?$/.test(name) ? [p] : []
+    })
+  for (const file of all(SRC)) {
+    const where = relative(ROOT, file)
+    const src = readFileSync(file, 'utf8')
+    if (!OWN_COPY.includes(where) && !COPIES_OTHERWISE[where] && /navigator\.clipboard|lib\/clipboard/.test(src)) found.push(`${where}: copies without CopyButton`)
+    if (!file.endsWith('.tsx')) continue
+    const walk = (n: unknown) => {
+      if (!n || typeof n !== 'object') return
+      if (Array.isArray(n)) return n.forEach(walk)
+      const node = n as Node
+      if (node.type === 'JSXElement') {
+        const name = jsxName(node)
+        const attrs = ((node.openingElement as Node).attributes as Node[]) ?? []
+        if (name === 'CopyButton' && attrs.some((a) => a.type !== 'JSXAttribute' || (a.name as Node).name === 'className')) found.push(`${where}: a CopyButton given a class or props spread: it is drawn one way`)
+        const text = textOf((node.children as Node[]) ?? []).trim()
+        if (['button', 'a', 'Link', 'Menu.Item'].includes(name) && /^(Copy|Copied)\b/.test(text) && !COPIES_OTHERWISE[where]) found.push(`${where}: a <${name}> "${text}" made by hand: use CopyButton`)
+      }
+      for (const [k, v] of Object.entries(node)) if (k !== 'type' && k !== 'start' && k !== 'end') walk(v)
+    }
+    walk(parseAst(src, { lang: 'tsx' }))
+  }
+  return found
+}
+
+/** The classes of CopyButton's button, as written, and whether it takes a class from outside. */
+function copyButtonClass(): { classes: string[]; takesClass: boolean } {
+  const src = readFileSync(join(SRC, 'components/CopyButton.tsx'), 'utf8')
+  const classes: string[] = []
+  const walk = (n: unknown) => {
+    if (!n || typeof n !== 'object') return
+    if (Array.isArray(n)) return n.forEach(walk)
+    const node = n as Node
+    if (node.type === 'JSXElement' && jsxName(node) === 'button') {
+      for (const a of ((node.openingElement as Node).attributes as Node[]) ?? []) {
+        const v = a.value as Node | undefined
+        if (a.type === 'JSXAttribute' && (a.name as Node).name === 'className') classes.push(v?.type === 'Literal' ? String(v.value) : '(an expression)')
+      }
+    }
+    for (const [k, v] of Object.entries(node)) if (k !== 'type' && k !== 'start' && k !== 'end') walk(v)
+  }
+  walk(parseAst(src, { lang: 'tsx' }))
+  const at = src.indexOf('export function CopyButton(')
+  return { classes, takesClass: at < 0 || /className/.test(src.slice(at, src.indexOf(') {', at))) }
+}
+
+describe('every Copy', () => {
+  it('is drawn as the code boxes draw it, whatever its label', () => {
+    expect(copyButtonClass()).toEqual({ classes: ['btn btn-outline btn-small'], takesClass: false })
+  })
+
+  it('is the CopyButton, with no class of its own, but where it stands among other things', () => expect(copyControls()).toEqual([]))
 })

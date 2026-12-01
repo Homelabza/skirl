@@ -312,7 +312,7 @@ function Fields({ fields }: { fields: { label: string; value: string; mono?: boo
           <dt>{f.label}</dt>
           <dd>
             <span className={f.mono ? 'mono' : undefined}>{f.value}</span>
-            {f.mono && <CopyButton text={f.value} label="Copy" className="btn btn-ghost btn-small" />}
+            {f.mono && <CopyButton text={f.value} label="Copy" />}
           </dd>
         </div>
       ))}

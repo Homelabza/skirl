@@ -26,7 +26,7 @@ export function SecretOnce({ token, onDone }: { token: Token; onDone: () => void
       <p className="strong">Copy the secret for “{token.name}” now. It will not be shown again.</p>
       <div className="secret-row">
         <code className="mono secret-value">{token.token}</code>
-        <CopyButton text={token.token ?? ''} label="Copy" className="btn btn-primary btn-small" />
+        <CopyButton text={token.token ?? ''} label="Copy" />
       </div>
       <div>
         <button type="button" className="btn btn-ghost btn-small" onClick={onDone}>

@@ -143,7 +143,7 @@ function AddPerson({ onDone }: { onDone: () => void }) {
           <p className="strong">Added {added.username}. Give them their password now; it is not shown again.</p>
           <div className="secret-row">
             <code className="mono secret-value">{added.password}</code>
-            <CopyButton text={added.password} label="Copy password" className="btn btn-primary btn-small" />
+            <CopyButton text={added.password} label="Copy password" />
           </div>
           <div>
             <button type="button" className="btn btn-ghost btn-small" onClick={onDone}>
