@@ -27,7 +27,9 @@ type node struct {
 
 // parseYAML reads the top level of a template file.
 func parseYAML(src string) (map[string]node, error) {
-	lines := strings.Split(strings.ReplaceAll(src, "\r\n", "\n"), "\n")
+	// The line break that ends the file ends its last line: no empty line
+	// follows it, which a |+ block at the end would keep as one more.
+	lines := strings.Split(strings.TrimSuffix(strings.ReplaceAll(src, "\r\n", "\n"), "\n"), "\n")
 	out := map[string]node{}
 	for i := 0; i < len(lines); {
 		line := lines[i]

@@ -84,6 +84,73 @@ func TestFormatFileRoundTrip(t *testing.T) {
 	}
 }
 
+// Each block style reads as YAML reads it (the values are what
+// gopkg.in/yaml.v3 reads from the same files), and FormatFile writes it back
+// so that it reads the same, at the end of the file too. The weekly fuzz run
+// found a |+ block that ends the file read with one line break too many:
+// the end of the file was taken for an empty line
+// (testdata/fuzz/FuzzYAMLTemplate/363b6ecc7d90cfeb; its file has no space
+// after the colon, which YAML needs and this reader does not, so it reads as
+// the next one). Folded blocks (>, >-, >+) are refused, never half read. A
+// last line without a line break is read as if it had one.
+func TestBlockScalarsReadAsYAMLAndRoundTrip(t *testing.T) {
+	for _, c := range []struct{ src, want string }{
+		{"priority:|+\n 0\n", "0\n"}, // the fuzz run's file
+		{"priority: |+\n  0\n", "0\n"},
+		{"message: |\n  a\n  b\n\n  c\n", "a\nb\n\nc\n"},
+		{"message: |\n  a\n  b\n\n  c\n\n", "a\nb\n\nc\n"},
+		{"message: |\n  a\n  b\n\n  c\n\ntitle: x\n", "a\nb\n\nc\n"},
+		{"message: |-\n  a\n  b\n\n  c\n", "a\nb\n\nc"},
+		{"message: |-\n  a\n  b\n\n  c\n\n\n", "a\nb\n\nc"},
+		{"message: |-\n  a\n  b\n\n  c\ntitle: x\n", "a\nb\n\nc"},
+		{"message: |+\n  a\n  b\n\n  c\n", "a\nb\n\nc\n"},
+		{"message: |+\n  a\n  b\n\n  c\n\n", "a\nb\n\nc\n\n"},
+		{"message: |+\n  a\n  b\n\n  c\n\n\n", "a\nb\n\nc\n\n\n"},
+		{"message: |+\n  a\n  b\n\n  c\ntitle: x\n", "a\nb\n\nc\n"},
+		{"message: |+\n  a\n  b\n\n  c\n\ntitle: x\n", "a\nb\n\nc\n\n"},
+		{"message: |2+\n   a\n\n", " a\n\n"},
+	} {
+		f, err := ParseFile(c.src)
+		if err != nil {
+			t.Errorf("%q: %v", c.src, err)
+			continue
+		}
+		got := f.Message
+		if strings.HasPrefix(c.src, "priority:") {
+			got = f.Priority
+		}
+		if got == nil || *got != c.want {
+			t.Errorf("%q reads %q, want %q", c.src, deref(got), c.want)
+			continue
+		}
+		out := FormatFile(f)
+		again, err := ParseFile(out)
+		if err != nil {
+			t.Errorf("%q: FormatFile wrote %q, which does not parse: %v", c.src, out, err)
+			continue
+		}
+		back := again.Message
+		if f.Priority != nil {
+			back = again.Priority
+		}
+		if deref(back) != c.want || FormatFile(again) != out {
+			t.Errorf("%q: FormatFile wrote %q, which reads %q, want %q", c.src, out, deref(back), c.want)
+		}
+	}
+	for _, h := range []string{">", ">-", ">+"} {
+		if _, err := ParseFile("message: " + h + "\n  a\n  b\n"); err == nil || !strings.Contains(err.Error(), `unsupported YAML ">"`) {
+			t.Errorf("message: %s: %v, want it refused", h, err)
+		}
+	}
+}
+
+func deref(s *string) string {
+	if s == nil {
+		return "<none>"
+	}
+	return *s
+}
+
 // SEC1 XSS5: a part holding what a terminal would act on (a restored
 // backup's template, say) is written with Go's escapes, so skirl template
 // show prints no control character, and it still reads back the same.
