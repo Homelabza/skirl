@@ -130,38 +130,35 @@ func (c Checker) securityAnalysis() []Result {
 	return out
 }
 
-// 15. The images are public, so a user can pull what the docs name, and
-// belong to this repository, whose workflows are the only ones that may
-// write them.
+// 15. The images are public, so a user can pull what the docs name (asked
+// of ghcr.io as a stranger, registry.go), and belong to this repository,
+// whose workflows are the only ones that may write them (the packages API,
+// which only a classic token with read:packages may read).
 func (c Checker) packages() []Result {
 	var out []Result
 	for _, name := range []string{"skirl", "skirl-docker"} {
-		path := "orgs/" + c.Org + "/packages/container/" + name
-		cmd := "gh api " + path + " --jq '{visibility, repository: .repository.full_name}'"
-		var v struct {
-			Visibility *string `json:"visibility"`
-			Repository *struct {
-				FullName string `json:"full_name"`
-			} `json:"repository"`
-		}
-		if r, ok := c.get(path, needPackages, &v); !ok {
-			if r.Status == "cannot check" && strings.Contains(r.What, "HTTP 404") {
-				r.What = "ghcr.io/" + c.Org + "/" + name + " is not there: nothing is published yet, or the account lacks " + needPackages
-			}
-			r.Cmd = cmd
-			out = append(out, r)
-			continue
-		}
-		switch {
-		case v.Visibility == nil:
-			out = append(out, Result{"cannot check", "the answer has no visibility", cmd})
-		case *v.Visibility != "public":
-			out = append(out, fail(fmt.Sprintf("ghcr.io/%s/%s is %s: nobody can pull what the install guide names (the package's settings → Change visibility)", c.Org, name, *v.Visibility), cmd))
-		case v.Repository == nil || !strings.EqualFold(v.Repository.FullName, c.Repo):
-			out = append(out, fail(fmt.Sprintf("ghcr.io/%s/%s is not linked to %s: its access does not follow the repository's (the package's settings → Manage Actions access)", c.Org, name, c.Repo), cmd))
-		default:
-			out = append(out, pass(fmt.Sprintf("ghcr.io/%s/%s is public and belongs to %s", c.Org, name, c.Repo), cmd))
-		}
+		out = append(out, c.imagePublic(name), c.imageLinked(name))
 	}
 	return out
+}
+
+func (c Checker) imageLinked(name string) Result {
+	path := "orgs/" + c.Org + "/packages/container/" + name
+	cmd := "gh api " + path + " --jq .repository.full_name"
+	var v struct {
+		Repository *struct {
+			FullName string `json:"full_name"`
+		} `json:"repository"`
+	}
+	if r, ok := c.get(path, needPackages, &v); !ok {
+		if r.Status == "cannot check" && strings.Contains(r.What, "HTTP 404") {
+			r.What = "which repository ghcr.io/" + c.Org + "/" + name + " belongs to: GitHub answers 404 when nothing is published yet, or when the account lacks " + needPackages
+		}
+		r.Cmd = cmd
+		return r
+	}
+	if v.Repository == nil || !strings.EqualFold(v.Repository.FullName, c.Repo) {
+		return fail(fmt.Sprintf("ghcr.io/%s/%s is not linked to %s: its access does not follow the repository's (the package's settings → Manage Actions access)", c.Org, name, c.Repo), cmd)
+	}
+	return pass(fmt.Sprintf("ghcr.io/%s/%s belongs to %s", c.Org, name, c.Repo), cmd)
 }

@@ -10,6 +10,7 @@ package main
 import (
 	"bytes"
 	"fmt"
+	"net/http/httptest"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -60,7 +61,7 @@ func checker(answers map[string]Response, tree Tree) Checker {
 			return "", 0
 		}
 	}
-	return Checker{Repo: repo, Org: "homelabza", Tree: tree, API: func(path string) Response {
+	return Checker{Repo: repo, Org: "homelabza", Tree: tree, Registry: safeRegistry, Version: testVersion, API: func(path string) Response {
 		if r, ok := answers[path]; ok {
 			return r
 		}
@@ -91,7 +92,7 @@ func TestEverythingSafePasses(t *testing.T) {
 	if code != 0 {
 		t.Errorf("exit %d:\n%s", code, strings.Join(out, "\n"))
 	}
-	if want := 26; len(out) != want { // the heading, 24 checks, the totals
+	if want := 28; len(out) != want { // the heading, 26 checks, the totals
 		t.Errorf("%d lines, want %d:\n%s", len(out), want, strings.Join(out, "\n"))
 	}
 	has(t, out, "pass", "every runner group refuses public repositories (Default, builds)")
@@ -100,8 +101,9 @@ func TestEverythingSafePasses(t *testing.T) {
 	has(t, out, "pass", "private vulnerability reporting is on")
 	has(t, out, "pass", "published releases are immutable")
 	has(t, out, "pass", "push protection (a pushed secret is refused) is on")
-	has(t, out, "pass", "ghcr.io/homelabza/skirl-docker is public and belongs to homelabza/skirl")
-	if !strings.HasPrefix(out[len(out)-1], "24 passed, 0 failed, 0 could not be checked.") {
+	has(t, out, "pass", "ghcr.io/homelabza/skirl-docker:1.0.0-rc.2 is public: anyone can pull it, with no account")
+	has(t, out, "pass", "ghcr.io/homelabza/skirl-docker belongs to homelabza/skirl")
+	if !strings.HasPrefix(out[len(out)-1], "26 passed, 0 failed, 0 could not be checked.") {
 		t.Errorf("totals: %s", out[len(out)-1])
 	}
 }
@@ -138,7 +140,6 @@ func TestEachUnsafeSettingFails(t *testing.T) {
 		{"mutable releases", "repos/homelabza/skirl/immutable-releases", Response{Status: 404, Body: []byte(`{"message":"Not Found"}`)}, "immutable releases are off"},
 		{"no secret scanning", "repos/homelabza/skirl", ok(`{"has_pull_requests":false,"security_and_analysis":{"secret_scanning":{"status":"disabled"},"secret_scanning_push_protection":{"status":"enabled"},"dependabot_security_updates":{"status":"enabled"}}}`), "secret scanning is disabled"},
 		{"no Dependabot security updates", "repos/homelabza/skirl", ok(`{"has_pull_requests":false,"security_and_analysis":{"secret_scanning":{"status":"enabled"},"secret_scanning_push_protection":{"status":"enabled"},"dependabot_security_updates":{"status":"disabled"}}}`), "Dependabot security updates (.github/dependabot.yml relies on them) is disabled"},
-		{"a private image", "orgs/homelabza/packages/container/skirl", ok(`{"visibility":"private","repository":{"full_name":"homelabza/skirl"}}`), "ghcr.io/homelabza/skirl is private"},
 		{"an image of another repository", "orgs/homelabza/packages/container/skirl-docker", ok(`{"visibility":"public","repository":{"full_name":"homelabza/other"}}`), "ghcr.io/homelabza/skirl-docker is not linked to homelabza/skirl"},
 	} {
 		t.Run(c.name, func(t *testing.T) {
@@ -453,12 +454,20 @@ func TestParseInclude(t *testing.T) {
 	}
 }
 
-// The script as the owner runs it, with a gh that answers from files: the
-// real exec of gh, the parsing of its output, and the exit status.
+// The script as the owner runs it, with a gh that answers from files and a
+// fake ghcr.io that holds both images at the clone's VERSION: the real exec
+// of gh, the parsing of its output, the version read, and the exit status.
 func TestTheScriptWithAStubGH(t *testing.T) {
 	if _, err := exec.LookPath("sh"); err != nil {
 		t.Skip("no sh")
 	}
+	v, err := os.ReadFile("../../VERSION")
+	if err != nil {
+		t.Fatal(err)
+	}
+	version := strings.TrimSpace(string(v))
+	registry := httptest.NewServer(fakeGHCR(map[string][]string{"homelabza/skirl": {version}, "homelabza/skirl-docker": {version}}))
+	defer registry.Close()
 	dir := t.TempDir()
 	answers := map[string]string{}
 	name := regexp.MustCompile(`[^A-Za-z0-9]`)
@@ -493,7 +502,7 @@ exit 1
 		}
 	}
 	cmd := exec.Command("sh", "../check-going-public.sh", repo)
-	cmd.Env = append(os.Environ(), "GH="+bin)
+	cmd.Env = append(os.Environ(), "GH="+bin, "GHCR="+registry.URL)
 	out, err := cmd.CombinedOutput()
 	text := string(out)
 	var exit *exec.ExitError
@@ -503,19 +512,20 @@ exit 1
 	got := strings.Split(strings.TrimSpace(text), "\n")
 	has(t, got, "pass", "every runner group refuses public repositories")
 	has(t, got, "pass", "no repository variable RUNS_ON")
-	if want := fmt.Sprintf("%d passed, %d failed, 0 could not be checked.", 24-tree, tree); !strings.Contains(text, want) {
+	has(t, got, "pass", "ghcr.io/homelabza/skirl:"+version+" is public")
+	if want := fmt.Sprintf("%d passed, %d failed, 0 could not be checked.", 26-tree, tree); !strings.Contains(text, want) {
 		t.Errorf("want %q:\n%s", want, text)
 	}
 	// Without the answers: everything from GitHub is "cannot check", nothing
 	// passes for want of an answer; immutable releases fail, as GitHub's 404
-	// means they are off.
+	// means they are off. The images' visibility, asked of ghcr.io, passes.
 	for _, f := range answers {
 		_ = os.Remove(filepath.Join(dir, f))
 	}
 	cmd = exec.Command("sh", "../check-going-public.sh", repo)
-	cmd.Env = append(os.Environ(), "GH="+bin)
+	cmd.Env = append(os.Environ(), "GH="+bin, "GHCR="+registry.URL)
 	out, _ = cmd.CombinedOutput()
-	if want := fmt.Sprintf("%d passed, %d failed, 16 could not be checked.", 3-tree, tree+1); !strings.Contains(string(out), want) {
+	if want := fmt.Sprintf("%d passed, %d failed, 16 could not be checked.", 5-tree, tree+1); !strings.Contains(string(out), want) {
 		t.Errorf("with every answer a 404, want %q:\n%s", want, out)
 	}
 }
