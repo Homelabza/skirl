@@ -459,14 +459,14 @@ gh api -X PUT repos/homelabza/skirl/automated-security-fixes
 
 ### 15. The images are public and belong to this repository
 
-The install guide names `ghcr.io/homelabza/skirl` and `ghcr.io/homelabza/skirl-docker`. A new package is private; each must be public, and linked to this repository so that only its workflows may write it. For each image, the package's **Package settings**: under **Manage Actions access**, only `skirl`; under **Danger Zone**, **Change visibility** → **Public**. "Once you make a package public, you cannot make it private again" ([Configuring a package's access control and visibility](https://docs.github.com/en/packages/learn-github-packages/configuring-a-packages-access-control-and-visibility)). Step 11.
+The install guide names `ghcr.io/homelabza/skirl` and `ghcr.io/homelabza/skirl-docker`. A new package is private; each must be public, and linked to this repository so that only its workflows may write it. First the organisation must allow public packages: **Organization settings → Packages → Package creation → Public**. Without it the package's page shows "Setting is disabled by organization administrators." Then, for each image, the package's **Package settings**: under **Manage Actions access**, only `skirl`; under **Danger Zone**, **Change visibility** → **Public**. "Once you make a package public, you cannot make it private again" ([Configuring a package's access control and visibility](https://docs.github.com/en/packages/learn-github-packages/configuring-a-packages-access-control-and-visibility)). Step 11.
 
 ```sh
 gh api orgs/homelabza/packages/container/skirl --jq '{visibility, repository: .repository.full_name}'
 gh api orgs/homelabza/packages/container/skirl-docker --jq '{visibility, repository: .repository.full_name}'
 ```
 
-`"visibility": "public"` and `"repository": "homelabza/skirl"`. This needs a classic token with `read:packages` (`gh auth refresh -h github.com -s read:packages`); before the first release there is nothing to see, which the script reports as "cannot check" ([packages API](https://docs.github.com/en/rest/packages/packages#get-a-package-for-an-organization)). A package linked to the archive (step 1) shows `"repository": "homelabza/skirl-history"`: link it to the new repository. Who else may write them is by hand, below.
+`"visibility": "public"` and `"repository": "Homelabza/skirl"` (GitHub's own capitalisation of the organisation; the script compares the names ignoring case). This needs a classic token with `read:packages` (`gh auth refresh -h github.com -s read:packages`); before the first release there is nothing to see, which the script reports as "cannot check" ([packages API](https://docs.github.com/en/rest/packages/packages#get-a-package-for-an-organization)). A package linked to the archive (step 1) shows `"repository": "Homelabza/skirl-history"`: link it to the new repository. Who else may write them is by hand, below.
 
 ## In the tree (CI9)
 
