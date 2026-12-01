@@ -10,7 +10,10 @@
 // there (npm run help-senders, in the parts it writes). Anything of the kind
 // in what a command prints (a ```text block), or in the shapes only Skirl's
 // output has anywhere on a page, that no entry covers fails as well, so a
-// new example cannot bring a value of its own.
+// new example cannot bring a value of its own. The Upgrading page's going
+// back names the version published before VERSION (P1, section 2, item 4):
+// scripts/release/published.json's newest older one (previous.go), so no
+// example names a tag the release process will not have published.
 
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -21,9 +24,27 @@ const ROOT = new URL('../..', import.meta.url).pathname
 const HELP = join(ROOT, 'docs/help')
 const PAGES = readdirSync(HELP).filter((f) => f.endsWith('.md'))
 
-export type Facts = { version: string; schema: number; go: string; filesRevision: number }
-type Fact = { in: 'output' | 'page'; is: 'version' | 'schema' | 'newer schema' | 'go' | 'files revision'; pattern: string }
+export type Facts = { version: string; schema: number; go: string; filesRevision: number; previous: string }
+type Fact = { in: 'output' | 'page'; is: 'version' | 'schema' | 'newer schema' | 'go' | 'files revision' | 'previous version'; pattern: string; section?: string }
 const TABLE: Fact[] = JSON.parse(readFileSync(join(ROOT, 'scripts/release/helpfacts.json'), 'utf8')).facts
+
+/** A version's place in the order VERSION goes up in: MAJOR.MINOR.PATCH, then test.N < rc.N < the release (scripts/release compareVersions). */
+function order(v: string): number[] {
+  const m = /^(\d+)\.(\d+)\.(\d+)(?:-(test|rc)\.(\d+))?$/.exec(v)
+  if (!m) throw new Error(`not a version: ${v}`)
+  return [Number(m[1]), Number(m[2]), Number(m[3]), m[4] === 'test' ? 0 : m[4] === 'rc' ? 1 : 2, Number(m[5] ?? 0)]
+}
+const compare = (a: string, b: string) => {
+  const [x, y] = [order(a), order(b)]
+  return x.map((n, i) => n - y[i]).find((d) => d !== 0) ?? 0
+}
+
+/** The version going back names (scripts/release PreviousVersion): the newest published one older than version; for a release, the newest release, if any; else version itself. */
+export function previousVersion(version: string, published: string[]): string {
+  const older = published.filter((p) => compare(p, version) < 0).sort(compare)
+  const releases = older.filter((p) => !p.includes('-'))
+  return (!version.includes('-') && releases.at(-1)) || older.at(-1) || version
+}
 
 /** This tree's facts, from their sources (as scripts/release ReadHelpFacts reads them). */
 function treeFacts(): Facts {
@@ -31,7 +52,8 @@ function treeFacts(): Facts {
   const schema = Math.max(...readdirSync(join(ROOT, 'internal/store/migrations')).map((f) => Number(/^(\d{4})_[a-z0-9_]+\.sql$/.exec(f)?.[1] ?? 0)))
   const mod = readFileSync(join(ROOT, 'go.mod'), 'utf8')
   const go = /^toolchain (go\S+)\s*$/m.exec(mod)?.[1] ?? `go${/^go (\S+)\s*$/m.exec(mod)?.[1]}`
-  return { version, schema, go, filesRevision: WAZUH_REVISION }
+  const published: string[] = JSON.parse(readFileSync(join(ROOT, 'scripts/release/published.json'), 'utf8')).versions
+  return { version, schema, go, filesRevision: WAZUH_REVISION, previous: previousVersion(version, published) }
 }
 
 const SOURCE: Record<Fact['is'], string> = {
@@ -40,6 +62,7 @@ const SOURCE: Record<Fact['is'], string> = {
   'newer schema': 'one after the newest migration',
   go: 'go.mod',
   'files revision': 'REVISION in deploy/wazuh/custom-skirl.py',
+  'previous version': 'the version published before VERSION, scripts/release/published.json',
 }
 
 function want(f: Facts, is: Fact['is']): string {
@@ -54,6 +77,8 @@ function want(f: Facts, is: Fact['is']): string {
       return f.go
     case 'files revision':
       return String(f.filesRevision)
+    case 'previous version':
+      return f.previous
   }
 }
 
@@ -86,9 +111,11 @@ export function scan(md: string, facts: Facts): Finding[] {
   const out: Finding[] = []
   let fence = ''
   let generated = false
+  let section = ''
   md.split('\n').forEach((text, i) => {
     const line = i + 1
     const trimmed = text.trimStart()
+    if (fence === '' && text.startsWith('## ')) section = text.slice(3).trim()
     if (text.startsWith('<!-- generated:')) generated = true
     if (text.startsWith('<!-- end:')) generated = false
     if (trimmed.startsWith('```')) {
@@ -98,7 +125,7 @@ export function scan(md: string, facts: Facts): Finding[] {
     const output = fence === '```text'
     const covered: [number, number][] = []
     for (const f of TABLE) {
-      if (f.in === 'output' && !output) continue
+      if ((f.in === 'output' && !output) || (f.section && f.section !== section)) continue
       for (const m of text.matchAll(new RegExp(f.pattern, 'g'))) {
         covered.push([m.index, m.index + m[0].length])
         const w = want(facts, f.is)
@@ -139,14 +166,64 @@ describe("Help's example outputs say what this build is", () => {
     expect(found, FIX).toEqual([])
   })
 
-  it('every entry of helpfacts.json is somewhere in Help', () => {
-    const all = PAGES.map((p) => readFileSync(join(HELP, p), 'utf8')).join('\n')
-    for (const f of TABLE) expect(new RegExp(f.pattern, 'm').test(all), f.pattern).toBe(true)
+  it('every entry of helpfacts.json is somewhere in Help, under its section if it names one', () => {
+    const pages = PAGES.map((p) => readFileSync(join(HELP, p), 'utf8'))
+    /** A page's text under the ## heading of that text, up to the next one. */
+    const under = (md: string, section: string) => md.split(/^(?=## )/m).find((part) => part.startsWith(`## ${section}\n`)) ?? ''
+    for (const f of TABLE) {
+      const text = pages.map((md) => (f.section ? under(md, f.section) : md)).join('\n')
+      expect(new RegExp(f.pattern, 'm').test(text), `${f.pattern}${f.section ? ` under ## ${f.section}` : ''}`).toBe(true)
+    }
+  })
+})
+
+// P1, section 2, item 4: going back names the version published before
+// VERSION, from published.json, never 1.0.0-rc.1 (built, never published).
+describe('the version going back names', () => {
+  it('is the newest published one before VERSION; for a release, the newest release if there is one', () => {
+    const list = ['1.0.0-rc.2', '1.0.0-rc.3', '1.0.0', '1.0.1-rc.1', '1.0.1', '1.1.0']
+    expect(previousVersion('1.0.0-rc.3', ['1.0.0-rc.2'])).toBe('1.0.0-rc.2')
+    expect(previousVersion('1.0.0', list)).toBe('1.0.0-rc.3')
+    expect(previousVersion('1.0.1', list)).toBe('1.0.0')
+    expect(previousVersion('1.0.1-rc.2', list)).toBe('1.0.1-rc.1')
+    expect(previousVersion('1.2.0', list)).toBe('1.1.0')
+    // The first published has none before it: itself, the one there is.
+    expect(previousVersion('1.0.0-rc.2', list)).toBe('1.0.0-rc.2')
+  })
+
+  it('comes from the repository’s list, which leaves out what was never published', () => {
+    const table = JSON.parse(readFileSync(join(ROOT, 'scripts/release/published.json'), 'utf8')) as { versions: string[]; never: Record<string, string> }
+    expect(table.versions).toContain('1.0.0-rc.2')
+    expect(table.versions).not.toContain('1.0.0-rc.1')
+    expect(Object.keys(table.never)).toContain('1.0.0-rc.1')
+    expect(previousVersion('1.0.0-rc.3', table.versions)).toBe('1.0.0-rc.2')
+  })
+
+  it('fails the old going back: 1.0.0, which a pre-release has not published', () => {
+    // Skirl's image, put together so install-docs, which reads this file too, leaves these tags as they are.
+    const image = ['ghcr.io', 'homelabza', 'skirl'].join('/')
+    const facts: Facts = { version: '1.0.0-rc.3', schema: 35, go: 'go1.27.4', filesRevision: 6, previous: '1.0.0-rc.2' }
+    const md = [
+      '## Going back',
+      'Stop Skirl, and restore the copy with the older image (here 1.0.0), straight from the volume:',
+      '```sh',
+      `docker run --rm --volumes-from skirl --entrypoint /skirl ${image}:1.0.0 restore --force --data-dir /data /data/backups/skirl-before-1.0.1-20261201T090000Z.db`,
+      '```',
+      `Then run the older version: with Docker Compose, set \`image: ${image}:1.0.0-rc.1\` in \`compose.yml\` and start it again:`,
+    ].join('\n')
+    expect(scan(md, facts).map((f) => `${f.line}: ${f.text}`)).toEqual([
+      '2: with the older image (here 1.0.0)',
+      '4: skirl-before-1.0.1-20261201T090000Z.db',
+      `4: --entrypoint /skirl ${image}:1.0.0 restore`,
+      `6: set \`image: ${image}:1.0.0-rc.1\` in \`compose.yml\``,
+    ])
+    // The same words outside Going back are not the version before: the entry holds under its heading only.
+    expect(scan(md.replace('## Going back', '## Upgrading in Docker'), facts).map((f) => f.text)).toEqual(['skirl-before-1.0.1-20261201T090000Z.db', '1.0.0-rc.1'])
   })
 })
 
 describe('the check of example outputs', () => {
-  const facts: Facts = { version: '1.0.0-rc.1', schema: 35, go: 'go1.27.4', filesRevision: 5 }
+  const facts: Facts = { version: '1.0.0-rc.1', schema: 35, go: 'go1.27.4', filesRevision: 5, previous: '1.0.0-rc.1' }
   const problems = (md: string) => scan(md, facts).map((f) => `${f.line}: ${f.text}`)
 
   it('passes what the code gives', () => {

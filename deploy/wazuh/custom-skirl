@@ -1,7 +1,7 @@
 #!/bin/sh
 # SPDX-License-Identifier: AGPL-3.0-only
 #
-# Skirl's Wazuh integration (docs/specs/T1b.md, section 3). Wazuh's
+# Skirl's Wazuh integration (the Wazuh page of Help, in your Skirl). Wazuh's
 # integrator runs this with the alert file, the <api_key> and the
 # <hook_url>; it runs custom-skirl.py, beside it, with Wazuh's own Python.
 # Install both in /var/ossec/integrations/, owned root:wazuh, mode 750.

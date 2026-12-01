@@ -1,6 +1,7 @@
-# Skirl's Docker companion (docs/help/docker.md), the simple form: it reads
-# Docker's socket itself. Access to the socket is access to the whole host,
-# read-only or not; the safer form (compose.safer.yml) puts a proxy in front.
+# Skirl's Docker companion (the Docker containers page of Help, in your
+# Skirl), the simple form: it reads Docker's socket itself. Access to the
+# socket is access to the whole host, read-only or not; the safer form, on
+# the same page, puts a proxy in front.
 services:
   skirl-docker:
     image: ghcr.io/homelabza/skirl-docker:1.0.0-rc.2

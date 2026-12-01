@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 #
-# Skirl's Wazuh integration (docs/specs/T1b.md, section 3): posts each alert
-# Wazuh hands it, unchanged, as JSON to a Skirl topic's address, with the
-# token as a Bearer header. Run by custom-skirl (beside it) as
+# Skirl's Wazuh integration (the Wazuh page of Help, in your Skirl): posts
+# each alert Wazuh hands it, unchanged, as JSON to a Skirl topic's address,
+# with the token as a Bearer header. Run by custom-skirl (beside it) as
 #
 #   custom-skirl.py <alert file> <api_key> <hook_url> [debug] [options file] ...
 #
@@ -63,11 +63,11 @@ import urllib.request
 
 NAME = "custom-skirl"
 # The revision of these two files: a number of their own, raised by one
-# when their content changes, and only then, whatever the release
-# (web/src/topic/upgrades/wazuh.json). It goes in the User-Agent, so a
+# when their content changes, and only then, whatever the release (After an
+# upgrade, on the Wazuh page of Help). It goes in the User-Agent, so a
 # topic's Send to this topic tab can say whether they are the current ones
 # and which steps to repeat if not, and --check-setup prints it first.
-REVISION = 5
+REVISION = 6
 TIMEOUT = 10  # seconds, at most, for the whole post
 WAZUH = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))  # /var/ossec
 LOG = os.path.join(WAZUH, "logs", "integrations.log")
@@ -182,7 +182,7 @@ def token_problem(token):
     if token == "" or TOKEN.match(token):
         return None
     if "\u2022" in token:
-        return "<api_key> is the placeholder Skirl shows before a token is made (tk_ and dots), not a token: make one on the topic's Send to this topic tab, then run the configure step again"
+        return "<api_key> has dots in it, so it is not a token: until there is one, the topic's Send to this topic tab shows a box where the token goes; make one there with New token, then run the configure step it shows"
     return "<api_key> is not a Skirl token (%d characters; a token is tk_ and 29 letters and digits): copy it again from the topic's Send to this topic tab" % len(token)
 
 

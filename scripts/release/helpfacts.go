@@ -5,7 +5,9 @@ package main
 // What Help's example outputs say a build of Skirl is (RC1, last pass, 6):
 // the version skirl version prints, the database's schema in skirl
 // version, backup, restore and their refusals, the Go it was built with,
-// and the Wazuh files' revision the Send tab quotes. Help is the Markdown in
+// and the Wazuh files' revision the Send tab quotes; and (P1, section 2,
+// item 4) the version a person goes back to on the Upgrading page, the one
+// published before VERSION (previous.go). Help is the Markdown in
 // docs/help, read on GitHub and bundled by the web app as it is
 // (web/src/help/pages.ts), so the values are written into the pages, from
 // their sources, by install-docs: the step that follows raising VERSION
@@ -38,6 +40,7 @@ type HelpFacts struct {
 	Schema        int    // the newest migration: store.SchemaVersion
 	Go            string // go.mod's toolchain, as runtime.Version writes it: go1.27.4
 	FilesRevision int    // deploy/wazuh/custom-skirl.py's REVISION
+	Previous      string // the version published before Version (PreviousVersion)
 }
 
 const (
@@ -100,6 +103,11 @@ func ReadHelpFacts(root string) (HelpFacts, error) {
 		return f, fmt.Errorf("%s has no REVISION line", wazuhScript)
 	}
 	f.FilesRevision, _ = strconv.Atoi(m[1])
+	published, err := ReadPublished(root)
+	if err != nil {
+		return f, err
+	}
+	f.Previous = PreviousVersion(f.Version, published)
 	return f, nil
 }
 
@@ -116,14 +124,18 @@ func (f HelpFacts) value(is string) (string, error) {
 		return f.Go, nil
 	case "files revision":
 		return strconv.Itoa(f.FilesRevision), nil
+	case "previous version":
+		return f.Previous, nil
 	}
 	return "", fmt.Errorf("helpfacts.json: no fact %q", is)
 }
 
-// helpFact is an entry of helpfacts.json.
+// helpFact is an entry of helpfacts.json. Section, when set, is the text
+// of the ## heading the entry holds under (up to the next ## heading): a
+// line the same pattern matches elsewhere is another entry's.
 type helpFact struct {
-	In, Is, Pattern string
-	re              *regexp.Regexp
+	In, Is, Pattern, Section string
+	re                       *regexp.Regexp
 }
 
 // helpFacts is helpfacts.json, each pattern compiled; each must capture
@@ -160,10 +172,13 @@ func HelpFactsText(text string, f HelpFacts) (string, error) {
 		return "", err
 	}
 	lines := strings.Split(text, "\n")
-	fence, generated := "", false
+	fence, generated, section := "", false, ""
 	for i, line := range lines {
 		trimmed := strings.TrimLeft(line, " ")
 		switch {
+		case fence == "" && strings.HasPrefix(line, "## "):
+			section = strings.TrimSpace(line[3:])
+			continue
 		case strings.HasPrefix(line, "<!-- generated:"):
 			generated = true
 			continue
@@ -182,7 +197,7 @@ func HelpFactsText(text string, f HelpFacts) (string, error) {
 			continue
 		}
 		for _, h := range facts {
-			if h.In == "output" && fence != "```text" {
+			if (h.In == "output" && fence != "```text") || (h.Section != "" && h.Section != section) {
 				continue
 			}
 			want, _ := f.value(h.Is)

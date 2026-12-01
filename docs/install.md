@@ -236,9 +236,11 @@ proxy
 
 <!-- file: compose.yml -->
 ```yaml
-# /opt/docker/skirl/compose.yml: Skirl behind a Cloudflare Tunnel
-# (docs/install.md). The tunnel's route sends notify.example.com to
-# http://skirl:8080 on the network both containers join.
+# /opt/docker/skirl/compose.yml: Skirl behind a Cloudflare Tunnel, as the
+# install guide sets it up:
+# https://github.com/homelabza/skirl/blob/main/docs/install.md#cloudflare-tunnel
+# The tunnel's route sends notify.example.com to http://skirl:8080 on the
+# network both containers join.
 # .env holds SKIRL_SETUP_TOKEN, which the setup wizard asks for before it
 # creates the first admin.
 services:
@@ -382,8 +384,10 @@ grep -Ec '^(SKIRL_BASE_URL=https://notify.example.com|SKIRL_SETUP_TOKEN=[0-9a-f]
 <!-- file: compose.yml -->
 ```yaml
 # /opt/docker/skirl/compose.yml: Skirl behind a Traefik already running
-# in Docker (docs/install.md). Traefik finds it by its labels on the
-# network both share and sends notify.example.com to port 8080.
+# in Docker, as the install guide sets it up:
+# https://github.com/homelabza/skirl/blob/main/docs/install.md#traefik-that-is-already-running
+# Traefik finds it by its labels on the network both share and sends
+# notify.example.com to port 8080.
 # .env holds SKIRL_SETUP_TOKEN, which the setup wizard asks for before it
 # creates the first admin.
 services:
@@ -588,7 +592,7 @@ curl -s http://127.0.0.1:8080/v1/health
 # and answers plain HTTP on port 80 with a redirect to the same address on HTTPS.
 # Change notify.example.com, then: caddy reload --config /etc/caddy/Caddyfile
 # Skirl listens on 127.0.0.1:8080 (skirl serve --listen 127.0.0.1:8080).
-# Made from the setup wizard's fix table (web/src/setup/fixes.ts) and tested against the real proxy in CI (web/e2e/proxies.spec.ts).
+# Made from the setup wizard's fix table and tested against the real proxy in Skirl's CI.
 # HSTS: none here. Skirl sends it itself once you turn on Admin → Settings → HTTPS only, and turning it off there undoes it.
 
 {
@@ -766,7 +770,7 @@ curl -s http://127.0.0.1:8080/v1/health
 # nginx in front of Skirl. Put this in /etc/nginx/conf.d/ (or a sites-available file),
 # change notify.example.com and the certificate paths, then: nginx -t && nginx -s reload
 # Skirl listens on 127.0.0.1:8080 (skirl serve --listen 127.0.0.1:8080).
-# Made from the setup wizard's fix table (web/src/setup/fixes.ts) and tested against the real proxy in CI (web/e2e/proxies.spec.ts).
+# Made from the setup wizard's fix table and tested against the real proxy in Skirl's CI.
 # Then run the wizard's connection test: it says what is wrong if anything is.
 # HSTS: none here. Skirl sends it itself once you turn on Admin → Settings → HTTPS only, and turning it off there undoes it.
 

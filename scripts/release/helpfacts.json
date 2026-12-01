@@ -1,5 +1,5 @@
 {
-  "_": "Where Help's example outputs say what a build of Skirl is: its version, its database's schema, the Go it was built with and the Wazuh files' revision (RC1, last pass, 6). Each pattern matches within one line and captures the value; in: output is inside a ```text block (what a command prints), page is anywhere on the page. is: the value's source: version is VERSION (a release build prints it as it is), schema the newest migration in internal/store/migrations (store.SchemaVersion), newer schema the one after it, go go.mod's toolchain (or its go line), files revision the REVISION line of deploy/wazuh/custom-skirl.py. go run ./scripts/release install-docs writes them into docs/help/*.md (helpfacts.go), outside the parts npm run help-senders writes; web/tools/helpVersions.test.ts reads this file and fails for any of them that is not the code's, and for any version, schema, Go, build or revision in Help's example outputs that no pattern here covers.",
+  "_": "Where Help's example outputs say what a build of Skirl is: its version, its database's schema, the Go it was built with and the Wazuh files' revision (RC1, last pass, 6). Each pattern matches within one line and captures the value; in: output is inside a ```text block (what a command prints), page is anywhere on the page. section, when set: the entry holds only under the ## heading of that text, up to the next one (the same line elsewhere is another entry's). is: the value's source: version is VERSION (a release build prints it as it is), schema the newest migration in internal/store/migrations (store.SchemaVersion), newer schema the one after it, go go.mod's toolchain (or its go line), files revision the REVISION line of deploy/wazuh/custom-skirl.py, previous version the newest version in published.json older than VERSION (previous.go: for a release, the newest release older than it, if there is one), the one a person goes back to; its image entries take any tag, since install-docs gives every image the install tag first. go run ./scripts/release install-docs writes them into docs/help/*.md (helpfacts.go), outside the parts npm run help-senders writes; web/tools/helpVersions.test.ts reads this file and fails for any of them that is not the code's, and for any version, schema, Go, build or revision in Help's example outputs that no pattern here covers.",
   "facts": [
     { "in": "output", "is": "version", "pattern": "^skirl ([0-9]+\\.[0-9]+\\.[0-9]+(?:-(?:test|rc)\\.[0-9]+)?)$" },
     { "in": "output", "is": "go", "pattern": "^go +(go[0-9]+\\.[0-9]+(?:\\.[0-9]+)?)$" },
@@ -12,6 +12,16 @@
     { "in": "page", "is": "files revision", "pattern": "Its files are revision ([0-9]+), the current one" },
     { "in": "page", "is": "files revision", "pattern": "^ *files: revision ([0-9]+)$" },
     { "in": "page", "is": "files revision", "pattern": "^ *REVISION = ([0-9]+)$" },
-    { "in": "page", "is": "files revision", "pattern": "the files above are revision ([0-9]+)\\." }
+    { "in": "page", "is": "files revision", "pattern": "the files above are revision ([0-9]+)\\." },
+    { "in": "page", "is": "version", "pattern": "An image pinned by its digest \\(`ghcr\\.io/homelabza/skirl:([0-9]+\\.[0-9]+\\.[0-9]+(?:-(?:test|rc)\\.[0-9]+)?)@sha256:" },
+    { "in": "page", "is": "version", "section": "Upgrading without Docker", "pattern": "restart the service, here for ([0-9]+\\.[0-9]+\\.[0-9]+(?:-(?:test|rc)\\.[0-9]+)?):$" },
+    { "in": "page", "is": "version", "section": "Upgrading without Docker", "pattern": "^tar -xzf skirl_([0-9]+\\.[0-9]+\\.[0-9]+(?:-(?:test|rc)\\.[0-9]+)?)_linux_amd64\\.tar\\.gz$" },
+    { "in": "page", "is": "version", "section": "Upgrading without Docker", "pattern": "^sudo install -m 0755 skirl_([0-9]+\\.[0-9]+\\.[0-9]+(?:-(?:test|rc)\\.[0-9]+)?)_linux_amd64/skirl " },
+    { "in": "page", "is": "version", "pattern": "skirl-before-([0-9]+\\.[0-9]+\\.[0-9]+(?:-(?:test|rc)\\.[0-9]+)?)-[0-9]{8}T[0-9]{6}Z\\.db" },
+    { "in": "page", "is": "previous version", "section": "Going back", "pattern": "with the older image \\(here ([0-9]+\\.[0-9]+\\.[0-9]+(?:-(?:test|rc)\\.[0-9]+)?)\\)" },
+    { "in": "page", "is": "previous version", "section": "Going back", "pattern": "--entrypoint /skirl ghcr\\.io/homelabza/skirl:([^ ]+) restore " },
+    { "in": "page", "is": "previous version", "section": "Going back", "pattern": "set `image: ghcr\\.io/homelabza/skirl:([^`]+)` in `compose\\.yml`" },
+    { "in": "page", "is": "previous version", "section": "Going back", "pattern": "run the same line with `:([0-9]+\\.[0-9]+\\.[0-9]+(?:-(?:test|rc)\\.[0-9]+)?)` in place of its tag" },
+    { "in": "page", "is": "previous version", "section": "Going back", "pattern": "^sudo install -m 0755 skirl_([0-9]+\\.[0-9]+\\.[0-9]+(?:-(?:test|rc)\\.[0-9]+)?)_linux_amd64/skirl " }
   ]
 }

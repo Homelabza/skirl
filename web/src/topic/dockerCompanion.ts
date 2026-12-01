@@ -54,17 +54,19 @@ export function companionCompose(p: WebhookParams, form: CompanionForm): string 
   ]
   if (form === 'simple') {
     return [
-      "# Skirl's Docker companion (docs/help/docker.md), the simple form: it reads",
-      "# Docker's socket itself. Access to the socket is access to the whole host,",
-      '# read-only or not; the safer form (compose.safer.yml) puts a proxy in front.',
+      "# Skirl's Docker companion (the Docker containers page of Help, in your",
+      '# Skirl), the simple form: it reads Docker\'s socket itself. Access to the',
+      '# socket is access to the whole host, read-only or not; the safer form, on',
+      '# the same page, puts a proxy in front.',
       'services:',
       ...companion,
       '',
     ].join('\n')
   }
   return [
-    "# Skirl's Docker companion (docs/help/docker.md), the safer form: a socket",
-    '# proxy lets it read events and containers, and refuses everything else.',
+    "# Skirl's Docker companion (the Docker containers page of Help, in your",
+    '# Skirl), the safer form: a socket proxy lets it read events and',
+    '# containers, and refuses everything else.',
     'services:',
     '  socket-proxy:',
     `    image: ${SOCKET_PROXY_IMAGE}`,
