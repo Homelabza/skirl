@@ -33,7 +33,7 @@ GOLDEN_NAME ?= skirl-golden-ntfy$(SKIRL_E2E_ID)
 # No cgo, ever: static binaries and painless cross-compiling.
 export CGO_ENABLED := 0
 
-.PHONY: web build test web-test posture e2e e2e-integrations e2e-webhooks e2e-proxies race compat compat-golden compat-golden-open compat-golden-auth lint spdx emoji vendor-template vendor-template-check run docker docker-companion release-snapshot clean
+.PHONY: web build test web-test posture e2e e2e-integrations e2e-webhooks e2e-proxies race race-streams race-streams-api race-streams-push compatcompat-golden compat-golden-open compat-golden-auth lint spdx emoji vendor-template vendor-template-check run docker docker-companion release-snapshot clean
 
 # npm ci only when the lockfile changed.
 web/node_modules/.package-lock.json: web/package-lock.json
@@ -96,13 +96,20 @@ race: web
 ## race-streams: the internal/api tests that open a stream (internal/api/testdata/stream_tests.txt) and its other tests of
 ## an order under load (internal/api/testdata/repeat_tests.txt), and the internal/push tests of a device's state while
 ## everything else is written (internal/push/testdata/repeat_tests.txt), 50 times under the race detector, so an ordering
-## fault that fails one run in hundreds shows up (needs cgo and web/dist; CI's race job runs it)
+## fault that fails one run in hundreds shows up (needs cgo). race-streams-api and race-streams-push are its two halves;
+## RACE_REPEATS=N runs each N times instead. CI runs race-streams-push 50 times and race-streams-api twice, 25 times in
+## each of two jobs side by side (.github/workflows/ci.yml; scripts/release's TestRepeatedTestsRunFiftyTimesInCI).
+## The time limit is 72 s a run for the API's, 36 s for the push tests': 60 and 30 minutes for 50.
 STREAM_TESTS = $(shell grep -v '^\#' internal/api/testdata/stream_tests.txt | paste -sd'|' -)
 API_REPEAT_TESTS = $(shell grep -v '^\#' internal/api/testdata/repeat_tests.txt | paste -sd'|' -)
 PUSH_REPEAT_TESTS = $(shell grep -v '^\#' internal/push/testdata/repeat_tests.txt | paste -sd'|' -)
-race-streams:
-	CGO_ENABLED=1 go test -race -count=50 -timeout 60m -run '^($(STREAM_TESTS)|$(API_REPEAT_TESTS))$$' ./internal/api/
-	CGO_ENABLED=1 go test -race -count=50 -timeout 30m -run '^($(PUSH_REPEAT_TESTS))$$' ./internal/push/
+RACE_REPEATS ?= 50
+race_timeout = $(shell echo $$(( $(RACE_REPEATS) * $(1) )))s
+race-streams: race-streams-api race-streams-push
+race-streams-api:
+	CGO_ENABLED=1 go test -race -count=$(RACE_REPEATS) -timeout $(call race_timeout,72) -run '^($(STREAM_TESTS)|$(API_REPEAT_TESTS))$$' ./internal/api/
+race-streams-push:
+	CGO_ENABLED=1 go test -race -count=$(RACE_REPEATS) -timeout $(call race_timeout,36) -run '^($(PUSH_REPEAT_TESTS))$$' ./internal/push/
 
 ## compat: the ntfy-compatibility suite against Skirl, started in-process
 compat:

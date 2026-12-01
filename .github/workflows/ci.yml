@@ -165,12 +165,22 @@ jobs:
         if: always()
         run: bash "$GITHUB_WORKSPACE/scripts/ci/cleanup.sh" --check
 
+  # The race detector over every package once, then the tests that are
+  # repeated: those of a device's state while everything else is written
+  # to it here, and the API's in the race-streams job beside it. Each of
+  # them runs 50 times on every push and pull request, so an ordering fault
+  # that fails one run in hundreds shows here, not in a review (the T4
+  # round's stream fault, the RC1 round's lost refusal); release.yml
+  # publishes only a commit whose run of this workflow passed on main,
+  # every job of it included. TestRepeatedTestsRunFiftyTimesInCI
+  # (scripts/release) holds the repeats to 50.
   race:
-    name: Race detector (store, hub, auth, rate limiter, push, settings, diagnostics, API, server, CLI, compat)
+    name: Race detector (store, hub, auth, rate limiter, push, settings, diagnostics, API, server, CLI, compat), then a device's state 50 times
     needs: web
     runs-on: ${{ fromJSON(vars.RUNS_ON || '"ubuntu-latest"') }}
-    # About 65 minutes on GitHub's runners, nearly all of it the 50 runs.
-    timeout-minutes: 75
+    # Measured on GitHub's runners: 9.5 minutes for the packages once and
+    # 11.5 for the 50 runs of a device's state, about 22 in all.
+    timeout-minutes: 35
     env:
       # The race detector needs cgo on Linux. Tests only; release builds stay cgo-free.
       CGO_ENABLED: "1"
@@ -190,13 +200,39 @@ jobs:
           go test -race -count=1 ./internal/store/ ./internal/hub/ ./internal/auth/ ./internal/ratelimit/
           ./internal/push/ ./internal/settings/ ./internal/diagnostics/ ./internal/api/ ./internal/server/
           ./cmd/skirl/ ./test/compat/
-      # The tests that open a stream, the API's other tests of an order
-      # under load (one sender's flood and another's publish), and those of
-      # a device's state while everything else is written to it, 50 times:
-      # an ordering fault that fails one run in hundreds shows here, not in
-      # a review (the T4 round's, and the RC1 round's lost refusal).
-      - name: Stream tests, the render slots' order and a device's state, 50 times
-        run: make race-streams
+      - name: A device's state while everything else is written to it, 50 times
+        run: make race-streams-push
+      - name: Leave nothing behind
+        if: always()
+        run: bash "$GITHUB_WORKSPACE/scripts/ci/cleanup.sh" --check
+
+  # The API's tests that open a stream and its other tests of an order under
+  # load (one sender's flood and another's publish), 50 times in all: 25 in
+  # each half, side by side, so neither job is the length of all 50. They
+  # read web/src, not web/dist, so they start without waiting for the web
+  # job.
+  race-streams:
+    name: Race detector, the API's stream tests and the render slots' order, 25 of their 50 runs (half ${{ matrix.half }})
+    runs-on: ${{ fromJSON(vars.RUNS_ON || '"ubuntu-latest"') }}
+    # Measured on GitHub's runners: 50 runs took 38 to 41 minutes, so a
+    # half is about 20, and 22 with the race build.
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        half: [1, 2]
+    env:
+      CGO_ENABLED: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Clear what an earlier run left
+        run: bash "$GITHUB_WORKSPACE/scripts/ci/cleanup.sh"
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: ${{ runner.environment == 'github-hosted' }}
+      - name: Stream tests and the render slots' order, 25 times
+        run: make race-streams-api RACE_REPEATS=25
       - name: Leave nothing behind
         if: always()
         run: bash "$GITHUB_WORKSPACE/scripts/ci/cleanup.sh" --check
