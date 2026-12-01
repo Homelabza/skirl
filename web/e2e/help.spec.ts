@@ -202,7 +202,7 @@ test('search finds what people look for, and opens at its heading', async ({ bro
     ['rate limit', /^\/help\/rate-limits/],
     ['Wazuh', /^\/help\/wazuh/],
     ['restart', /^\/help\/docker#/],
-    ['Keep messages (days)', /^\/help\/admin-settings#keep-messages-days$/],
+    ['Keep messages', /^\/help\/admin-settings#keep-messages$/],
     ['Wrong username or password', /^\/help\/errors#/],
   ] as const) {
     await page.goto(`/help?q=${encodeURIComponent(q)}`)

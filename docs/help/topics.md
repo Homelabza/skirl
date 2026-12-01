@@ -67,7 +67,7 @@ Admins and the person who made the topic have this tab and **Settings**. The per
 ## The Settings tab
 
 - **Name shown**: shown next to the topic's name in lists. Optional, one line of up to 128 bytes, without control characters.
-- **Keep messages (days)**: 1 to 3650. It applies to messages sent from now on; those already there keep the time they were given ([How long messages are kept](#how-long-messages-are-kept)).
+- **Keep messages**: 1 to 3650 days. It applies to messages sent from now on; those already there keep the time they were given ([How long messages are kept](#how-long-messages-are-kept)).
 - **Without signing in**: the same choice as on the **Access** tab.
 
 Press **Save**: the form says "Saved." **Delete topic** is below: [Deleting a topic](#deleting-a-topic).

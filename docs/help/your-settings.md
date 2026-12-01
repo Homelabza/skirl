@@ -72,7 +72,7 @@ The password you sign in with. Type the **Current password**, the **New password
 
 Your other sessions are signed out, and the browsers and apps they were in stop getting notifications at once: open Skirl there and sign in with the new password, and notifications come back by themselves. This browser stays signed in and keeps its notifications. "The new passwords differ." means the two new ones are not the same; "Wrong username or password." means the current one is wrong.
 
-Your tokens keep working, so the page then asks **Revoke tokens made before?** and lists each one that still works: its name, its last four characters, when it was made, where (**made in the app**, or not), what topic and rights it has. Someone who had your session could have made one, so those made in the app are ticked. Untick any you use, then **Revoke these** (they stop working at once), or **Keep them all**.
+Your tokens keep working, so the page then asks **Revoke tokens made before?** and lists each one that still works: its name, its last four characters, when it was made, where (**made in the app**, or not), what topic and rights it has. Someone who had your session could have made one, so those made in the app are ticked. Untick any you use, then **Revoke these** (they stop working at once), or **Cancel** to keep them all.
 
 Forgot your password? Ask an admin to set a new one: [People and roles](people.md).
 

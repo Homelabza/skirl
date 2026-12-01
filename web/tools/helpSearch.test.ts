@@ -26,7 +26,7 @@ describe('help search over the real pages', () => {
     ['rate limit', /^rate-limits#/],
     ['Wazuh', /^wazuh#/],
     ['restart', /^docker#/],
-    ['Keep messages (days)', /^admin-settings#keep-messages-days$/],
+    ['Keep messages', /^admin-settings#keep-messages$/],
     ['Wrong username or password', /^errors#/],
     ['Notify me from priority', /^(topics|phones|your-settings)#/],
     ['Not receiving', /^(delivery|phones|your-settings|troubleshooting)#/],

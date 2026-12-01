@@ -38,7 +38,7 @@ In **Settings → Access tokens** each token shows what it may do, when it expir
 
 - **Rename** changes its name only.
 - **Rotate** gives it a new secret and keeps its name, its topic, its rights, its expiry date and the messages it may replace or delete. The old secret stops working at once, and a connection still open with it ends: paste the new one into the tool. A token that may read asks for **Your current password** first.
-- **Revoke**, then **Revoke now**, ends it for good, at once: a tool still connected with it is cut off, and gets nothing sent after. **Keep** cancels.
+- **Revoke**, then **Revoke now**, ends it for good, at once: a tool still connected with it is cut off, and gets nothing sent after. **Cancel** leaves it working.
 
 A token nobody has used for a long time is easy to find by "never used" or its last use. Rotate a token you think has leaked; revoke one nothing uses any more. Only a token that still works can be rotated.
 

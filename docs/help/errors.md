@@ -51,7 +51,7 @@ If the app shows a short status such as **Bad Gateway**, **Service Unavailable**
 | 40010 | `invalid request: topic name is not allowed` | The app says **That topic name is reserved. Pick another.** These names belong to Skirl's own pages: `account`, `admin`, `api`, `app`, `assets`, `connect`, `docs`, `file`, `fonts`, `help`, `inbox`, `install`, `login`, `m`, `metrics`, `search`, `settings`, `setup`, `signup`, `static`, `topics`, `v1`. |
 | 40975 | `conflict: a topic of that name exists already` | The app says **A topic of that name exists already.** Names do not care about capitals: `Backups` and `backups` are one topic. |
 | 40096 | `invalid request: visibility must be private, public_read, public_write or public` | The app says **Pick who may read and send without signing in.** |
-| 40097 | `invalid request: retention must be 1 to 3650 days` | The app says **Messages are kept 1 to 3650 days.** **Keep messages (days)** on the topic's **Settings** tab. |
+| 40097 | `invalid request: retention must be 1 to 3650 days` | The app says **Messages are kept 1 to 3650 days.** **Keep messages** on the topic's **Settings** tab. |
 | 40994 | `conflict: not subscribed to this topic` | Muting a topic, or **Notify me from priority**, works only for a topic in your inbox: subscribe first ([Topics](topics.md#subscribing)). |
 
 ## Reading messages
