@@ -72,6 +72,58 @@ func TestInstallDocsAreCurrent(t *testing.T) {
 	}
 }
 
+// RC4, section 3, item 2: the command that finds the setup token in the log
+// is written one way for Docker, one for Compose and one for systemd, in
+// every place that gives it: the README, deploy/, the guide, Help and the
+// setup wizard (InstallDocs counts any other as stray, so
+// TestInstallDocsAreCurrent fails on it). Here, each place gives the forms it
+// should, so the search is seen to find them.
+func TestSetupTokenCommandIsOneForm(t *testing.T) {
+	docker, compose, systemd := SetupTokenCommands["docker"], SetupTokenCommands["compose"], SetupTokenCommands["systemd"]
+	for rel, want := range map[string][]string{
+		"README.md":                   {docker},
+		"deploy/docker-compose.yml":   {compose},
+		"deploy/skirl.service":        {systemd},
+		installGuide:                  {systemd, docker, compose, systemd},
+		"docs/help/diagnostics.md":    {docker, systemd},
+		"web/src/setup/StepAdmin.tsx": {docker, systemd},
+	} {
+		if got := setupTokenCommand.FindAllString(readRoot(t, rel), -1); !slices.Equal(got, want) {
+			t.Errorf("%s gives %q to find the setup token; want %q", rel, got, want)
+		}
+	}
+	// The forms the wizard and Help gave until 1.0.0-rc.4, and others a page
+	// might give, are stray; a count of the lines, as the guide's check
+	// makes, is not one of these commands.
+	dir := installDocsTree(t)
+	for _, add := range []string{
+		"\ndocker logs skirl 2>&1 | grep setup_token\n",
+		"\njournalctl -u skirl | grep setup_token\n",
+		"\nsudo journalctl -u skirl | grep setup_token | tail -n 1\n",
+		"\ndocker logs skirl | grep setup_token | tail -n 1\n",
+		"\ndocker compose logs skirl | grep setup_token\n",
+		`<CodeBox text="docker logs skirl 2>&1 | grep setup_token | tail -1" />`,
+	} {
+		file := filepath.Join(dir, "web/src/setup/StepAdmin.tsx")
+		b, err := os.ReadFile(file)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(file, append(b, add...), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		if _, _, stray, err := InstallDocs(dir); err != nil || len(stray) != 1 || !strings.Contains(stray[0], "to find the setup token") {
+			t.Errorf("the wizard with %q: %v, %v; want it named", strings.TrimSpace(add), stray, err)
+		}
+		if err := os.WriteFile(file, b, 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if got := setupTokenCommand.FindAllString("sudo journalctl -u skirl -o cat | grep -c 'setup_token=[0-9a-f]\\{64\\}$'\n", -1); len(got) != 0 {
+		t.Errorf("a count of the token's lines is taken for the command: %q", got)
+	}
+}
+
 // installDocsTree copies every file install-docs reads into a new
 // directory, as the repository has them: the documents, and the sources of
 // Help's facts (VERSION, set by setVersion; go.mod and the migrations;
@@ -206,6 +258,9 @@ func checkInstallDocs(t *testing.T, dir, version, tag, previous string) {
 	has("docs/install.md", "imagetools inspect ghcr.io/homelabza/skirl:"+version+"\n", 1)
 	has("docs/install.md", "`image: ghcr.io/homelabza/skirl:"+version+"@sha256:<digest>`", 1)
 	has("docs/install.md", "build-in-images.sh "+version+" out", 1)
+	// The systemd path's unit comes from the version's tag, not main, so it
+	// is the one written for the binary beside it (RC4, section 3, item 1).
+	has("docs/install.md", "\ncurl -fsSLO https://raw.githubusercontent.com/homelabza/skirl/v"+version+"/deploy/skirl.service\n", 1)
 	// Upgrading without Docker unpacks this version's archive; going back
 	// runs the version published before it, and restores the copy this
 	// version made before it changed the database (P1, section 2, item 4).
@@ -277,6 +332,47 @@ func TestInstallDocsFollowVERSION(t *testing.T) {
 	}
 }
 
+// RC4, section 3, item 1: CI's install job follows the systemd path with
+// the guide's downloads served from the box, each by a -replace built from
+// VERSION in the step (the release's files, and deploy/skirl.service at the
+// version's tag); the guide runner refuses a -replace that matches nothing
+// in the path (scripts/installguide), so the job fails when the guide
+// downloads anything else. Here, what the step replaces is what install-docs
+// writes, for a release candidate and for a release.
+func TestInstallJobServesTheVersionsDownloads(t *testing.T) {
+	run := stepRun(t, ".github/workflows/ci.yml", "install", `"Install guide: the binary with systemd"`)
+	var olds []string
+	words := shellWords(strings.ReplaceAll(run, "\\\n", " "))
+	for i, w := range words {
+		if w == "-replace" && i+1 < len(words) {
+			old, _, _ := strings.Cut(words[i+1], "=>")
+			olds = append(olds, old)
+		}
+	}
+	want := []string{"https://github.com/homelabza/skirl/releases/download/v$version/", "https://raw.githubusercontent.com/homelabza/skirl/v$version/deploy/"}
+	if !slices.Equal(olds, want) {
+		t.Fatalf("ci.yml, the systemd path replaces %q; want %q, each from the version", olds, want)
+	}
+	dir := installDocsTree(t)
+	for _, version := range []string{"1.0.0-rc.4", "1.0.0"} {
+		setVersion(t, dir, version)
+		b, err := os.ReadFile(filepath.Join(dir, installGuide))
+		if err != nil {
+			t.Fatal(err)
+		}
+		_, path, _ := strings.Cut(string(b), "<!-- path: systemd -->")
+		path, _, _ = strings.Cut(path, "<!-- /path -->")
+		for _, old := range olds {
+			if old = strings.ReplaceAll(old, "$version", version); !strings.Contains(path, old) {
+				t.Errorf("VERSION %s: the guide's systemd path has no %s, which CI serves from the box", version, old)
+			}
+		}
+		if strings.Contains(path, "githubusercontent.com/homelabza/skirl/main/") {
+			t.Errorf("VERSION %s: the guide's systemd path downloads from main", version)
+		}
+	}
+}
+
 // What install-docs does not write, the test refuses: a page that names an
 // image of Skirl's or a download VERSION does not give.
 func TestInstallDocsRefuseOtherTags(t *testing.T) {
@@ -289,6 +385,10 @@ func TestInstallDocsRefuseOtherTags(t *testing.T) {
 		// A release named before it is published: today's going back at a pre-release.
 		"docs/help/backup.md": "\nGo back with ghcr.io/homelabza/skirl:1.0.0 restore\n",
 		"docs/help/phones.md": "\nhttps://github.com/homelabza/skirl/releases/download/v0.9.0/SHA256SUMS\n",
+		// A file of deploy/ from main, or from another version's tag (RC4,
+		// section 3, item 1): main's unit may not match the binary installed.
+		"docs/install.md":       "\ncurl -fsSLO https://raw.githubusercontent.com/homelabza/skirl/main/deploy/skirl.service\n",
+		"docs/reverse-proxy.md": "\nhttps://raw.githubusercontent.com/homelabza/skirl/v0.9.0/deploy/caddy/Caddyfile\n",
 	} {
 		file := filepath.Join(dir, rel)
 		b, err := os.ReadFile(file)
@@ -334,7 +434,11 @@ func TestPreviousVersion(t *testing.T) {
 		want      string
 	}{
 		{"1.0.0-rc.3", []string{"1.0.0-rc.2"}, "1.0.0-rc.2"},
-		{"1.0.0", all, "1.0.0-rc.3"},      // the last release candidate
+		{"1.0.0", all, "1.0.0-rc.3"}, // the last release candidate
+		// The day 1.0.0 is published (RC4, section 5): only candidates before
+		// it, so going back names the newest of them, which exists as an image
+		// and an archive under its own version.
+		{"1.0.0", []string{"1.0.0-rc.2", "1.0.0-rc.3", "1.0.0-rc.4"}, "1.0.0-rc.4"},
 		{"1.0.0", all[:1], "1.0.0-rc.2"},  // rc.3 not yet listed: the one before, which exists too
 		{"1.0.1", all, "1.0.0"},           // a release goes back to a release, not to 1.0.1-rc.1
 		{"1.0.1-rc.2", all, "1.0.1-rc.1"}, // a release candidate to the newest of all

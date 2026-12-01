@@ -846,7 +846,7 @@ Skirl as a program on Linux, run by systemd as its own user, with its data in `/
 mkdir -p ~/skirl-install && cd ~/skirl-install
 curl -fsSLO https://github.com/homelabza/skirl/releases/download/v1.0.0-rc.3/skirl_1.0.0-rc.3_linux_amd64.tar.gz
 curl -fsSLO https://github.com/homelabza/skirl/releases/download/v1.0.0-rc.3/SHA256SUMS
-curl -fsSLO https://raw.githubusercontent.com/homelabza/skirl/main/deploy/skirl.service
+curl -fsSLO https://raw.githubusercontent.com/homelabza/skirl/v1.0.0-rc.3/deploy/skirl.service
 ```
 
 <!-- check -->
