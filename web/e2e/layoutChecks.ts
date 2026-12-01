@@ -44,6 +44,9 @@ export function layoutProblems(opts: { desktop: boolean }): string[] {
     if (cs.display === 'inline' || cs.display === 'contents') continue
     // Code blocks scroll on purpose: a command is never broken over lines.
     if (el.closest('pre')) continue
+    // So does a help table too wide for a phone, in a named box the
+    // keyboard reaches (helpChecks.ts holds it to that); the page does not.
+    if (el.matches('.help-table[role="region"][tabindex="0"]')) continue
     const over = el.scrollWidth - el.clientWidth
     if (over <= 1) continue
     if (cs.overflowX === 'auto' || cs.overflowX === 'scroll') problems.push(`${name(el)} scrolls sideways (${over} px)`)

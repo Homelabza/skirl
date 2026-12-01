@@ -23,6 +23,7 @@ import { contrastProblems } from './contrastChecks.ts'
 import { startSkirl } from './firstload.ts'
 import { axe, expect, test, watch } from './helpers.ts'
 import { GO_STYLE_TIME } from '../src/lib/duration.ts'
+import { helpProblems } from './helpChecks.ts'
 import { layoutProblems, sidebarProblems } from './layoutChecks.ts'
 import { SETUP_HEADERS } from './setupToken.ts'
 import { goStyleTimes } from './timeText.ts'
@@ -227,6 +228,8 @@ async function check(page: Page, where: string, desktop: boolean) {
   // No time as Go writes it ("1m0s"), but on the help page of the template
   // functions, which read and write Go's forms as ntfy's do (tools/helpTimes.test.ts).
   if (!where.startsWith('/help/template-functions')) found.push(...(await page.evaluate(goStyleTimes, GO_STYLE_TIME.source)).map((t) => `a time as Go writes it, ${t}`))
+  // A help page's tables, "It prints" boxes and headings (helpChecks.ts).
+  if (where.startsWith('/help')) found.push(...(await page.evaluate(helpProblems, { desktop })))
   const contrast = await contrastProblems(page)
   tally.measured += contrast.measured
   tally.sampled += contrast.sampled
