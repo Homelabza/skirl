@@ -170,7 +170,7 @@ Apply settings 1, 2, 5, 7, 8 and 13 now, each with the command under it ([The se
 scripts/check-going-public.sh
 ```
 
-Expect every line to pass but 4, 10, 11, 12 and 14 (step 9), 9 (`RUNS_ON` is still set: step 6) and 15 (`cannot check`: nothing published yet). Setting 7's list of actions takes effect only once the repository is public: GitHub documents `patterns_allowed` as applying to public repositories only ([Actions permissions API](https://docs.github.com/en/rest/actions/permissions)).
+Expect every line to pass but 4, 10, 11, 12 and 14 (step 9), 9 (`RUNS_ON` is still set: step 6) and 15 (nothing published yet: the images are FAIL, not public or not there, and which repository they belong to is `cannot check`). Setting 7's list of actions takes effect only once the repository is public: GitHub documents `patterns_allowed` as applying to public repositories only ([Actions permissions API](https://docs.github.com/en/rest/actions/permissions)).
 
 ### 6. Delete RUNS_ON
 
@@ -210,7 +210,7 @@ Straight after step 8, apply settings 4 (approval for outside contributors' runs
 scripts/check-going-public.sh
 ```
 
-Expect every line to pass but 15 (`cannot check`: nothing published yet).
+Expect every line to pass but 15 (nothing published yet: FAIL for the images, `cannot check` for which repository they belong to).
 
 ### 10. Tag v1.0.0-rc.2
 
