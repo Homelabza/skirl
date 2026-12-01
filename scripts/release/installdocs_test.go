@@ -206,6 +206,9 @@ func checkInstallDocs(t *testing.T, dir, version, tag, previous string) {
 	has("docs/install.md", "imagetools inspect ghcr.io/homelabza/skirl:"+version+"\n", 1)
 	has("docs/install.md", "`image: ghcr.io/homelabza/skirl:"+version+"@sha256:<digest>`", 1)
 	has("docs/install.md", "build-in-images.sh "+version+" out", 1)
+	// The systemd path's unit comes from the version's tag, not main, so it
+	// is the one written for the binary beside it (RC4, section 3, item 1).
+	has("docs/install.md", "\ncurl -fsSLO https://raw.githubusercontent.com/homelabza/skirl/v"+version+"/deploy/skirl.service\n", 1)
 	// Upgrading without Docker unpacks this version's archive; going back
 	// runs the version published before it, and restores the copy this
 	// version made before it changed the database (P1, section 2, item 4).
@@ -277,6 +280,47 @@ func TestInstallDocsFollowVERSION(t *testing.T) {
 	}
 }
 
+// RC4, section 3, item 1: CI's install job follows the systemd path with
+// the guide's downloads served from the box, each by a -replace built from
+// VERSION in the step (the release's files, and deploy/skirl.service at the
+// version's tag); the guide runner refuses a -replace that matches nothing
+// in the path (scripts/installguide), so the job fails when the guide
+// downloads anything else. Here, what the step replaces is what install-docs
+// writes, for a release candidate and for a release.
+func TestInstallJobServesTheVersionsDownloads(t *testing.T) {
+	run := stepRun(t, ".github/workflows/ci.yml", "install", `"Install guide: the binary with systemd"`)
+	var olds []string
+	words := shellWords(strings.ReplaceAll(run, "\\\n", " "))
+	for i, w := range words {
+		if w == "-replace" && i+1 < len(words) {
+			old, _, _ := strings.Cut(words[i+1], "=>")
+			olds = append(olds, old)
+		}
+	}
+	want := []string{"https://github.com/homelabza/skirl/releases/download/v$version/", "https://raw.githubusercontent.com/homelabza/skirl/v$version/deploy/"}
+	if !slices.Equal(olds, want) {
+		t.Fatalf("ci.yml, the systemd path replaces %q; want %q, each from the version", olds, want)
+	}
+	dir := installDocsTree(t)
+	for _, version := range []string{"1.0.0-rc.4", "1.0.0"} {
+		setVersion(t, dir, version)
+		b, err := os.ReadFile(filepath.Join(dir, installGuide))
+		if err != nil {
+			t.Fatal(err)
+		}
+		_, path, _ := strings.Cut(string(b), "<!-- path: systemd -->")
+		path, _, _ = strings.Cut(path, "<!-- /path -->")
+		for _, old := range olds {
+			if old = strings.ReplaceAll(old, "$version", version); !strings.Contains(path, old) {
+				t.Errorf("VERSION %s: the guide's systemd path has no %s, which CI serves from the box", version, old)
+			}
+		}
+		if strings.Contains(path, "githubusercontent.com/homelabza/skirl/main/") {
+			t.Errorf("VERSION %s: the guide's systemd path downloads from main", version)
+		}
+	}
+}
+
 // What install-docs does not write, the test refuses: a page that names an
 // image of Skirl's or a download VERSION does not give.
 func TestInstallDocsRefuseOtherTags(t *testing.T) {
@@ -289,6 +333,10 @@ func TestInstallDocsRefuseOtherTags(t *testing.T) {
 		// A release named before it is published: today's going back at a pre-release.
 		"docs/help/backup.md": "\nGo back with ghcr.io/homelabza/skirl:1.0.0 restore\n",
 		"docs/help/phones.md": "\nhttps://github.com/homelabza/skirl/releases/download/v0.9.0/SHA256SUMS\n",
+		// A file of deploy/ from main, or from another version's tag (RC4,
+		// section 3, item 1): main's unit may not match the binary installed.
+		"docs/install.md":       "\ncurl -fsSLO https://raw.githubusercontent.com/homelabza/skirl/main/deploy/skirl.service\n",
+		"docs/reverse-proxy.md": "\nhttps://raw.githubusercontent.com/homelabza/skirl/v0.9.0/deploy/caddy/Caddyfile\n",
 	} {
 		file := filepath.Join(dir, rel)
 		b, err := os.ReadFile(file)

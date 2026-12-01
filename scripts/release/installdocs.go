@@ -14,7 +14,7 @@ package main
 //     1.0.0 to the last 1.x;
 //   - what only a version's own name can say, in docs/install.md (a
 //     download, the tag an attestation names, the image whose digest to look
-//     up): VERSION itself.
+//     up, the tag deploy/skirl.service is downloaded from): VERSION itself.
 //
 //	go run ./scripts/release install-docs   write them for VERSION (after raising it), and
 //	                                        Help's example outputs' facts (helpfacts.go)
@@ -94,8 +94,13 @@ var (
 	composeImage = regexp.MustCompile(`^\s*image: ghcr\.io/homelabza/skirl(?:-docker)?:`)
 	// ownVersion is where docs/install.md names the version itself: the
 	// download, the archives and the SBOM, skirl version's answer, the tag
-	// an attestation names, and the reproducible build's argument.
-	ownVersion = regexp.MustCompile("(?m)(releases/download/v|skirl_|refs/tags/v|the tag `v|in place of `|build-in-images\\.sh |^skirl )(" + fullVersion + ")")
+	// an attestation names, the tag the systemd unit is downloaded from, and
+	// the reproducible build's argument.
+	ownVersion = regexp.MustCompile("(?m)(releases/download/v|skirl_|refs/tags/v|the tag `v|in place of `|raw\\.githubusercontent\\.com/homelabza/skirl/v|build-in-images\\.sh |^skirl )(" + fullVersion + ")")
+	// rawFile is a file of the repository downloaded as it is at a ref: a
+	// reader is given only the version's tag, so the file (deploy/skirl.service)
+	// matches the binary beside it; main's may already be the next version's.
+	rawFile = regexp.MustCompile(`raw\.githubusercontent\.com/homelabza/skirl/([^/\s]+)/`)
 )
 
 // replaceTags gives each of text's image references the tag with returns,
@@ -250,6 +255,11 @@ func InstallDocs(root string) (version string, changes []InstallDocChange, stray
 		for _, m := range download.FindAllStringSubmatch(want, -1) {
 			if m[1] != version {
 				stray = append(stray, fmt.Sprintf("%s downloads %s's release: VERSION is %s", rel, m[1], version))
+			}
+		}
+		for _, m := range rawFile.FindAllStringSubmatch(want, -1) {
+			if m[1] != "v"+version {
+				stray = append(stray, fmt.Sprintf("%s downloads a file of the repository at %s: VERSION %s gives its tag, v%s", rel, m[1], version, version))
 			}
 		}
 	}

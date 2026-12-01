@@ -17,7 +17,8 @@
 //	<!-- by hand -->                          not run here (CI does its own)
 //
 // -replace old=>new changes the page's text before it is run, for what a
-// test machine cannot do as a reader's does (an address, a download).
+// test machine cannot do as a reader's does (an address, a download); one
+// that matches nothing in the path followed fails.
 //
 //	go run ./scripts/installguide -path lan [-replace '192.168.1.20=>127.0.0.1'] [-print]
 package main
@@ -49,13 +50,9 @@ func main() {
 	if err != nil {
 		fail(err)
 	}
-	text := string(b)
-	for _, r := range rep {
-		old, new, ok := strings.Cut(r, "=>")
-		if !ok {
-			fail(fmt.Errorf("-replace %q: want old=>new", r))
-		}
-		text = strings.ReplaceAll(text, old, strings.ReplaceAll(new, `\n`, "\n"))
+	text, err := replace(string(b), *path, rep)
+	if err != nil {
+		fail(err)
 	}
 	script, steps, err := build(text, *path)
 	if err != nil {
@@ -73,6 +70,30 @@ func main() {
 		fail(fmt.Errorf("the %s path failed: %w", *path, err))
 	}
 	fmt.Printf("installguide: followed the %s path of %s: %d steps, every check as the page says\n", *path, *page, steps)
+}
+
+// replace is page with each of reps (old=>new, \n for a new line) applied
+// everywhere, in order. One whose old is not in the path's part of the page,
+// as it stands by then, fails: the path would be followed with its text
+// unchanged (a download left pointing at GitHub, or at another version), and
+// what the replace was for would go unproven.
+func replace(page, path string, reps []string) (string, error) {
+	for _, r := range reps {
+		old, new, ok := strings.Cut(r, "=>")
+		if !ok {
+			return "", fmt.Errorf("-replace %q: want old=>new", r)
+		}
+		_, part, found := strings.Cut(page, "<!-- path: "+path+" -->\n")
+		if !found {
+			return "", fmt.Errorf("no <!-- path: %s --> in the page", path)
+		}
+		part, _, _ = strings.Cut(part, "<!-- /path -->")
+		if !strings.Contains(part, old) {
+			return "", fmt.Errorf("-replace %q matches nothing in the %s path", r, path)
+		}
+		page = strings.ReplaceAll(page, old, strings.ReplaceAll(new, `\n`, "\n"))
+	}
+	return page, nil
 }
 
 // build is the bash script for one path, and how many checks it has.
