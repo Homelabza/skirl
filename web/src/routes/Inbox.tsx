@@ -8,7 +8,7 @@ import { CodeBox } from '../components/CodeBox.tsx'
 import { Composer } from '../components/Composer.tsx'
 import { Filters } from '../components/Filters.tsx'
 import { toFilter, useFilter } from '../lib/filters.ts'
-import { firstSend } from '../lib/firstTopic.ts'
+import { FIRST_MESSAGE, firstSend } from '../lib/firstTopic.ts'
 import { MessageList } from '../components/MessageList.tsx'
 import { NotifyBanner } from '../components/NotifyBanner.tsx'
 import { SetupBanner } from '../components/SetupBanner.tsx'
@@ -130,10 +130,10 @@ export function FirstTopic({ user, topics, origin }: { user: User; topics: Topic
             'Send a first message below to create one. Its Send to this topic tab then shows how a script or tool sends there.'
           )}
         </p>
-        {to && <CodeBox text={`curl -u ${user.username} -d "Backup finished" ${origin}/${to}`} />}
+        {to && <CodeBox text={`curl -u ${user.username} -d "${FIRST_MESSAGE}" ${origin}/${to}`} />}
         <p className="muted small">{to ? 'curl asks for your password. ' : ''}Public topics you can read are listed under Topics.</p>
       </div>
-      {canCreate && <Composer heading="Send a first message" />}
+      {canCreate && <Composer heading="Send a first message" suggest={to} />}
     </div>
   )
 }

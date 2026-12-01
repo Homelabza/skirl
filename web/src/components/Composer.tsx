@@ -10,13 +10,19 @@ import { ErrorText } from './ErrorText.tsx'
 type Props = {
   /** The topic to send to; without one the composer asks for a name. */
   topic?: string
+  /**
+   * The name its Topic field suggests, when it asks for one: a topic this
+   * person may send to, or a free name they may make (lib/firstTopic.ts);
+   * none when no name can be known to work.
+   */
+  suggest?: string | null
   heading: string
   intro?: string
   onSent?: (topic: string) => void
 }
 
 /** Send a message: title, text, priority (and a topic name when needed). */
-export function Composer({ topic, heading, intro, onSent }: Props) {
+export function Composer({ topic, suggest, heading, intro, onSent }: Props) {
   const id = useId()
   const compose = useCompose()
   const [name, setName] = useState('')
@@ -110,7 +116,7 @@ export function Composer({ topic, heading, intro, onSent }: Props) {
               pattern="[\-_A-Za-z0-9]{1,64}"
               autoComplete="off"
               spellCheck={false}
-              placeholder="alerts-uptime"
+              placeholder={suggest ?? undefined}
             />
           )}
         </Field>

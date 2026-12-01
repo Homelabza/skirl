@@ -24,6 +24,9 @@ import { contrastProblems } from './contrastChecks.ts'
 import { copyButtonProblems } from './copyButtons.ts'
 import { emptySpaceProblems } from './emptySpace.ts'
 import { startSkirl } from './firstload.ts'
+import { groupButtonProblems } from './groupButtons.ts'
+import { headerEdgeProblems } from './headerEdges.ts'
+import { movedWhenLoaded } from './heldChunk.ts'
 import { axe, expect, test, watch } from './helpers.ts'
 import { GO_STYLE_TIME } from '../src/lib/duration.ts'
 import { layoutProblems, sidebarProblems } from './layoutChecks.ts'
@@ -186,8 +189,8 @@ test.beforeAll(async () => {
 
 test.afterAll(() => skirl?.stop())
 
-async function themed(browser: Browser, theme: (typeof THEMES)[number], size: (typeof WIDTHS)[number], user?: { username: string; password: string }) {
-  const ctx = await browser.newContext({ baseURL: ORIGIN, viewport: { width: size.width, height: size.height }, colorScheme: theme, deviceScaleFactor: 1 })
+async function themed(browser: Browser, theme: (typeof THEMES)[number], size: (typeof WIDTHS)[number], user?: { username: string; password: string }, more: { serviceWorkers?: 'block' } = {}) {
+  const ctx = await browser.newContext({ baseURL: ORIGIN, viewport: { width: size.width, height: size.height }, colorScheme: theme, deviceScaleFactor: 1, ...more })
   await ctx.addInitScript((t) => {
     try {
       localStorage.setItem('skirl.theme', t)
@@ -232,8 +235,9 @@ const tally = { measured: 0, sampled: 0 }
 async function check(page: Page, where: string, desktop: boolean) {
   const found = [...(await page.evaluate(layoutProblems, { desktop })), ...(desktop ? await page.evaluate(sidebarProblems) : [])]
   // Every Copy drawn one way, no box much taller than its content, code
-  // boxes naming their language as Help does.
-  for (const more of [copyButtonProblems, emptySpaceProblems, codeBoxProblems]) found.push(...(await page.evaluate(more)))
+  // boxes naming their language as Help does, nothing in a header drawn past
+  // its edges, and a group's buttons drawn alike.
+  for (const more of [copyButtonProblems, emptySpaceProblems, codeBoxProblems, headerEdgeProblems, groupButtonProblems]) found.push(...(await page.evaluate(more)))
   // No time as Go writes it ("1m0s"), but on the help page of the template
   // functions, which read and write Go's forms as ntfy's do (tools/helpTimes.test.ts).
   if (!where.startsWith('/help/template-functions')) found.push(...(await page.evaluate(goStyleTimes, GO_STYLE_TIME.source)).map((t) => `a time as Go writes it, ${t}`))
@@ -570,3 +574,25 @@ test('Connect never calls an existing topic new: the list late, a name typed, to
   await ctx.close()
   expect(problems).toEqual([])
 })
+
+// The polish round before 1.0.0: on a phone a subscribed topic's header was
+// drawn without its Notifications button, whose code comes on demand, and
+// everything under it moved down when it came. Its chunk is held until the
+// page has drawn (e2e/heldChunk.ts).
+for (const theme of THEMES) {
+  test(`a topic's page on a phone does not move when its Notifications button arrives, ${theme}`, async ({ browser }) => {
+    const { ctx, page, problems } = await themed(browser, theme, WIDTHS[3], ADMIN, { serviceWorkers: 'block' })
+    const topic = (await (await page.request.get('/api/v1/topics/alerts-uptime')).json()) as { subscribed: boolean }
+    expect(topic.subscribed, 'the admin subscribes to alerts-uptime, so a phone shows the button').toBe(true)
+    const first = page.locator('.topic-messages article[data-message]').first()
+    const moved = await movedWhenLoaded(page, '/topics/alerts-uptime', /\/assets\/TopicNotificationsSheet-[^/]*\.js$/, first, page.getByRole('button', { name: /^Notifications/ }), {
+      header: page.locator('header.topic-header'),
+      title: page.locator('h1'),
+      tabs: page.getByRole('tablist'),
+      'the first message': first,
+    })
+    await ctx.close()
+    expect(moved).toEqual([])
+    expect(problems).toEqual([])
+  })
+}
