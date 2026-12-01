@@ -95,8 +95,8 @@ func provision(dir string, noLoginLimit bool) (fixtures, error) {
 	if err := st.SetSetting(ctx, ws.ID, settings.KeyFileSizeLimit, strconv.Itoa(attachmentLimit)); err != nil {
 		return fixtures{}, err
 	}
-	// The three-part custom template the golden ntfy reads from its
-	// template directory (testdata/templates, mounted by the Makefile).
+	// The custom templates the golden ntfy reads from its template
+	// directory (testdata/templates, mounted by the Makefile).
 	if err := storeTemplates(ctx, st, ws.ID); err != nil {
 		return fixtures{}, err
 	}

@@ -22,7 +22,7 @@ scripts/check-going-public.sh
 
 Run it in a clone of the new repository (step 3 makes one): checks 16 to 18 read the files and the history of the clone it runs in, which must be what is published. In a clone of the archive, 17 and 18 fail, as they should.
 
-It only reads: every request is a `gh api` GET, and the tree checks are `git grep` and `git log`. It changes no setting. Each line starts with `pass`, `FAIL` or `cannot check`, and ends with the command that shows the same thing. The last line counts them. It exits 0 when everything passes, 1 when something fails, and 2 when nothing fails but something could not be checked.
+It only reads: every request to GitHub is a `gh api` GET, the images' visibility is asked of ghcr.io as a stranger asks it (setting 15), and the tree checks are `git grep` and `git log`. It changes no setting. Each line starts with `pass`, `FAIL` or `cannot check`, and ends with the command that shows the same thing. The last line counts them. It exits 0 when everything passes, 1 when something fails, and 2 when nothing fails but something could not be checked.
 
 `cannot check` says why: usually the signed-in account cannot see that setting (GitHub answers 403 or 404, and names the permission it wants when it can). The organisation's settings need an organisation owner, and with a classic token the `admin:org` scope:
 
@@ -32,7 +32,7 @@ gh auth refresh -h github.com -s admin:org
 
 A missing answer is never a pass. Run it after each step below that changes a setting.
 
-The script is `scripts/goingpublic` (Go). Its tests check it against recorded answers, never the real repository or organisation (`go test ./scripts/goingpublic`, part of CI's `go test ./...`).
+The script is `scripts/goingpublic` (Go). Its tests check it against recorded answers, never the real repository, organisation or registry (`go test ./scripts/goingpublic`, part of CI's `go test ./...`).
 
 ## The steps, in order
 
@@ -461,12 +461,22 @@ gh api -X PUT repos/homelabza/skirl/automated-security-fixes
 
 The install guide names `ghcr.io/homelabza/skirl` and `ghcr.io/homelabza/skirl-docker`. A new package is private; each must be public, and linked to this repository so that only its workflows may write it. First the organisation must allow public packages: **Organization settings → Packages → Package creation → Public**. Without it the package's page shows "Setting is disabled by organization administrators." Then, for each image, the package's **Package settings**: under **Manage Actions access**, only `skirl`; under **Danger Zone**, **Change visibility** → **Public**. "Once you make a package public, you cannot make it private again" ([Configuring a package's access control and visibility](https://docs.github.com/en/packages/learn-github-packages/configuring-a-packages-access-control-and-visibility)). Step 11.
 
+The script checks each image as a stranger meets it, with no account and no scope: it asks ghcr.io for an anonymous pull token, then for the manifest of the version in `VERSION`. By hand, in a clone, for `skirl` and then `skirl-docker`:
+
 ```sh
-gh api orgs/homelabza/packages/container/skirl --jq '{visibility, repository: .repository.full_name}'
-gh api orgs/homelabza/packages/container/skirl-docker --jq '{visibility, repository: .repository.full_name}'
+curl -sS -H "Authorization: Bearer $(curl -sS 'https://ghcr.io/token?scope=repository:homelabza/skirl:pull' | jq -r .token)" -H 'Accept: application/vnd.oci.image.index.v1+json, application/vnd.docker.distribution.manifest.list.v2+json' "https://ghcr.io/v2/homelabza/skirl/manifests/$(cat VERSION)"
 ```
 
-`"visibility": "public"` and `"repository": "Homelabza/skirl"` (GitHub's own capitalisation of the organisation; the script compares the names ignoring case). This needs a classic token with `read:packages` (`gh auth refresh -h github.com -s read:packages`); before the first release there is nothing to see, which the script reports as "cannot check" ([packages API](https://docs.github.com/en/rest/packages/packages#get-a-package-for-an-organization)). A package linked to the archive (step 1) shows `"repository": "Homelabza/skirl-history"`: link it to the new repository. Who else may write them is by hand, below.
+Expect the image's index, `"mediaType": "application/vnd.oci.image.index.v1+json"`: the script says pass. ghcr.io answers a private package and a missing one alike: it refuses the token, `403` and `DENIED`, and the script says FAIL, not public or not there. A public package without that version answers `404` and `MANIFEST_UNKNOWN`: FAIL, not there, as between changing `VERSION` and publishing that release. No answer at all is "cannot check".
+
+Which repository each belongs to, only the packages API says, and it needs a classic token with `read:packages` (`gh auth refresh -h github.com -s read:packages`); without it, or before the first release, the script reports "cannot check" ([packages API](https://docs.github.com/en/rest/packages/packages#get-a-package-for-an-organization)):
+
+```sh
+gh api orgs/homelabza/packages/container/skirl --jq .repository.full_name
+gh api orgs/homelabza/packages/container/skirl-docker --jq .repository.full_name
+```
+
+`Homelabza/skirl` (GitHub's own capitalisation of the organisation; the script compares the names ignoring case). A package linked to the archive (step 1) shows `Homelabza/skirl-history`: link it to the new repository. Who else may write them is by hand, below.
 
 ## In the tree (CI9)
 

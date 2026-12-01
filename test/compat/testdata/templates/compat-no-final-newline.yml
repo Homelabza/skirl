@@ -1,0 +1,6 @@
+# This file ends without a line break, on purpose (template_test.go,
+# TestTemplateFileWithoutFinalLineBreak).
+title: '{{ .alert }}'
+message: |
+  load high
+  on {{ .host }}

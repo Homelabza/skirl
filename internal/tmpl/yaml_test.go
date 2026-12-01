@@ -144,6 +144,37 @@ func TestBlockScalarsReadAsYAMLAndRoundTrip(t *testing.T) {
 	}
 }
 
+// A file whose last line has no line break reads as the same file with one
+// (yaml.go, parseYAML). ntfy v2.38.2 loads such a file too; gopkg.in/yaml.v2
+// reads the | and |+ blocks below with no final line break ("a\nb"), and
+// both trim what a template renders, so the message is the same. The golden
+// run publishes with one on both servers (test/compat,
+// TestTemplateFileWithoutFinalLineBreak).
+func TestLastLineWithoutLineBreak(t *testing.T) {
+	for _, c := range []struct{ src, want string }{
+		{"message: |\n  a\n  b", "a\nb\n"},  // yaml.v2: "a\nb"
+		{"message: |+\n  a\n  b", "a\nb\n"}, // yaml.v2: "a\nb"
+		{"message: |-\n  a\n  b", "a\nb"},
+		{"title: x\nmessage: |\n  a\n  b", "a\nb\n"},
+		{"message: a b", "a b"},
+		{"message: 'a b'", "a b"},
+		{`message: "a b"`, "a b"},
+	} {
+		f, err := ParseFile(c.src)
+		if err != nil {
+			t.Errorf("%q: %v", c.src, err)
+			continue
+		}
+		with, err := ParseFile(c.src + "\n")
+		if err != nil {
+			t.Fatalf("%q with a line break: %v", c.src, err)
+		}
+		if deref(f.Message) != c.want || deref(with.Message) != c.want || FormatFile(f) != FormatFile(with) {
+			t.Errorf("%q reads %q, with a line break %q, want %q for both", c.src, deref(f.Message), deref(with.Message), c.want)
+		}
+	}
+}
+
 func deref(s *string) string {
 	if s == nil {
 		return "<none>"
