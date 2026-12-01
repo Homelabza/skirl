@@ -154,7 +154,7 @@ func TestVisibilityNeedsNoScope(t *testing.T) {
 	has(t, out, "pass", "ghcr.io/homelabza/skirl-docker:1.0.0-rc.2 is public")
 	has(t, out, "cannot check", "HTTP 403: the signed-in account cannot see it; it needs the read:packages scope of a classic token")
 	has(t, out, "cannot check", "which repository ghcr.io/homelabza/skirl-docker belongs to: GitHub answers 404 when nothing is published yet, or when the account lacks the read:packages scope")
-	if !strings.HasSuffix(out[len(out)-1], "24 passed, 0 failed, 2 could not be checked.") {
+	if !strings.HasSuffix(out[len(out)-1], "27 passed, 0 failed, 2 could not be checked.") {
 		t.Errorf("totals: %s", out[len(out)-1])
 	}
 }

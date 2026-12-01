@@ -167,8 +167,8 @@ func TestSEC1_AUTHZ5_CreatorCannotBeRemoved(t *testing.T) {
 		t.Fatalf("mgr reads after removal: %d", rec.Code)
 	}
 	if rec := w.hs.api(http.MethodPost, "/api/v1/topics/granted/capture", "", mgr); rec.Code == 200 {
-		w.hs.publish("granted", `{"token":"ghp_secretFromTheCI"}`, map[string]string{"Content-Type": "application/json"})
-		if got := w.hs.api(http.MethodGet, "/api/v1/topics/granted/capture", "", mgr); strings.Contains(got.Body.String(), "ghp_secretFromTheCI") {
+		w.hs.publish("granted", `{"token":"made-up-secret-from-the-ci"}`, map[string]string{"Content-Type": "application/json"})
+		if got := w.hs.api(http.MethodGet, "/api/v1/topics/granted/capture", "", mgr); strings.Contains(got.Body.String(), "made-up-secret-from-the-ci") {
 			t.Errorf("with no access left, the creator still captured a webhook body sent to the topic: %s", got.Body)
 		}
 	}

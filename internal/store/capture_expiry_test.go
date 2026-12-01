@@ -28,7 +28,7 @@ func TestCaptureIsDeletedADayAfterItArrived(t *testing.T) {
 	if err := s.StartCapture(ctx, topic.ID, now+900, 0); err != nil {
 		t.Fatal(err)
 	}
-	const old, young = "sk_live_dayoldcapturedsecret0001", "sk_live_youngcapturedsecret00002"
+	const old, young = "made-up-day-old-capture-secret-0001", "made-up-young-capture-secret-00002"
 	for _, c := range []struct {
 		at     int64
 		secret string
