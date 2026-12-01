@@ -9,6 +9,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { HELP_CONTENTS } from '../src/help/contents.ts'
+import { withoutComments } from '../src/help/comments.ts'
 import { excerpt, plain, queryWords, searchHelp, sectionsOf, shownLine } from '../src/help/search.ts'
 
 const HELP = new URL('../../docs/help', import.meta.url).pathname
@@ -48,15 +49,15 @@ describe('help search over the real pages', () => {
     }
   })
 
-  /** The page without its HTML comments, removed until none is left (one pass could leave "<!-" + "-->" making a new one). */
-  const withoutComments = (md: string): string => {
-    let text = md
-    for (let before = ''; before !== text; ) {
-      before = text
-      text = text.replace(/<!--[\s\S]*?-->/g, '')
+  // SEC4: Help takes its comments out until none is left (src/help/
+  // comments.ts), where it took them out once. No page has a comment that
+  // taking out another makes, so no page reads differently for it.
+  it('no page has a comment inside a comment', () => {
+    for (const [page, md] of markdown) {
+      expect(withoutComments(md), page).toBe(md.replace(/<!--[\s\S]*?-->/g, ''))
+      expect(withoutComments(md, { lineEnd: true }), page).toBe(md.replace(/<!--[\s\S]*?-->\n?/g, ''))
     }
-    return text
-  }
+  })
 
   // RC4: "restart" showed "and restart Skirl, which then makes it private
   // itself. …" (Backup and restore): the sentence starts before a command.

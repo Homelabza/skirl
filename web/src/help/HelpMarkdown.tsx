@@ -10,6 +10,7 @@ import { copy } from '../lib/clipboard.ts'
 import { emojiText } from '../lib/emojiText.ts'
 import { slug } from '../lib/slug.ts'
 import { isSender } from '../topic/senders.ts'
+import { withoutComments } from './comments.ts'
 import { helpLinkTarget } from './links.ts'
 import { type HelpPage, helpHref } from './pages.ts'
 import { fenceLanguage } from './fence.ts'
@@ -213,7 +214,7 @@ const SETUP_BLOCK = /<!-- generated:setup -->\n[\s\S]*?<!-- end:setup -->\n?/
  */
 export function HelpMarkdown({ page, text }: { page: HelpPage; text: string }) {
   const out = useMemo(() => {
-    const md = (t: string) => compiler(t.replace(/<!--[\s\S]*?-->\n?/g, ''), options(page))
+    const md = (t: string) => compiler(withoutComments(t, { lineEnd: true }), options(page))
     const block = SETUP_BLOCK.exec(text)
     if (!block || !isSender(page)) return { before: md(text), setup: null, after: null }
     return { before: md(text.slice(0, block.index)), setup: page, after: md(text.slice(block.index + block[0].length)) }
