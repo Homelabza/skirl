@@ -87,7 +87,7 @@ describe('Overview and Diagnostics', () => {
     const { overview } = render({ last: { at: now(), checks: quiet }, running: false })
     expect(overview).toBe('The server checks pass.')
     const cards = cardsOf(null, quiet, false, { https: true, hostname: 'notify.example.com' })
-    expect(cards.find((c) => c.id === 'deliveries')).toMatchObject({ status: 'pass', title: 'Nothing to send', sub: 'nothing published in the last 24 hours' })
+    expect(cards.find((c) => c.id === 'deliveries')).toMatchObject({ status: 'pass', title: 'Nothing to send', sub: 'Nothing published in the last 24 hours' })
   })
 })
 

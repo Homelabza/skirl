@@ -18,12 +18,15 @@
 
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { type Browser, request as apiRequest, type Locator, type Page } from '@playwright/test'
+import { adminProblems } from './adminChecks.ts'
+import { alikeProblems } from './alikeChecks.ts'
 import { walkConfirmations } from './confirmChecks.ts'
 import { contrastProblems } from './contrastChecks.ts'
 import { startSkirl } from './firstload.ts'
 import { axe, expect, test, watch } from './helpers.ts'
 import { GO_STYLE_TIME } from '../src/lib/duration.ts'
 import { layoutProblems, sidebarProblems } from './layoutChecks.ts'
+import { notFoundProblems } from './notFoundChecks.ts'
 import { SETUP_HEADERS } from './setupToken.ts'
 import { goStyleTimes } from './timeText.ts'
 
@@ -224,6 +227,7 @@ const tally = { measured: 0, sampled: 0 }
 
 async function check(page: Page, where: string, desktop: boolean) {
   const found = [...(await page.evaluate(layoutProblems, { desktop })), ...(desktop ? await page.evaluate(sidebarProblems) : [])]
+  found.push(...(await page.evaluate(alikeProblems)))
   // No time as Go writes it ("1m0s"), but on the help page of the template
   // functions, which read and write Go's forms as ntfy's do (tools/helpTimes.test.ts).
   if (!where.startsWith('/help/template-functions')) found.push(...(await page.evaluate(goStyleTimes, GO_STYLE_TIME.source)).map((t) => `a time as Go writes it, ${t}`))
@@ -274,12 +278,22 @@ for (const theme of THEMES) {
           found.push(...(await check(page, `${path}, Delete pressed`, size.desktop)))
         }
       }
+      // Overview beside Diagnostics (e2e/adminChecks.ts).
+      found.push(...(await adminProblems(page, open)))
+      // One not-found page, as the admin, a member and signed out (e2e/notFoundChecks.ts).
+      const checked = (p: Page, where: string) => check(p, where, size.desktop)
+      found.push(...(await notFoundProblems(page, 'admin', open, checked)))
       await ctx.close()
+      const member = await themed(browser, theme, size, { username: 'one', password: memberPassword('one') })
+      found.push(...(await notFoundProblems(member.page, 'member', open, checked)))
+      await member.ctx.close()
+      problems.push(...member.problems)
       const out = await themed(browser, theme, size)
       for (const path of SIGNED_OUT) {
         await open(out.page, path)
         found.push(...(await check(out.page, `${path} (signed out)`, size.desktop)))
       }
+      found.push(...(await notFoundProblems(out.page, 'signed out', open, checked)))
       await out.ctx.close()
       expect(found).toEqual([])
       expect([...problems, ...out.problems]).toEqual([])

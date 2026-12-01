@@ -6,7 +6,7 @@ import type { Device, DeviceEvent } from '../api/types.ts'
 import { ago } from '../lib/ago.ts'
 import { errorText } from '../lib/errors.ts'
 import { useNow } from '../lib/useNow.ts'
-import { deviceStatus, eventText } from '../push/deviceStatus.ts'
+import { deviceName, deviceStatus, eventText } from '../push/deviceStatus.ts'
 import { usePush } from '../push/usePush.ts'
 import { StatusIcon } from './StatusIcon.tsx'
 import { deviceHelp } from '../help/entries.ts'
@@ -63,7 +63,7 @@ function DeviceItem({ device: d, current, now, onTurnOff }: ItemProps) {
           </form>
         ) : (
           <span className="device-label">
-            {d.label || 'Unnamed device'}
+            {deviceName(d.label)}
             {current && <span className="device-current">This device</span>}
           </span>
         )}
@@ -92,7 +92,7 @@ function DeviceItem({ device: d, current, now, onTurnOff }: ItemProps) {
               {test.isPending ? 'Sending…' : 'Send a test'}
             </button>
           )}
-          <button type="button" className="btn btn-ghost btn-small" onClick={() => setEditing(true)} aria-label={`Rename ${d.label}`}>
+          <button type="button" className="btn btn-outline btn-small" onClick={() => setEditing(true)} aria-label={`Rename ${deviceName(d.label)}`}>
             Rename
           </button>
           <button
@@ -101,7 +101,7 @@ function DeviceItem({ device: d, current, now, onTurnOff }: ItemProps) {
             disabled={remove.isPending}
             // This browser: unsubscribe it too, or it would register again.
             onClick={() => (current ? void onTurnOff() : remove.mutate(d.id))}
-            aria-label={`Remove ${d.label}`}
+            aria-label={`Remove ${deviceName(d.label)}`}
           >
             Remove
           </button>

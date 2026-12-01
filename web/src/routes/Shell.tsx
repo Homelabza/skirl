@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
+import type { ReactNode } from 'react'
 import { Outlet } from 'react-router'
 import { ApiError } from '../api/client.ts'
 import { inboxTotals } from '../api/cache.ts'
@@ -31,11 +32,19 @@ export function Shell() {
       </main>
     )
   }
-  return <SignedIn user={me.data} />
+  return (
+    <AppFrame user={me.data}>
+      <Outlet context={me.data} />
+    </AppFrame>
+  )
 }
 
-/** The frame once signed in, with what runs while the app is open. */
-function SignedIn({ user }: { user: User }) {
+/**
+ * The frame once signed in, with what runs while the app is open (the
+ * live stream aside, which its caller opens): the page is children. The
+ * admin console draws it too, for a member at one of its addresses.
+ */
+export function AppFrame({ user, children }: { user: User; children: ReactNode }) {
   const topics = useTopics()
   useAppEffects(inboxTotals(topics.data).unread)
   usePushSync(user)
@@ -50,9 +59,7 @@ function SignedIn({ user }: { user: User }) {
       </a>
       <Sidebar user={user} />
       <main id="main" className="main" tabIndex={-1}>
-        <ExternalImages.Provider value={externalImagesAtLoad(user.load_external_images)}>
-          <Outlet context={user} />
-        </ExternalImages.Provider>
+        <ExternalImages.Provider value={externalImagesAtLoad(user.load_external_images)}>{children}</ExternalImages.Provider>
       </main>
       <TabBar />
     </div>

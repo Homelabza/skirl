@@ -17,9 +17,9 @@ import { type Probe, type Result, trusted } from '../setup/checks.ts'
 import { cardsOf, connectionText } from '../setup/diagnosticsCards.ts'
 import { fixFor, proxyFailures } from '../setup/fixes.ts'
 import { type Connection, runConnectionChecks } from '../setup/run.ts'
-import { needsAttention, serverVerdict } from '../setup/serverChecks.ts'
+import { needsAttention, serverVerdict, statusLook } from '../setup/serverChecks.ts'
 import { ServerSettings } from '../setup/ServerSettings.tsx'
-import { hostnameOf, iconFor, titleOf } from '../setup/titles.ts'
+import { hostnameOf, titleOf } from '../setup/titles.ts'
 import { ServerCheckLine } from '../setup/StepPush.tsx'
 import { ReplacePushKeys } from '../setup/ReplacePushKeys.tsx'
 import { TrustProxy } from '../setup/TrustProxy.tsx'
@@ -110,12 +110,13 @@ export function Diagnostics({ conn: firstConn = null, open: firstOpen = null }: 
       )}
       <section className="diag-cards is-checks" aria-label="Checks">
         {cards.map((c) => {
-          const icon = c.status === 'running' ? null : iconFor(c.status)
-          const problem = c.status === 'warn' || c.status === 'fail'
+          // Drawn as Overview's line draws the same state (statusLook).
+          const look = statusLook(c.status)
+          const problem = !!look?.problem
           return (
             <div key={c.id} className={`diag-card${problem ? ' is-problem' : ''}`}>
               <div className="diag-card-label">
-                {icon && <StatusIcon kind={icon} />}
+                {look && <StatusIcon kind={look.icon} />}
                 <span>{c.label}</span>
               </div>
               <span className="diag-card-title">{c.title}</span>

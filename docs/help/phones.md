@@ -31,7 +31,7 @@ Installing Skirl as an app is not needed. Where the browser's menu offers to ins
 | It says | What it means, and what to do |
 |---|---|
 | **Get alerts on this device.** | Not on yet. Press **Allow notifications** (or **Turn on notifications**). A test follows straight away. |
-| **This device is receiving** | On. It says when the last notification arrived. **Send a test** sends one more; **Turn off** stops them in this browser. |
+| **This device is receiving.** | On. It says when the last notification arrived. **Send a test** sends one more; **Turn off** stops them in this browser. |
 | **Notifications are blocked for this site.** | You or the browser said no earlier, and the browser remembers. The card says where to allow them again in this browser's or the phone's settings; then press **Check again**. |
 | **This device stopped receiving.** | The browser's push service no longer takes notifications for it (its data was cleared, or the app removed). Press the button to turn them on again. |
 | **Notifications need HTTPS.** | Skirl is reached over plain HTTP. Whoever runs it has to put it behind HTTPS. |

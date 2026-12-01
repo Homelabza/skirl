@@ -92,7 +92,7 @@ test('a creator runs their own topic and cannot touch another', async ({ page, b
   await expect(p.getByRole('radio', { name: 'Anyone can read', exact: true })).toBeChecked()
   await expect(p.getByRole('radio', { name: 'Anyone can read', exact: true })).toHaveAccessibleDescription(/Anyone can read without signing in/)
   await p.getByRole('tab', { name: 'Settings' }).click()
-  await p.getByLabel('Keep messages (days)').fill('7')
+  await p.getByLabel('Keep messages').fill('7')
   await p.getByRole('button', { name: 'Save' }).click()
   await expect(p.getByText('Saved.')).toBeVisible()
   await expect(p.getByText('Keeps messages 7 days')).toBeVisible()

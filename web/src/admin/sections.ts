@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
-/** The console's sections, in its side list (routes/AdminShell.tsx) and on AdminNotFound.tsx. */
+/** The console's sections, in its side list (routes/AdminShell.tsx). */
 export const ADMIN_SECTIONS: [string, string][] = [
   ['/admin/overview', 'Overview'],
   ['/admin/people', 'People'],

@@ -9,10 +9,19 @@ import { Wordmark } from '../components/Wordmark.tsx'
 import { useClientReport } from '../push/useClientReport.ts'
 import { useAdminCount } from '../setup/useAdminCount.ts'
 import { ADMIN_SECTIONS } from '../admin/sections.ts'
+import { NotFound } from './NotFound.tsx'
 import { Loading } from './Root.tsx'
+import { AppFrame } from './Shell.tsx'
 
+/** Nothing under /admin is a page for a member: the likely place is the inbox. */
+const inbox = () => '/'
 
-/** The admin console's frame (docs/design/mockups/admin-diagnostics-*.html). */
+/**
+ * The admin console's frame (docs/design/mockups/admin-diagnostics-*.html).
+ * A member at any of its addresses sees what any address without a page
+ * shows them, in the app's frame (docs/specs/P1.md, section 1, decision 3):
+ * the server refuses them its answers all the same.
+ */
 export function AdminShell() {
   const me = useMe()
   const admin = me.data?.role === 'admin'
@@ -29,12 +38,9 @@ export function AdminShell() {
   }
   if (!admin) {
     return (
-      <main className="center-message">
-        <h1 className="page-title">Admins only</h1>
-        <p className="muted">
-          This part of Skirl is for admins. <Link to="/inbox">Go to the inbox</Link>
-        </p>
-      </main>
+      <AppFrame user={me.data}>
+        <NotFound nearest={inbox} />
+      </AppFrame>
     )
   }
   return (

@@ -90,7 +90,7 @@ test('no proxy, plain HTTP on localhost: nothing fails, and step 5 sends a test 
   await expect(page.getByText(`${BASE}/install`, { exact: true })).toBeVisible()
   // Permission is granted in this context, so the card says "Turn on".
   await page.getByRole('button', { name: /^(Allow|Turn on) notifications$/ }).click()
-  await expect(page.getByRole('heading', { name: 'This device is receiving' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'This device is receiving.', exact: true })).toBeVisible()
   await expect(page.locator('.wizard-devices')).toContainText('Receiving', { timeout: 15_000 })
   await page.getByRole('button', { name: 'Send a test' }).click()
   await expect(page.getByRole('status').filter({ hasText: 'Sent' })).toContainText('Sent → received', { timeout: 20_000 })
@@ -226,7 +226,8 @@ test('members cannot open the wizard, the admin area or any admin route', async 
   await page.goto('/setup')
   await expect(page).toHaveURL(/\/inbox$/)
   await page.goto('/admin/diagnostics')
-  await expect(page.getByRole('heading', { name: 'Admins only' })).toBeVisible()
+  // What any address without a page shows, in the app's frame (docs/specs/P1.md, section 1, decision 3).
+  await expect(page.getByRole('heading', { level: 1, name: 'Nothing here' })).toBeVisible()
   await expect(page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Admin' })).toHaveCount(0)
   for (const [method, path] of [
     ['GET', '/api/v1/setup/probe'],
