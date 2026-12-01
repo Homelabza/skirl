@@ -4,6 +4,7 @@ import { LearnMore } from '../components/LearnMore.tsx'
 import { explainError, whereText } from './templateErrors.ts'
 import type { Preview } from '../api/templates.ts'
 import { PrioritySquare } from '../components/PrioritySquare.tsx'
+import { emojiText } from '../lib/emojiText.ts'
 import { linkProps, safeUrl } from '../lib/links.ts'
 import { priorityText } from '../lib/priority.ts'
 
@@ -39,7 +40,7 @@ export function TemplatePreview({ preview, failed }: { preview: Preview | null; 
   }
   const codes = new Set(preview.emoji.map((e) => e.tag))
   const labels = preview.tags.filter((t) => !codes.has(t))
-  const chars = preview.emoji.map((e) => e.char).join(' ')
+  const chars = emojiText(preview.emoji.map((e) => e.char).join(' '))
   const click = safeUrl(preview.click)
   return (
     <div className="tpl-card">

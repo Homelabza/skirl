@@ -20,6 +20,7 @@ import { readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { type Browser, request as apiRequest, type Locator, type Page } from '@playwright/test'
 import { walkConfirmations } from './confirmChecks.ts'
 import { contrastProblems } from './contrastChecks.ts'
+import { emojiProblems } from './emojiChecks.ts'
 import { startSkirl } from './firstload.ts'
 import { axe, expect, test, watch } from './helpers.ts'
 import { GO_STYLE_TIME } from '../src/lib/duration.ts'
@@ -137,7 +138,8 @@ test.beforeAll(async () => {
   const sent = await admin.post('/api/v1/messages', { data: { topic: 'alerts-uptime', title: 'Mail server: SMTP port 25 not responding', message: '3 failed checks.', priority: 5 } })
   expect(sent.status()).toBe(200)
   await admin.post('/api/v1/messages', { data: { topic: 'nas', title: 'Disk 3: reallocated sectors rising', message: 'SMART attribute 5 went from 8 to 24.', priority: 4 } })
-  await admin.post('/api/v1/messages', { data: { topic: 'backups', title: 'Nightly backup finished', message: 'pve-01 → offsite. 14 VMs, no errors.' } })
+  // Tagged heavy_check_mark, an emoji the emoji fonts draw black (emojiChecks.ts).
+  await admin.post('/api/v1/messages', { data: { topic: 'backups', title: 'Nightly backup finished', message: 'pve-01 → offsite. 14 VMs, no errors.', tags: ['heavy_check_mark'] } })
   const tok = await admin.post('/api/v1/tokens', { data: { name: 'layout', topic: '', can_read: false, can_publish: true } })
   const token = ((await tok.json()) as { token: string }).token
   // An urgent message with two buttons, the first drawn as primary and the
@@ -221,26 +223,28 @@ async function unreadLineAgrees(page: Page, desktop: boolean) {
 }
 
 /** The controls the contrast check measured, by the test running (so a check that finds nothing to measure is noticed). */
-const tally = { measured: 0, sampled: 0 }
+const tally = { measured: 0, sampled: 0, emoji: 0 }
 
 async function check(page: Page, where: string, desktop: boolean) {
   const found = [...(await page.evaluate(layoutProblems, { desktop })), ...(desktop ? await page.evaluate(sidebarProblems) : [])]
   // No time as Go writes it ("1m0s"), but on the help page of the template
   // functions, which read and write Go's forms as ntfy's do (tools/helpTimes.test.ts).
   if (!where.startsWith('/help/template-functions')) found.push(...(await page.evaluate(goStyleTimes, GO_STYLE_TIME.source)).map((t) => `a time as Go writes it, ${t}`))
-  // A help page's tables, "It prints" boxes and headings (helpChecks.ts).
+  // A help page's tables, "It prints" boxes and headings (helpChecks.ts); every tag emoji, from its pixels (emojiChecks.ts).
   if (where.startsWith('/help')) found.push(...(await page.evaluate(helpProblems, { desktop })))
+  const emoji = await emojiProblems(page)
+  tally.emoji += emoji.measured
   const contrast = await contrastProblems(page)
   tally.measured += contrast.measured
   tally.sampled += contrast.sampled
-  return [...found, ...contrast.problems].map((p) => `${where}: ${p}`)
+  return [...found, ...emoji.problems, ...contrast.problems].map((p) => `${where}: ${p}`)
 }
 
 for (const theme of THEMES) {
   for (const size of WIDTHS) {
     test(`every route at ${size.width} px, ${theme}`, async ({ browser }) => {
       const found: string[] = []
-      Object.assign(tally, { measured: 0, sampled: 0 })
+      Object.assign(tally, { measured: 0, sampled: 0, emoji: 0 })
       const { ctx, page, problems } = await themed(browser, theme, size, ADMIN)
       for (const path of routes()) {
         await open(page, path)
@@ -292,6 +296,8 @@ for (const theme of THEMES) {
       console.log(`contrast, ${size.width} px, ${theme}: ${tally.measured} controls measured, ${tally.sampled} sampled from their pixels`)
       expect(tally.measured, 'controls whose boundary was measured').toBeGreaterThan(size.desktop ? 1000 : 500)
       expect(tally.sampled, 'checkboxes and radios sampled from their pixels').toBeGreaterThan(20)
+      // The inbox's ✔ and Help → Message features' table, at least.
+      expect(tally.emoji, 'tag emoji measured from their pixels').toBeGreaterThan(10)
     })
   }
 }

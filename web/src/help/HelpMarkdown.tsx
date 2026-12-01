@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import { compiler, type MarkdownToJSX } from 'markdown-to-jsx'
+import { compiler, type MarkdownToJSX, RuleType } from 'markdown-to-jsx'
 import { createElement, isValidElement, type MouseEvent, type ReactNode, type RefObject, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { CopyButton } from '../components/CopyButton.tsx'
 import { copy } from '../lib/clipboard.ts'
+import { emojiText } from '../lib/emojiText.ts'
 import { slug } from '../lib/slug.ts'
 import { isSender } from '../topic/senders.ts'
 import { helpLinkTarget } from './links.ts'
@@ -22,7 +23,8 @@ import { SetupHere } from './SetupHere.tsx'
 // A ```text block is what a command prints: shown apart, with nothing to
 // copy. A table or a printed line too wide for the column scrolls in a box
 // of its own, words whole, which the keyboard then reaches (docs/specs/
-// P1.md, section 1).
+// P1.md, section 1); a tag's emoji is shown as the inbox shows it
+// (lib/emojiText.ts).
 
 function HelpLink({ href = '', children }: { href?: string; children?: ReactNode }) {
   const to = helpLinkTarget(href)
@@ -191,6 +193,8 @@ function options(page: HelpPage): MarkdownToJSX.Options {
     forceBlock: true,
     wrapper: null,
     slugify: (s) => slug(s.replace(/`/g, '')),
+    // Text, not code: a tag's emoji as the inbox shows it.
+    renderRule: (next, node) => (node.type === RuleType.text ? emojiText(node.text) : next()),
     overrides: {
       a: { component: HelpLink },
       pre: { component: CodeBlock },
