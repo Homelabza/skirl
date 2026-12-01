@@ -272,13 +272,13 @@ The first admin: **Username** (lower case letters, digits, `_`, `.` and `-`), **
 The setup token proves you run this server: without it, whoever reached a new Skirl first, from anywhere, could make themselves its admin. Skirl makes one when it starts and prints it in its log, on one line with `setup_token=`; it keeps only a scrambled copy (a hash), so nobody can read it back, Skirl included. Until the admin exists, every start makes a new one and prints it, and only the newest works: use the last line. In Docker, the container named `skirl`:
 
 ```sh
-docker logs skirl 2>&1 | grep setup_token
+docker logs skirl 2>&1 | grep setup_token | tail -n 1
 ```
 
 With systemd:
 
 ```sh
-journalctl -u skirl | grep setup_token
+sudo journalctl -u skirl -o cat | grep setup_token | tail -n 1
 ```
 
 A wrong one gets "That is not the setup token. Copy it again from the log." and counts as a failed sign-in, as a bad token does ([Bad tokens](rate-limits.md#bad-tokens)). When `SKIRL_SETUP_TOKEN` is set, that value is the setup token instead, and nothing is printed ([SKIRL_SETUP_TOKEN](configuration.md#skirl_setup_token)).

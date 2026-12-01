@@ -72,6 +72,58 @@ func TestInstallDocsAreCurrent(t *testing.T) {
 	}
 }
 
+// RC4, section 3, item 2: the command that finds the setup token in the log
+// is written one way for Docker, one for Compose and one for systemd, in
+// every place that gives it: the README, deploy/, the guide, Help and the
+// setup wizard (InstallDocs counts any other as stray, so
+// TestInstallDocsAreCurrent fails on it). Here, each place gives the forms it
+// should, so the search is seen to find them.
+func TestSetupTokenCommandIsOneForm(t *testing.T) {
+	docker, compose, systemd := SetupTokenCommands["docker"], SetupTokenCommands["compose"], SetupTokenCommands["systemd"]
+	for rel, want := range map[string][]string{
+		"README.md":                   {docker},
+		"deploy/docker-compose.yml":   {compose},
+		"deploy/skirl.service":        {systemd},
+		installGuide:                  {systemd, docker, compose, systemd},
+		"docs/help/diagnostics.md":    {docker, systemd},
+		"web/src/setup/StepAdmin.tsx": {docker, systemd},
+	} {
+		if got := setupTokenCommand.FindAllString(readRoot(t, rel), -1); !slices.Equal(got, want) {
+			t.Errorf("%s gives %q to find the setup token; want %q", rel, got, want)
+		}
+	}
+	// The forms the wizard and Help gave until 1.0.0-rc.4, and others a page
+	// might give, are stray; a count of the lines, as the guide's check
+	// makes, is not one of these commands.
+	dir := installDocsTree(t)
+	for _, add := range []string{
+		"\ndocker logs skirl 2>&1 | grep setup_token\n",
+		"\njournalctl -u skirl | grep setup_token\n",
+		"\nsudo journalctl -u skirl | grep setup_token | tail -n 1\n",
+		"\ndocker logs skirl | grep setup_token | tail -n 1\n",
+		"\ndocker compose logs skirl | grep setup_token\n",
+		`<CodeBox text="docker logs skirl 2>&1 | grep setup_token | tail -1" />`,
+	} {
+		file := filepath.Join(dir, "web/src/setup/StepAdmin.tsx")
+		b, err := os.ReadFile(file)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(file, append(b, add...), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		if _, _, stray, err := InstallDocs(dir); err != nil || len(stray) != 1 || !strings.Contains(stray[0], "to find the setup token") {
+			t.Errorf("the wizard with %q: %v, %v; want it named", strings.TrimSpace(add), stray, err)
+		}
+		if err := os.WriteFile(file, b, 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if got := setupTokenCommand.FindAllString("sudo journalctl -u skirl -o cat | grep -c 'setup_token=[0-9a-f]\\{64\\}$'\n", -1); len(got) != 0 {
+		t.Errorf("a count of the token's lines is taken for the command: %q", got)
+	}
+}
+
 // installDocsTree copies every file install-docs reads into a new
 // directory, as the repository has them: the documents, and the sources of
 // Help's facts (VERSION, set by setVersion; go.mod and the migrations;
