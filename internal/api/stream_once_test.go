@@ -398,3 +398,41 @@ func TestStreamTestsAreListed(t *testing.T) {
 		}
 	}
 }
+
+// TestRepeatedTestsExist: every name in testdata/repeat_tests.txt, which
+// CI's race job runs 50 times with the stream tests, is a test of this
+// package, so the list cannot quietly run nothing.
+func TestRepeatedTestsExist(t *testing.T) {
+	b, err := os.ReadFile("testdata/repeat_tests.txt")
+	if err != nil {
+		t.Fatal(err)
+	}
+	fn := regexp.MustCompile(`(?m)^func (Test\w+)\(t \*testing\.T\) \{`)
+	files, err := filepath.Glob("*_test.go")
+	if err != nil {
+		t.Fatal(err)
+	}
+	tests := map[string]bool{}
+	for _, f := range files {
+		src, err := os.ReadFile(f)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, m := range fn.FindAllSubmatch(src, -1) {
+			tests[string(m[1])] = true
+		}
+	}
+	n := 0
+	for _, l := range strings.Split(string(b), "\n") {
+		if l = strings.TrimSpace(l); l == "" || strings.HasPrefix(l, "#") {
+			continue
+		}
+		n++
+		if !tests[l] {
+			t.Errorf("testdata/repeat_tests.txt lists %s, which is not a test here", l)
+		}
+	}
+	if n == 0 {
+		t.Error("testdata/repeat_tests.txt lists no test")
+	}
+}

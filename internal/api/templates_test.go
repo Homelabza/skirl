@@ -3,10 +3,14 @@
 package api
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
+	"io"
 	"net/http"
 	"net/http/httptest"
+	"runtime/pprof"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -14,6 +18,8 @@ import (
 
 	"github.com/homelabza/skirl/internal/auth"
 	"github.com/homelabza/skirl/internal/store"
+	"github.com/homelabza/skirl/internal/tmpl"
+	"github.com/homelabza/skirl/internal/tmpl/funcs"
 )
 
 // The SEC1 templates review (TMPL1, TMPL3), the API side, fixed in SEC2,
@@ -42,8 +48,47 @@ func sec1SenderToken(t *testing.T, hs *harness, topic string) map[string]string 
 // turn they would keep a newcomer waiting some 3 s), and another sender's
 // webhook (the admin posting to another topic with the built-in generic
 // template) is still accepted at once.
+//
+// "At once" is counted in renders, not timed. The other publish is sent
+// once the flood's publishes hold all four slots and 4*MaxRenders more of
+// them wait for one (and more than 2*MaxRenders must still wait when it
+// asks). It gets the next slot to come free, so at most 2*MaxRenders of the
+// flood's renders begin after it asked and before its own: those given a
+// slot before it asked and still reading their 128 KB body (MaxRenders at
+// most), and any given one after it while it reads its own small body.
+// With the slots first come, first served, every publish waiting before it
+// would begin first. Under the race detector, on
+// two cores, the whole publish takes up to 1.3 s, nearly all of it waiting
+// for a store connection before it asks for a slot (behind the flood's own
+// token and topic lookups); a limit on that tested the machine, not the
+// slots.
 func TestSEC1_TMPL1_OneSenderStarvesTemplatePublishes(t *testing.T) {
-	hs := newHarness(t)
+	// Each render's place in the order renders began (a part's function map
+	// is made as the part starts, with the publish's meter), and which
+	// render is the other publish's (it prints the title it was sent).
+	var mu sync.Mutex
+	began := map[*funcs.Meter]int{}
+	var other *funcs.Meter
+	fs := tmpl.Funcs{
+		Map: func(m *funcs.Meter) map[string]any {
+			mu.Lock()
+			if _, ok := began[m]; !ok {
+				began[m] = len(began) + 1
+			}
+			mu.Unlock()
+			return funcs.Map(m)
+		},
+		Printable: func(m *funcs.Meter, v ...any) error {
+			if len(v) == 1 && v[0] == "Disk full" {
+				mu.Lock()
+				other = m
+				mu.Unlock()
+			}
+			return funcs.Printable(m, v...)
+		},
+	}
+	begun := func() int { mu.Lock(); defer mu.Unlock(); return len(began) }
+	hs := newHarness(t, func(c *harnessConfig) { c.Templates = tmpl.New(fs) })
 	sender := sec1SenderToken(t, hs, "hooks")
 	body := `{"items": [` + strings.TrimSuffix(strings.Repeat(`{"name": "item", "value": 12345, "tags": ["a", "b"]},`, 2400), ",") + `]}`
 	hostile := `{{ $a := fromJSON (toJSON $) }}{{ $_ := set (last $a.items) "name" "other" }}` +
@@ -56,34 +101,96 @@ func TestSEC1_TMPL1_OneSenderStarvesTemplatePublishes(t *testing.T) {
 	var wg sync.WaitGroup
 	took := make([]time.Duration, flood)
 	codes := make([]int, flood)
-	for i := range flood {
-		wg.Go(func() {
-			start := time.Now()
-			codes[i] = hs.do(http.MethodPost, "/hooks", body, h).Code
-			took[i] = time.Since(start)
-		})
+	pprof.Do(context.Background(), pprof.Labels("publish", "flood"), func(context.Context) {
+		for i := range flood {
+			wg.Go(func() {
+				start := time.Now()
+				codes[i] = hs.do(http.MethodPost, "/hooks", body, h).Code
+				took[i] = time.Since(start)
+			})
+		}
+	})
+	defer wg.Wait()
+	// The flood holds the slots, and queues.
+	for deadline := time.Now().Add(time.Minute); floodWaiting(t) < 4*tmpl.MaxRenders; time.Sleep(time.Millisecond) {
+		if time.Now().After(deadline) {
+			t.Fatalf("the flood never queued %d publishes for a render slot", 4*tmpl.MaxRenders)
+		}
 	}
-	time.Sleep(300 * time.Millisecond) // the flood holds the slots, and queues, by now
+	// The other publish's body, read to its end: the publish asks for a slot
+	// next (applyTemplate reads the whole body, then Begin waits for one).
+	var asked, queued int
+	req := httptest.NewRequest(http.MethodPost, "/ops", &atEnd{r: strings.NewReader(`{"title":"Disk full","message":"db1 is at 99%"}`), at: func() {
+		queued = floodWaiting(t)
+		asked = begun()
+	}})
+	req.Header.Set("X-Template", "generic")
+	hs.authorize(req, nil)
+	rec := httptest.NewRecorder()
 	start := time.Now()
-	rec := hs.do(http.MethodPost, "/ops", `{"title":"Disk full","message":"db1 is at 99%"}`, map[string]string{"X-Template": "generic"})
+	hs.srv.ServeHTTP(rec, req)
 	waited := time.Since(start)
 	wg.Wait()
 	slowest := time.Duration(0)
 	for _, d := range took {
 		slowest = max(slowest, d)
 	}
+	mu.Lock()
+	own, ok := began[other]
+	mu.Unlock()
 	t.Logf("the flood's slowest answer after %v; the other publish answered %d after %v: %s", slowest.Round(time.Millisecond), rec.Code, waited.Round(time.Millisecond), strings.TrimSpace(rec.Body.String()))
-	if rec.Code != http.StatusOK {
-		t.Errorf("TMPL1 another sender's templated publish was refused while one sender's templates ran: %d %s", rec.Code, rec.Body)
+	if rec.Code != http.StatusOK || !ok || asked == 0 {
+		t.Fatalf("TMPL1 another sender's templated publish was refused while one sender's templates ran: %d %s", rec.Code, rec.Body)
 	}
-	if waited > time.Second {
-		t.Errorf("TMPL1 another sender's templated publish waited %v behind one sender's", waited.Round(time.Millisecond))
+	ahead := own - asked - 1
+	t.Logf("it asked for a slot after %d renders had begun, with %d of the flood's publishes waiting; %d of their renders began before its own", asked, queued, ahead)
+	if queued <= 2*tmpl.MaxRenders {
+		t.Fatalf("only %d of the flood's publishes waited when it asked: too few to tell who goes first", queued)
+	}
+	if ahead > 2*tmpl.MaxRenders {
+		t.Errorf("TMPL1 another sender's templated publish waited for a slot while %d of one sender's renders began", ahead)
 	}
 	for i, c := range codes {
 		if c != http.StatusBadRequest && c != http.StatusTooManyRequests {
 			t.Errorf("hostile publish %d: %d", i, c)
 		}
 	}
+}
+
+// atEnd is a request body that calls at once, when it is read to its end.
+type atEnd struct {
+	r    io.Reader
+	at   func()
+	done bool
+}
+
+func (a *atEnd) Read(p []byte) (int, error) {
+	n, err := a.r.Read(p)
+	if err == io.EOF && !a.done {
+		a.done = true
+		a.at()
+	}
+	return n, err
+}
+
+// floodWaiting is how many goroutines labelled publish=flood wait for a
+// render slot now (tmpl's acquire), read from their stacks.
+func floodWaiting(t *testing.T) int {
+	t.Helper()
+	var buf bytes.Buffer
+	if err := pprof.Lookup("goroutine").WriteTo(&buf, 1); err != nil {
+		t.Fatal(err)
+	}
+	_, stacks, _ := strings.Cut(buf.String(), "\n") // after "goroutine profile: total N"
+	n := 0
+	for _, rec := range strings.Split(stacks, "\n\n") {
+		if strings.Contains(rec, `"publish":"flood"`) && strings.Contains(rec, "tmpl.(*slots).acquire") {
+			count, _, _ := strings.Cut(rec, " ")
+			c, _ := strconv.Atoi(count)
+			n += c
+		}
+	}
+	return n
 }
 
 // TMPL3. Attacker 2: a sender posts, with no template at all, a body of
