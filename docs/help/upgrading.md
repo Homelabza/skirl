@@ -30,7 +30,7 @@ docker run -d --name skirl -p 8080:8080 -v skirl-data:/data ghcr.io/homelabza/sk
 
 The image's tag decides what an upgrade fetches. `1` (the install guide's from 1.0.0 on) is the newest 1.x, so it never jumps to 2.0.0 by itself; `latest` is the newest of all. They move to a new release only once all its checks have passed and it has been published. A full version such as `1.0.0` never changes: to upgrade, change it to the new version first. The tags: [Images and tags](../install.md#images-and-tags).
 
-An image pinned by its digest (`ghcr.io/homelabza/skirl:1.0.0@sha256:…`) stays that image, however often it is fetched. To upgrade it, look up the new version's digest, check its attestation, and put both in `compose.yml` in place of the old ones, as the install guide shows ([Pinning the image by its digest](../install.md#pinning-the-image-by-its-digest)). Then fetch it and start Skirl on it as above.
+An image pinned by its digest (`ghcr.io/homelabza/skirl:1.0.0-rc.2@sha256:…`) stays that image, however often it is fetched. To upgrade it, look up the new version's digest, check its attestation, and put both in `compose.yml` in place of the old ones, as the install guide shows ([Pinning the image by its digest](../install.md#pinning-the-image-by-its-digest)). Then fetch it and start Skirl on it as above.
 
 Then check that it is healthy again (it says `starting` for a few seconds first):
 
@@ -44,14 +44,14 @@ healthy
 
 ## Upgrading without Docker
 
-Download the new release's archive for your machine and check it, as the install guide does ([Checking a download](../install.md#checking-a-download)). Then unpack it, put the program in place and restart the service, here for 1.0.1:
+Download the new release's archive for your machine and check it, as the install guide does ([Checking a download](../install.md#checking-a-download)). Then unpack it, put the program in place and restart the service, here for 1.0.0-rc.2:
 
 ```sh
-tar -xzf skirl_1.0.1_linux_amd64.tar.gz
+tar -xzf skirl_1.0.0-rc.2_linux_amd64.tar.gz
 ```
 
 ```sh
-sudo install -m 0755 skirl_1.0.1_linux_amd64/skirl /usr/local/bin/skirl
+sudo install -m 0755 skirl_1.0.0-rc.2_linux_amd64/skirl /usr/local/bin/skirl
 ```
 
 ```sh
@@ -103,23 +103,23 @@ Find the name of the copy in the log (the line "database copied before migrating
 docker logs skirl 2>&1 | grep 'copied before migrating'
 ```
 
-Stop Skirl, and restore the copy with the older image (here 1.0.0), straight from the volume:
+Stop Skirl, and restore the copy with the older image (here 1.0.0-rc.2), straight from the volume:
 
 ```sh
 docker stop skirl
 ```
 
 ```sh
-docker run --rm --volumes-from skirl --entrypoint /skirl ghcr.io/homelabza/skirl:1.0.0 restore --force --data-dir /data /data/backups/skirl-before-1.0.1-20261201T090000Z.db
+docker run --rm --volumes-from skirl --entrypoint /skirl ghcr.io/homelabza/skirl:1.0.0-rc.2 restore --force --data-dir /data /data/backups/skirl-before-1.0.0-rc.2-20261201T090000Z.db
 ```
 
-Then run the older version: with Docker Compose, set `image: ghcr.io/homelabza/skirl:1.0.0` in `compose.yml` and start it again:
+Then run the older version: with Docker Compose, set `image: ghcr.io/homelabza/skirl:1.0.0-rc.2` in `compose.yml` and start it again:
 
 ```sh
 docker compose up -d
 ```
 
-With docker run, remove the container and run the same line with `:1.0.0` in place of `:1`. Keep the older version's tag until a newer release fixes what went wrong: `1` would fetch the newest again.
+With docker run, remove the container and run the same line with `:1.0.0-rc.2` in place of its tag. Keep the older version's tag until a newer release fixes what went wrong: a tag that moves, such as `1`, would fetch the newest again.
 
 ### Going back without Docker
 
@@ -130,7 +130,7 @@ sudo systemctl stop skirl
 ```
 
 ```sh
-sudo install -m 0755 skirl_1.0.0_linux_amd64/skirl /usr/local/bin/skirl
+sudo install -m 0755 skirl_1.0.0-rc.2_linux_amd64/skirl /usr/local/bin/skirl
 ```
 
 ```sh
@@ -138,7 +138,7 @@ sudo ls /var/lib/skirl/backups/
 ```
 
 ```sh
-sudo -u skirl skirl restore --force --data-dir /var/lib/skirl /var/lib/skirl/backups/skirl-before-1.0.1-20261201T090000Z.db
+sudo -u skirl skirl restore --force --data-dir /var/lib/skirl /var/lib/skirl/backups/skirl-before-1.0.0-rc.2-20261201T090000Z.db
 ```
 
 ```sh
