@@ -141,7 +141,7 @@ It is the **Deliveries** card, which says one of these:
 
 | Card | What the check found | Result |
 |---|---|---|
-| **Nothing to send**, "nothing published in the last 24 hours" | "Nothing was published in the last 24 hours, so there was nothing to send. Nothing to do." | Passes: a quiet server is not a problem. |
+| **Nothing to send**, "Nothing published in the last 24 hours" | "Nothing was published in the last 24 hours, so there was nothing to send. Nothing to do." | Passes: a quiet server is not a problem. |
 | **None due**, "3 messages in the last 24 hours, no device subscribed" | "3 messages were published in the last 24 hours, and no notification was due: nobody subscribed to their topics has a device with notifications on." | Passes. |
 | **None sent**, "2 skipped in the last 24 hours, none failed" | "No notification went out in the last 24 hours: 2 were skipped (muted, quiet hours, below a topic's minimum, or a device that is failing). Nothing failed." | Passes: people chose not to get them ([Skipped](delivery.md#skipped)). |
 | **Getting through**, "12 sent, 10 received in the last 24 hours" | "In the last 24 hours 12 notifications were sent, and all were received.", or "In the last 24 hours 12 notifications were sent: 10 received, 2 not confirmed yet. None failed." | Passes. "not confirmed yet" is [Sent](delivery.md#sent); "still being sent" is [Queued](delivery.md#queued). With test notifications among them, the card says how many: "12 sent, 12 received in the last 24 hours, 2 of them tests". |

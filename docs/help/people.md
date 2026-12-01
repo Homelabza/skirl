@@ -13,7 +13,7 @@ Everyone who uses Skirl has an account that an admin made in **Admin → People*
 | Replace, clear or delete a message, or cancel a scheduled one, on a topic they may send to | Any message | What they or their tokens sent, and any message of the topics they made ([Who may replace, clear or delete](message-features.md#who-may-replace-clear-or-delete)) | No |
 | Make tokens for scripts | Yes, with at most their own rights | Yes, with at most their own rights | Their tokens stop working |
 | Notifications on their devices | Yes | Yes | None: their devices are removed with their sessions |
-| The admin pages (People, Topics, Tokens, Delivery log, Templates, Diagnostics, Settings) | Yes | No: the page says **Admins only** | No |
+| The admin pages (People, Topics, Tokens, Delivery log, Templates, Diagnostics, Settings) | Yes | No: Skirl shows **Nothing here**, as at any address it has no page for | No |
 | Save templates | Yes | No | No |
 
 Everyone can subscribe to the topics they may read, mute them, and change their own settings and password. A token never has more rights than the person it belongs to: [Tokens and access](tokens.md).
@@ -75,7 +75,7 @@ The list shows them as **Disabled**. **Enable** in the same place gives everythi
 
 ## Deleting a person
 
-**Delete** asks first, and says what goes and what stays. **Delete** *user name* **now** deletes them; it cannot be undone. **Keep** cancels.
+**Delete** asks first, and says what goes and what stays. **Delete** *user name* **now** deletes them; it cannot be undone. **Cancel** leaves them as they are.
 
 What goes:
 
@@ -111,4 +111,4 @@ If nobody can sign in as an admin any more (a forgotten password), the skirl use
 - **Messages**, **Subscribers** and **Last message**.
 - **Access** and **Settings** open those tabs of the topic.
 
-**New topic** makes a topic without sending to it: **Name** (letters, digits, `-` and `_`, up to 64), **Name shown** (optional), **Without signing in** and **Keep messages (days)**. Left as they are, the last two take the defaults from [New topics and people](admin-settings.md#new-topics-and-people). **Create topic** makes it and opens its **Access** tab, so you can give people access straight away.
+**New topic** makes a topic without sending to it: **Name** (letters, digits, `-` and `_`, up to 64), **Name shown** (optional), **Without signing in** and **Keep messages**. Left as they are, the last two take the defaults from [New topics and people](admin-settings.md#new-topics-and-people). **Create topic** makes it and opens its **Access** tab, so you can give people access straight away.

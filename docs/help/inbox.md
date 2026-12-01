@@ -94,7 +94,7 @@ Someone who may not read the topic, or a message that no longer exists (deleted,
 
 ### Deleting a message
 
-**More → Delete** removes the message for everyone who follows the topic, not just for you. It asks first: **Delete this message?** with what goes. **Delete** removes it; **Keep it** leaves it.
+**More → Delete** removes the message for everyone who follows the topic, not just for you. It asks first: **Delete this message?** with what goes. **Delete** removes it; **Cancel** leaves it.
 
 - Every version of it goes, and its file ([Replacing a message](message-features.md#replacing-a-message)).
 - It disappears from everyone's open inbox and topic page straight away. Apps and scripts that subscribe to the topic the ntfy way get a `message_delete` event, as from a delete sent with curl ([Clearing and deleting](message-features.md#clearing-and-deleting)).

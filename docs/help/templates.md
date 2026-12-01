@@ -188,7 +188,7 @@ A name already in use asks first, as **Save as template** does in [Listen for a 
 - a built-in template (`github`, `grafana`): "github is a built-in template. Saving replaces it for every sender whose address says ?template=github. Deleting yours later in Admin → Templates brings the built-in back."
 - this server's copy of a built-in: "This server already has its own github, in place of the built-in. Saving replaces that one, and what it says now is lost."
 
-**Replace mytool** saves over it; **Keep it, pick another name** saves nothing and leaves the page as it is. A template's own page saves without asking: it is saved under its own name, which cannot be changed there. **Customise** on a built-in saves the copy under the built-in's name without asking again, as the page already says it replaces the built-in; given another name in use, it asks.
+**Replace mytool** saves over it; **Cancel** saves nothing and leaves the page as it is, to pick another name. A template's own page saves without asking: it is saved under its own name, which cannot be changed there. **Customise** on a built-in saves the copy under the built-in's name without asking again, as the page already says it replaces the built-in; given another name in use, it asks.
 
 ### Renamed when Skirl was upgraded
 
