@@ -10,7 +10,7 @@ Give the tool the Any webhook address first ([Any webhook](webhook.md)): a messa
 
 ## Catching a message
 
-Press **Listen for a real message**. For 15 minutes Skirl keeps the messages sent to this topic's address, and the page says until when: "Listening until 14:05: send something from the tool now. 0 of 5 caught." Send one from the tool now (its test button, or whatever makes it send).
+Press **Listen for a real message**. Skirl listens for 15 minutes and keeps the messages sent to this topic's address in that time, and the page says until when: "Listening until 14:05: send something from the tool now. 0 of 5 caught." Send one from the tool now (its test button, or whatever makes it send).
 
 Each message caught appears as a button with its number and time (**1 · 14:02**); pick one to work on it. Catch the kinds that matter, such as an alert and its recovery, to see that the template reads well for each.
 
