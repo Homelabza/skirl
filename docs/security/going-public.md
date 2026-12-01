@@ -1,6 +1,6 @@
 # Going public
 
-How `homelabza/skirl` becomes public: the owner's steps in order, each with its command and what to expect, and what must be true on GitHub before and after, with the command that shows each. It answers CI1, CI2 and CI9 of the [security review](review-2026-11.md), and the release's hygiene (settings 11 to 15, [SEC3](../specs/SEC3.md) section C): everything the workflows, the release gate and the documents rely on that only GitHub's settings can make true. Settings 1 to 10 keep strangers' code off the runners and make a version tag mean what the release checks; 11 to 15 keep `main`, the releases and the images trustworthy once people use them.
+How `homelabza/skirl` becomes public: the owner's steps in order, each with its command and what to expect, and what must be true on GitHub before and after, with the command that shows each. It answers CI1, CI2 and CI9 of the [security review](review-2026-11.md), and the release's hygiene (settings 11 to 15, [SEC3](../specs/SEC3.md) section C): everything the workflows, the release gate and the documents rely on that only GitHub's settings can make true. Settings 1 to 10 keep strangers' code off the runners and make a version tag mean what the release checks; 11 to 15 keep `main`, the releases and the images trustworthy once people use them. Checks 16 to 18 read what the tree publishes; 19 to 21 ([SEC4](../specs/SEC4.md), section 3.2) find any alert of GitHub's scanners left open.
 
 The public repository is a new one, made from a single commit of the finished tree ([RC1](../specs/RC1.md), section 6, the owner's decision of 2026-11-29). Today's repository is renamed and stays private as the archive. Nothing of the old history, its pull requests, its branches or its CI runs is published. The old history names the runners' label and the owner's live server, carries the owner's own e-mail address in the last three commits made by merging in the web interface, and the runs' logs name the self-hosted runners; a fresh repository carries none of it.
 
@@ -20,7 +20,7 @@ So only GitHub's settings keep a stranger's code off the runners. Settings 1 to 
 scripts/check-going-public.sh
 ```
 
-Run it in a clone of the new repository (step 3 makes one): checks 16 to 18 read the files and the history of the clone it runs in, which must be what is published. In a clone of the archive, 17 and 18 fail, as they should.
+Run it in a clone of the new repository (step 3 makes one): checks 16 to 18 read the files and the history of the clone it runs in, which must be what is published. In a clone of the archive, 17 and 18 fail, as they should. Checks 19 to 21 read the repository's open alerts on GitHub, wherever it runs.
 
 It only reads: every request to GitHub is a `gh api` GET, the images' visibility is asked of ghcr.io as a stranger asks it (setting 15), and the tree checks are `git grep` and `git log`. It changes no setting. Each line starts with `pass`, `FAIL` or `cannot check`, and ends with the command that shows the same thing. The last line counts them. It exits 0 when everything passes, 1 when something fails, and 2 when nothing fails but something could not be checked.
 
@@ -210,7 +210,7 @@ Straight after step 8, apply settings 4 (approval for outside contributors' runs
 scripts/check-going-public.sh
 ```
 
-Expect every line to pass but 15 (nothing published yet: FAIL for the images, `cannot check` for which repository they belong to).
+Expect every line to pass but 15 (nothing published yet: FAIL for the images, `cannot check` for which repository they belong to), and 19 to 21 until the scanners have read the new repository and their alerts are closed: code scanning has no analysis before CodeQL's first run on `main`, and secret scanning reads the whole tree once it is on.
 
 ### 10. Tag v1.0.0-rc.2
 
@@ -505,6 +505,36 @@ git log --all --format='%h %ae %ce'
 ```
 
 Every address is `no-reply@skirl.app` (the owner's commits), ends in `@users.noreply.github.com` (merges made on GitHub, and bots), or is `noreply@github.com` (the web interface's committer). The script reads the project's address from `scripts/goingpublic/commit-address.txt`, the one place the checks have it, and takes nothing else: no look-alike such as `no-reply@skirl.app.example`, and no other address at `skirl.app`.
+
+## Open alerts (SEC4)
+
+GitHub's scanners file what they find under the repository's **Security** tab, and an alert nobody reads protects nobody: CodeQL ran on every push from the day the repository went public, and on 2026-12-01 none of its 23 open alerts had been read ([SEC4](../specs/SEC4.md)). Checks 19 to 21 count the open alerts of each list, every page of it, and fail on any, with how many and the first five by number and rule or type. Each is closed one way: fixed, or dismissed with the reason it cannot happen or that it is test code (SEC4's ground rules).
+
+A list GitHub cannot fill fails too, and says why: with the feature off, or before CodeQL's first upload, no alert means that nothing looked. GitHub answers 403 or 404 both for that and for an account that may not read the list; the script tells them apart by GitHub's message, and says `cannot check`, with what is needed, only for the second. Reading code scanning and Dependabot alerts needs write access to the repository, and secret scanning alerts its admin; with a classic token, the `repo` or `security_events` scope (gh's usual sign-in has `repo`); with a fine-grained one, read access to Code scanning alerts, Secret scanning alerts and Dependabot alerts ([code scanning](https://docs.github.com/en/rest/code-scanning/code-scanning#list-code-scanning-alerts-for-a-repository), [secret scanning](https://docs.github.com/en/rest/secret-scanning/secret-scanning#list-secret-scanning-alerts-for-a-repository) and [Dependabot alerts](https://docs.github.com/en/rest/dependabot/alerts#list-dependabot-alerts-for-a-repository) APIs; [permissions for fine-grained tokens](https://docs.github.com/en/rest/authentication/permissions-required-for-fine-grained-personal-access-tokens)).
+
+**19. No code scanning alert is open.** CodeQL (`.github/workflows/codeql.yml`) files them, for the default branch.
+
+```sh
+gh api --paginate 'repos/homelabza/skirl/code-scanning/alerts?state=open&per_page=100' --jq '.[] | "#\(.number) \(.rule.id)"'
+```
+
+Nothing. `403` "Advanced Security must be enabled for this repository to use code scanning." means code scanning is off: on GitHub Free a private repository has none, as the archive answers. `404` "no analysis found" means CodeQL has not uploaded an analysis of the default branch yet. Both fail.
+
+**20. No secret scanning alert is open.** A real secret is revoked first, then its alert closed. A made-up value in a test that looks like a provider's secret is closed as used in tests, and replaced by one no provider's could be: `TestSEC4_NoValueShapedLikeAProvidersSecret` (`scripts/goingpublic/secretshapes_test.go`, in CI's `go test ./...`) keeps every tracked file free of them.
+
+```sh
+gh api --paginate 'repos/homelabza/skirl/secret-scanning/alerts?state=open&per_page=100&hide_secret=true' --jq '.[] | "#\(.number) \(.secret_type_display_name)"'
+```
+
+Nothing. `hide_secret=true` leaves the secrets out of the answer, so the check never fetches one. `404` "Secret scanning is disabled on this repository." means it is off (setting 14): it fails. A `404` "Not Found" means the account is not the repository's admin: `cannot check`.
+
+**21. No Dependabot alert is open.**
+
+```sh
+gh api --paginate 'repos/homelabza/skirl/dependabot/alerts?state=open&per_page=100' --jq '.[] | "#\(.number) \(.dependency.package.name) \(.security_advisory.ghsa_id)"'
+```
+
+Nothing. `403` "Dependabot alerts are disabled for this repository." means they are off (setting 14): it fails.
 
 ## What only the old repository's settings hold
 
