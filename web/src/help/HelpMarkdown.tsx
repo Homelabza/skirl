@@ -161,9 +161,27 @@ function Table({ children, ...rest }: { children?: ReactNode }) {
   )
 }
 
-/** Code in a line of text; one without a space (a flag, a name, a path) is marked, so a table keeps it on one line. */
+/**
+ * Code in a line of text; one without a space (a flag, a name, a path) is
+ * marked, so a table keeps it on one line. One that lists names with commas
+ * (127.0.0.0/8,::1/128) is a list: it may break after a comma, and each name
+ * stays whole.
+ */
 function InlineCode({ children, className, ...rest }: { children?: ReactNode; className?: string }) {
   const name = typeof children === 'string' && !/\s/.test(children)
+  if (name && /,./.test(children)) {
+    const names = children.split(/(?<=,)/)
+    return (
+      <code {...rest} className={[className, 'code-list'].filter(Boolean).join(' ')}>
+        {names.map((n, i) => (
+          <span key={i}>
+            {i > 0 && <wbr />}
+            <span className="code-name">{n}</span>
+          </span>
+        ))}
+      </code>
+    )
+  }
   return (
     <code {...rest} className={[className, name ? 'code-name' : ''].filter(Boolean).join(' ') || undefined}>
       {children}

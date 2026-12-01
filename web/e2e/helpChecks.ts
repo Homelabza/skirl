@@ -53,14 +53,19 @@ export function helpProblems(opts: { desktop: boolean }): string[] {
       }
     }
   }
-  // A name in a table (code without a space: an option, a variable, a path) is on one line.
+  // A name in a table (code without a space: an option, a variable, a path) is on one line;
+  // so is each name of a list (127.0.0.0/8,::1/128), which may break only after a comma.
   for (const code of document.querySelectorAll<HTMLElement>('.help-md td code, .help-md th code')) {
     const text = code.textContent ?? ''
     if (/\s/.test(text) || !shown(code)) continue
-    const r = document.createRange()
-    r.selectNodeContents(code)
-    const k = lines(r)
-    if (k > 1) problems.push(`the name "${text.slice(0, 40)}" is broken over ${k} lines in ${where(code)}`)
+    if (/,./.test(text) && !code.classList.contains('code-list')) problems.push(`the list "${text.slice(0, 40)}" is not marked as one in ${where(code)}`)
+    const names = code.classList.contains('code-list') ? [...code.querySelectorAll<HTMLElement>('.code-name')] : [code]
+    for (const n of names) {
+      const r = document.createRange()
+      r.selectNodeContents(n)
+      const k = lines(r)
+      if (k > 1) problems.push(`the name "${(n.textContent ?? '').slice(0, 40)}" is broken over ${k} lines in ${where(code)}`)
+    }
   }
 
   // A table wider than its box scrolls in a box of its own: a region named

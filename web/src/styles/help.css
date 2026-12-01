@@ -306,8 +306,9 @@
 
 /* A name in a table (code without a space: a flag, a variable, a code, a
    path) is never broken, not even after a hyphen: "--base-url" stays on
-   one line (HelpMarkdown marks it). Code with spaces wraps at them. */
-.help-md :is(td, th) code.code-name {
+   one line (HelpMarkdown marks it). Code with spaces wraps at them; a
+   list of names (127.0.0.0/8,::1/128) only after a comma. */
+.help-md :is(td, th) .code-name {
   overflow-wrap: normal;
   white-space: nowrap;
 }
