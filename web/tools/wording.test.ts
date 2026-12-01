@@ -238,6 +238,7 @@ const RETIRED: { old: string; now: string }[] = [
   { old: 'made in a sign-in', now: 'made in the app' },
   { old: '<span>On</span>', now: 'On at first, as the events tables in Help say' },
   { old: '>This server’s<', now: 'This server’s templates' },
+  { old: 'Test again', now: 'Check again, as every check of setup and Diagnostics says it' },
 ]
 
 describe('the words the walk-through found', () => {
