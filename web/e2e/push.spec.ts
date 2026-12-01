@@ -14,6 +14,7 @@ import { join } from 'node:path'
 import { randomBytes } from 'node:crypto'
 import { type BrowserContext, chromium, type Page } from '@playwright/test'
 import { alikeProblems } from './alikeChecks.ts'
+import { UNBLOCK, type Where } from '../src/push/state.ts'
 import { FakePushService, stubSubscription, workerDelivery } from './fakepush.ts'
 import { offlineArgs } from './offline.ts'
 import { deliveryStates, receiptOf, shownTitles, tagOf } from './pushSteps.ts'
@@ -109,6 +110,45 @@ test('the Settings card follows the permission: default, denied, granted', async
   await expect(page.getByRole('button', { name: 'Turn on notifications' })).toBeVisible()
   await granted.close()
   expect(problems).toEqual([])
+})
+
+// An installed app, as display-mode: standalone says it (the Dock app, the
+// Home Screen app and Chrome's installed app all do).
+function standaloneDisplay() {
+  const real = window.matchMedia.bind(window)
+  window.matchMedia = (q: string) => {
+    const m = real(q)
+    if (!q.includes('display-mode: standalone')) return m
+    return Object.defineProperties(Object.create(m) as MediaQueryList, { matches: { value: true }, media: { value: q } })
+  }
+}
+
+// docs/specs/RC4.md, section 7: blocked, the card says where to allow them
+// again for where Skirl runs, told apart by the user agent and the display
+// mode as on the real ones (web/src/push/state.ts, UNBLOCK). The Dock app
+// has its own setting in System Settings, not Safari's website settings.
+const RUNS_IN: [Where, string, boolean][] = [
+  ['dock-app', 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.0 Safari/605.1.15', true],
+  ['safari-tab', 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.0 Safari/605.1.15', false],
+  ['chrome-app', 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36', true],
+]
+
+test('blocked, the card says where to allow them again, where Skirl runs', async ({ browser }) => {
+  for (const [where, userAgent, standalone] of RUNS_IN) {
+    const ctx = await browser.newContext({ userAgent })
+    if (standalone) await ctx.addInitScript(standaloneDisplay)
+    const problems = await watch(ctx)
+    const page = await settingsFor(ctx)
+    const cdp = await ctx.newCDPSession(page)
+    const { targetInfo } = (await cdp.send('Target.getTargetInfo')) as { targetInfo: { browserContextId: string } }
+    await cdp.send('Browser.setPermission', { permission: { name: 'notifications' }, setting: 'denied', origin: BASE, browserContextId: targetInfo.browserContextId })
+    await page.reload()
+    const card = page.locator('#notifications')
+    await expect(card.getByRole('heading', { name: 'Notifications are blocked for this site.' }), where).toBeVisible()
+    await expect(card.getByText(UNBLOCK[where].steps, { exact: true }), where).toBeVisible()
+    expect(problems, where).toEqual([])
+    await ctx.close()
+  }
 })
 
 const IPHONE =

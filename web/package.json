@@ -15,7 +15,8 @@
     "e2e": "playwright test",
     "preview": "vite preview",
     "deploy-examples": "UPDATE_DEPLOY=1 vitest run tools/deployExamples.test.ts",
-    "help-senders": "UPDATE_HELP=1 vitest run tools/helpSenders.test.ts"
+    "help-senders": "UPDATE_HELP=1 vitest run tools/helpSenders.test.ts",
+    "help-unblock": "UPDATE_HELP=1 vitest run tools/helpUnblock.test.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
