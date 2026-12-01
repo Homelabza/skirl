@@ -387,12 +387,18 @@
   font-size: 12px;
 }
 
+/* Nothing to paste, so it wraps (a command's box scrolls instead), but only
+   at a space, as Help's "It prints" does: PrintedText puts each word in a
+   .code-word, and a word longer than the box scrolls whole (until RC4 a
+   phone broke Wazuh's addresses and "ossec.conf.skirl-backup" in two). */
 .code-prints pre.code {
   padding: 4px 16px 8px;
   color: var(--muted);
-  /* Nothing to paste, so it wraps (a command's box scrolls instead). */
   white-space: pre-wrap;
-  overflow-wrap: anywhere;
+}
+
+.code-word {
+  white-space: nowrap;
 }
 
 /* Where a command or file that holds the token goes until there is a secret

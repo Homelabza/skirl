@@ -37,6 +37,8 @@ import { helpProblems } from './helpChecks.ts'
 import { bannersShown } from './inboxBanners.ts'
 import { layoutProblems, sidebarProblems } from './layoutChecks.ts'
 import { notFoundProblems } from './notFoundChecks.ts'
+import { phoneLinkProblems } from './phoneLinkChecks.ts'
+import { printsBoxProblems } from './printsBoxes.ts'
 import { saveProblems } from './saveButtons.ts'
 import { SETUP_HEADERS } from './setupToken.ts'
 import { heldSpinners } from './spinners.ts'
@@ -276,13 +278,11 @@ for (const theme of THEMES) {
         found.push(...(await saveProblems(page, path)))
         if (path === '/inbox') await unreadLineAgrees(page, size.desktop)
         if (path === '/inbox') await bannersShown(page)
-        // The connection test's spinners, held running; then step 5's Copy
-        // link. Only its Copy is checked there: this server has no public
-        // address saved, so step 5's QR code is not drawn.
+        // The connection test's spinners, held running; then step 5, which
+        // has no QR code here: this server has no public address saved (e2e/phoneLinkChecks.ts).
         if (path === '/setup') {
           found.push(...(await heldSpinners(page)))
-          await open(page, '/setup?step=5')
-          found.push(...(await page.evaluate(copyButtonProblems)).map((p) => `/setup?step=5: ${p}`))
+          found.push(...(await phoneLinkProblems(page, open, (p, where) => check(p, where, size.desktop))))
         }
         // A device this Skirl does not have (it has none): the filter says
         // so, never "Device 1" (the RC1 last pass, item 10).
@@ -319,6 +319,8 @@ for (const theme of THEMES) {
       }
       // Overview beside Diagnostics (e2e/adminChecks.ts).
       found.push(...(await adminProblems(page, open)))
+      // What each sender's commands print, in Connect and on the Send tab (e2e/printsBoxes.ts).
+      found.push(...(await printsBoxProblems(page, open)))
       // One not-found page, as the admin, a member and signed out (e2e/notFoundChecks.ts).
       const checked = (p: Page, where: string) => check(p, where, size.desktop)
       found.push(...(await notFoundProblems(page, 'admin', open, checked)))

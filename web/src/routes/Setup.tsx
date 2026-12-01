@@ -129,7 +129,7 @@ function Wizard({ admin, settings, initial }: { admin: User | null; settings: Se
         ) : step === 4 ? (
           <StepPush conn={conn} onNext={() => setStep(5)} />
         ) : (
-          <StepTest settings={settings} finished={finished} />
+          <StepTest settings={settings} finished={finished} onAddress={() => setStep(2)} />
         )}
       </main>
     </div>

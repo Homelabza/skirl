@@ -301,6 +301,6 @@ Nothing to paste: Skirl made its push keys itself. The step shows [Push keys are
 
 ### Step 5: Test notification
 
-Turn notifications on in this browser and watch the test arrive. **On your phone**: scan the QR code, or open the link with **Copy link**, on the phone: it shows that phone's steps ([Phones and browsers](phones.md)). **Your devices** fills in as each device turns notifications on, and shows it receiving when its test arrives.
+Turn notifications on in this browser and watch the test arrive. **On your phone**: scan the QR code, or open the link with **Copy link**, on the phone: it shows that phone's steps ([Phones and browsers](phones.md)). The QR code is made from the public address, so until one is saved there is none: the step says so, and **Go to step 2, Public address** goes back to set it. **Your devices** fills in as each device turns notifications on, and shows it receiving when its test arrives.
 
 **Connect your first system** and **Finish setup** both finish setup; the first goes on to **Connect a system** ([Connecting your systems](connecting.md)).

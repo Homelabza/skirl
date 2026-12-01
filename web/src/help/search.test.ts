@@ -92,6 +92,64 @@ describe('help search', () => {
     expect(excerpt([{ text: 'echo hi', kind: 'code' }], queryWords('hi'))).toBe('')
   })
 
+  // RC4: "restart" showed "and restart Skirl, which then makes it private
+  // itself. …" from Backup and restore: the sentence starts before the
+  // command, and its second half was a paragraph of its own.
+  describe('a sentence that goes on after a command', () => {
+    const FOLDER = `# Backup
+
+## The data directory
+
+Skirl puts it right. Then make the folder belong to the user Skirl runs as, with your folder's path:
+
+\`\`\`sh
+sudo chown -R 65532:65532 /srv/skirl-data
+\`\`\`
+
+and restart Skirl, which then makes it private itself. On Windows it leaves the folder alone.
+`
+    const lines = sectionsOf('backup', 'Backup', FOLDER)[1].lines
+
+    it('is shown from where the sentence starts, before the command', () => {
+      expect(lines.at(-1)).toEqual({
+        kind: 'prose',
+        text: 'and restart Skirl, which then makes it private itself. On Windows it leaves the folder alone.',
+        lead: "Then make the folder belong to the user Skirl runs as, with your folder's path:",
+      })
+      const shown = "Then make the folder belong to the user Skirl runs as, with your folder's path: … and restart Skirl, which then makes it private itself. On Windows it leaves the folder alone."
+      expect(excerpt(lines, queryWords('restart'))).toBe(shown)
+      expect(excerpt(lines, queryWords('Windows'))).toBe(shown)
+      expect(searchHelp(sectionsOf('backup', 'Backup', FOLDER), 'restart')).toEqual([
+        { page: 'backup', title: 'Backup', heading: 'The data directory', anchor: 'the-data-directory', line: shown },
+      ])
+      // The words before the command are their own line's, as before.
+      expect(excerpt(lines, queryWords('puts'))).toBe("Skirl puts it right. Then make the folder belong to the user Skirl runs as, with your folder's path:")
+    })
+
+    it('goes back over each command of a sentence that has two', () => {
+      const md = '# T\n\nOpen its settings:\n\n```sh\nsystemctl edit skirl\n```\n\nand add:\n\n```ini\n[Service]\n```\n\n```sh\nsystemctl restart skirl\n```\n\nthen restart it.\n'
+      expect(excerpt(sectionsOf('backup', 'T', md)[0].lines, queryWords('then'))).toBe('Open its settings: … and add: … then restart it.')
+    })
+
+    it.each([
+      ['a sentence of its own', 'Restart Skirl. It is private then.'],
+      ['a list item', '- restart Skirl;'],
+      ['a quote, as a message says it', '> restart Skirl'],
+      ['code', '`restart` is a command.'],
+    ])('is not %s', (_, after) => {
+      const md = `# T\n\nRun this:\n\n\`\`\`sh\nchown skirl /srv\n\`\`\`\n\n${after}\n`
+      expect(sectionsOf('backup', 'T', md)[0].lines.at(-1)).not.toHaveProperty('lead')
+    })
+
+    it.each([
+      ['a table', '| A | B |\n|---|---|\n| a | b |\n\n```sh\nx\n```\n\nand restart Skirl.'],
+      ['a heading', '## Restarting\n\n```sh\nx\n```\n\nand restart Skirl.'],
+      ['text, with no command between', 'Run this:\n\nand restart Skirl.'],
+    ])('is not a paragraph after %s', (_, body) => {
+      expect(sectionsOf('backup', 'T', `# T\n\n${body}\n`).flatMap((s) => s.lines).at(-1)).not.toHaveProperty('lead')
+    })
+  })
+
   it('needs every word somewhere in the section', () => {
     expect(searchHelp(sections, 'quiet second').map((r) => r.anchor)).toEqual(['quiet-hours-1'])
   })
