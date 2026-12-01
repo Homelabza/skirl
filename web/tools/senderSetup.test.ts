@@ -140,11 +140,11 @@ describe('the revisions of a sender’s files, as data', () => {
     expect(revisionProblems({ ...u, revisions: [{ ...u.revisions[0], fingerprint: undefined }, ...u.revisions.slice(1)] }, files).join('\n')).toContain(`revision ${cur} has no fingerprint`)
   })
 
-  it('wazuh: the files are revision 6, revision 5 was the first to say so, and the steps of 4, 5 and 6 are as they were', () => {
+  it('wazuh: the files are revision 7, revision 5 was the first to say so, and the steps of 4, 5, 6 and 7 are as they were', () => {
     const u = upgradesOf('wazuh')
     if (!u) throw new Error('no wazuh')
-    // The files 1.0.0-test.13 installed are revision 5 (internal/api/senders.go); 1.0.0-rc.3's are 6.
-    expect(currentRevision(u)).toBe(6)
+    // The files 1.0.0-test.13 installed are revision 5 (internal/api/senders.go); 1.0.0-rc.3's are 6, 1.0.0-rc.4's 7.
+    expect(currentRevision(u)).toBe(7)
     expect(u.reports_from).toBe(5)
     expect(WAZUH_REVISION, 'the steps show the files’ own REVISION').toBe(currentRevision(u))
     const { r } = exampleSteps('wazuh')
@@ -155,7 +155,9 @@ describe('the revisions of a sender’s files, as data', () => {
     expect(steps(5)).toBe('steps 1, 2, 5 and 6')
     // Revision 6 (polish before 1.0.0): words only, so the files and their owner; ossec.conf and the manager are kept.
     expect(steps(6)).toBe('steps 1 and 2')
-    expect(u.revisions[0].changed).toMatch(/ossec\.conf's block, its token and the running manager are kept: no configure step, no restart\.$/)
+    // Revision 7 (RC4): the setup check reads the logs Wazuh rotated, so the files, their owner and that check again.
+    expect(steps(7)).toBe('steps 1, 2 and 5')
+    for (const v of [6, 7]) expect(u.revisions.find((x) => x.revision === v)?.changed).toMatch(/ossec\.conf's block, its token and the running manager are kept: no configure step, no restart\.$/)
   })
 
   it('says what is after the files’ revision, and the steps of those together', () => {
@@ -164,21 +166,24 @@ describe('the revisions of a sender’s files, as data', () => {
     expect(stepsText([1, 2, 3])).toBe('steps 1 to 3')
     const u = upgradesOf('wazuh')
     if (!u) throw new Error('no wazuh')
-    expect(pending(u, 6)).toEqual({ known: true, current: 6, after: [], repeat: [] })
+    expect(pending(u, 7)).toEqual({ known: true, current: 7, after: [], repeat: [] })
+    const six = pending(u, 6)
+    expect([six.known, six.after.map((x) => x.revision)]).toEqual([true, [7]])
+    expect(six.repeat.sort()).toEqual(['check-setup', 'install', 'owner'])
     const five = pending(u, 5)
-    expect([five.known, five.after.map((x) => x.revision)]).toEqual([true, [6]])
-    expect(five.repeat.sort()).toEqual(['install', 'owner'])
+    expect([five.known, five.after.map((x) => x.revision)]).toEqual([true, [7, 6]])
+    expect(five.repeat.sort()).toEqual(['check-setup', 'install', 'owner'])
     const four = pending(u, 4)
-    expect([four.known, four.after.map((x) => x.revision)]).toEqual([true, [6, 5]])
+    expect([four.known, four.after.map((x) => x.revision)]).toEqual([true, [7, 6, 5]])
     expect(four.repeat.sort()).toEqual(['check-connection', 'check-setup', 'install', 'owner'])
     const three = pending(u, 3)
-    expect(three.after.map((x) => x.revision)).toEqual([6, 5, 4])
+    expect(three.after.map((x) => x.revision)).toEqual([7, 6, 5, 4])
     expect(three.repeat.sort()).toEqual(['check-connection', 'check-setup', 'configure', 'install', 'owner', 'restart'])
-    for (const v of [undefined, 0, -1, 1.5, 7, 9999, Number.NaN]) {
+    for (const v of [undefined, 0, -1, 1.5, 8, 9999, Number.NaN]) {
       const p = pending(u, v)
-      expect([p.known, p.after.map((x) => x.revision)], String(v)).toEqual([false, [6, 5, 4, 3, 2]])
+      expect([p.known, p.after.map((x) => x.revision)], String(v)).toEqual([false, [7, 6, 5, 4, 3, 2]])
     }
-    expect(pending(u, 1).after.map((x) => x.revision)).toEqual([6, 5, 4, 3, 2])
+    expect(pending(u, 1).after.map((x) => x.revision)).toEqual([7, 6, 5, 4, 3, 2])
   })
 })
 
@@ -242,40 +247,47 @@ describe('the Send tab sets a connected sender up again', () => {
   it('says it already sends here, which revision its files are, and the steps to repeat unless they are the current one', () => {
     const page = (files?: number) => text(tab(topic('wazuh', [seen('wazuh', files)])))
     // The current files: those the Send tab shows.
-    const current = page(6)
+    const current = page(7)
     expect(current).toContain('Wazuh already sends to this topic')
-    expect(current).toContain('Its files are revision 6, the current one: nothing to repeat.')
+    expect(current).toContain('Its files are revision 7, the current one: nothing to repeat.')
     expect(current).not.toContain('Repeat')
     expect(current).not.toMatch(/repeat steps|install them|Revision \d/)
-    // Revision 5 (1.0.0-test.13 to 1.0.0-rc.2): the files and their owner again, the rest kept.
+    // Revision 6 (1.0.0-rc.3): the files, their owner and the setup check again, the rest kept.
+    const six = page(6)
+    expect(six).toContain('Its files are revision 6; the current ones are revision 7. What changed since:')
+    expect(six).toContain('Revision 7: The setup check finds the integrator')
+    expect(six).toContain('no configure step, no restart.')
+    expect(six).toContain('To bring them to revision 7, repeat steps 1, 2 and 5.')
+    expect(six).not.toContain('Revision 6:')
+    // Revision 5 (1.0.0-test.13 to 1.0.0-rc.2): the same steps cover 6 and 7.
     const five = page(5)
-    expect(five).toContain('Its files are revision 5; the current ones are revision 6. What changed since:')
+    expect(five).toContain('Its files are revision 5; the current ones are revision 7. What changed since:')
+    expect(five).toContain('Revision 7: ')
     expect(five).toContain('Revision 6: Words only:')
-    expect(five).toContain('no configure step, no restart.')
-    expect(five).toContain('To bring them to revision 6, repeat steps 1 and 2.')
+    expect(five).toContain('To bring them to revision 7, repeat steps 1, 2 and 5.')
     expect(five).not.toContain('Revision 5:')
     // Older files: what changed since, and the steps of those together.
     const old = page(4)
-    expect(old).toContain('Its files are revision 4; the current ones are revision 6. What changed since:')
+    expect(old).toContain('Its files are revision 4; the current ones are revision 7. What changed since:')
     expect(old).toContain('Revision 5: Each delivery ends within its time')
-    expect(old).toContain('To bring them to revision 6, repeat steps 1, 2, 5 and 6.')
+    expect(old).toContain('To bring them to revision 7, repeat steps 1, 2, 5 and 6.')
     expect(old).not.toContain('Revision 4:')
     const older = page(3)
     expect(older).toContain('Revision 5: ')
     expect(older).toContain('Revision 4: The configure step, run as root')
-    expect(older).toContain('To bring them to revision 6, repeat steps 1 to 6.')
+    expect(older).toContain('To bring them to revision 7, repeat steps 1 to 6.')
     expect(older).not.toContain('Revision 3:')
     // Files that say nothing: older than revision 5, and every revision.
     const unknown = page(undefined)
     expect(unknown).toContain('Its files do not say which revision they are, so they are older than revision 5, the first to say.')
-    for (const v of [6, 5, 4, 3, 2]) expect(unknown).toContain(`Revision ${v}: `)
-    expect(unknown).toContain('To bring them to revision 6, repeat steps 1 to 6.')
+    for (const v of [7, 6, 5, 4, 3, 2]) expect(unknown).toContain(`Revision ${v}: `)
+    expect(unknown).toContain('To bring them to revision 7, repeat steps 1 to 6.')
     // A revision this Skirl does not have.
-    const newer = page(7)
-    expect(newer).toContain('Its files say revision 7, which this Skirl does not have (its own are revision 6), so every revision is listed:')
-    expect(newer).toContain('To bring them to revision 6, repeat steps 1 to 6.')
+    const newer = page(8)
+    expect(newer).toContain('Its files say revision 8, which this Skirl does not have (its own are revision 7), so every revision is listed:')
+    expect(newer).toContain('To bring them to revision 7, repeat steps 1 to 6.')
     // No build's name, ever.
-    for (const v of [6, 5, 4, 3, undefined, 7]) expect(page(v)).not.toMatch(/\d+\.\d+\.\d+|test\.\d/)
+    for (const v of [7, 6, 5, 4, 3, undefined, 8]) expect(page(v)).not.toMatch(/\d+\.\d+\.\d+|test\.\d/)
     // A sender with no files of Skirl's says only that it sends here; one that does not send here, nothing.
     const g = text(tab(topic('grafana', [seen('grafana')])))
     expect(g).toContain('Grafana already sends to this topic')

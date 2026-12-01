@@ -86,6 +86,7 @@ A custom integration on the Wazuh manager posts each alert from the level you pi
    # link), the new one renamed over ossec.conf, all relative to a descriptor
    # of /var/ossec/etc itself, so no path is looked up twice. Anything else
    # there is refused with one line, and nothing is changed.
+   import datetime
    import errno
    import ipaddress
    import json
@@ -100,6 +101,7 @@ A custom integration on the Wazuh manager posts each alert from the level you pi
    import urllib.error
    import urllib.parse
    import urllib.request
+   import zlib
 
    NAME = "custom-skirl"
    # The revision of these two files: a number of their own, raised by one
@@ -107,14 +109,17 @@ A custom integration on the Wazuh manager posts each alert from the level you pi
    # upgrade, on the Wazuh page of Help). It goes in the User-Agent, so a
    # topic's Send to this topic tab can say whether they are the current ones
    # and which steps to repeat if not, and --check-setup prints it first.
-   REVISION = 6
+   REVISION = 7
    TIMEOUT = 10  # seconds, at most, for the whole post
    WAZUH = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))  # /var/ossec
    LOG = os.path.join(WAZUH, "logs", "integrations.log")
    ETC = os.path.join(WAZUH, "etc")
    CONF = os.path.join(ETC, "ossec.conf")
    BACKUP = "ossec.conf.skirl-backup"  # in ETC
-   OSSEC_LOG = os.path.join(WAZUH, "logs", "ossec.log")
+   LOGS = os.path.join(WAZUH, "logs")
+   OSSEC_LOG = os.path.join(LOGS, "ossec.log")
+   RUN = os.path.join(WAZUH, "var", "run")  # wazuh-integratord-<pid>.pid
+   PROC = "/proc"
    NOFOLLOW = os.O_NOFOLLOW | getattr(os, "O_CLOEXEC", 0)
    LINKED = (errno.ELOOP, errno.EMLINK)  # what open says for a link with O_NOFOLLOW (Linux, BSD)
 
@@ -588,30 +593,280 @@ A custom integration on the Wazuh manager posts each alert from the level you pi
        return (field(found[0], "hook_url"), field(found[0], "api_key")), None
 
 
-   def enabled():
-       """Whether wazuh-integratord enabled custom-skirl at its last start, after ossec.conf last changed."""
+   # --- What wazuh-integratord said when it started ----------------------------
+   #
+   # It says whether it enabled custom-skirl once, when it starts, in ossec.log
+   # (in /var/ossec/logs/ossec.json too, or only, if <logging> in ossec.conf
+   # says json). Wazuh's monitord rotates that log: just after midnight into
+   # logs/wazuh/<year>/<Mon>/ossec-<dd>.log.gz, named for the day that ended,
+   # and whenever it reaches monitord.size_rotate (512 MB) into
+   # ossec-<dd>-<nnn>.log.gz, named for that day; it deletes them after
+   # monitord.keep_log_days (31). So a day after the manager started, what its
+   # integrator said is in an archive.
+   # When it started is the kernel's record (integratord()), and it also says
+   # where that can be: in the logs of that day. So the check reads ossec.log,
+   # then the archives named for that day, the day after (a start just before
+   # midnight) and the day before (the seconds after midnight before the
+   # rotation, or a shell in another time zone), newest first, and no others:
+   # an older log cannot hold that start, a newer one says nothing of it. Every
+   # folder and file there is wazuh's, so each is opened without following a
+   # link, a file only if it is a regular one, and at most LOG_BUDGET bytes are
+   # read in all, from at most LOG_FILES files, what an archive unpacks to
+   # counted as well as its own size.
+   LOG_BUDGET = 256 << 20
+   LOG_FILES = 256
+   ARCHIVED = re.compile(r"\Aossec-(\d\d)(?:-(\d{3}))?\.(log|json)(\.gz)?\Z")
+   MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+   STARTED = "INFO: Started (pid: %d)."
+   ENABLING = "INFO: Enabling integration for: '%s'." % NAME
+   ENABLE_WAIT = 120  # seconds: it waits up to 99 for the alerts queue before it enables anything
+
+
+   def integratord():
+       """The running wazuh-integratord's pid and when it started (seconds since the epoch), or None.
+
+       Found as wazuh-control finds it, by the name of its pid file in var/run
+       (only the names are read: var/run is wazuh's too), and taken only if the
+       process with that pid is wazuh-integratord, by the name the kernel gives it
+       in /proc/<pid>/stat (cut to 15 characters), so a pid file left behind is
+       never taken for it. When it started is the kernel's record too: field 22
+       of that line, in clock ticks after the boot, which btime in /proc/stat
+       dates (to the second, so up to a second early). That is when the daemon
+       forked, just after it read ossec.conf, a second or so before it wrote
+       Started. A restart of the manager, the machine or the container starts a
+       new one; in a container often with the pid the last one had, which only
+       the time tells apart."""
        try:
-           # Not through a link, nor from a pipe that never ends: logs/ is wazuh's too.
-           with os.fdopen(os.open(OSSEC_LOG, os.O_RDONLY | os.O_NONBLOCK | NOFOLLOW), "rb") as f:
-               if not stat.S_ISREG(os.fstat(f.fileno()).st_mode):
-                   return "%s is not a regular file, where Wazuh writes its log: someone other than root may have put it there" % OSSEC_LOG
-               lines = f.read().decode("utf-8", errors="replace").splitlines()
+           names = os.listdir(RUN)
+       except FileNotFoundError:
+           names = []
+       pids = [int(m.group(1)) for m in (re.match(r"\Awazuh-integratord-(\d+)\.pid\Z", n) for n in names) if m]
+       found = []
+       try:
+           with open(os.path.join(PROC, "stat"), "rb") as f:
+               boot = int(re.search(r"^btime (\d+)$", f.read(1 << 20).decode("ascii", "replace"), re.M).group(1))
+       except (OSError, AttributeError):
+           return None
+       for pid in pids:
+           try:
+               with open(os.path.join(PROC, str(pid), "stat"), "rb") as f:
+                   line = f.read(4096).decode("utf-8", "replace")
+               fields = line[line.rindex(")") + 1 :].split()
+               if line.split(" ", 1)[0] == str(pid) and line[line.index("(") + 1 : line.rindex(")")] == "wazuh-integratord"[:15]:
+                   found.append((boot + int(fields[19]) / os.sysconf("SC_CLK_TCK"), pid))
+           except (OSError, ValueError, IndexError):
+               continue
+       if not found:
+           return None
+       start, pid = max(found)
+       return pid, start
+
+
+   def opened(parent, name, path, folder=False):
+       """name in the folder parent (a descriptor), opened without following a link; None if nothing has that name.
+
+       A folder must be one, and a file a regular one: never a pipe, which would
+       keep the check waiting."""
+       try:
+           fd = os.open(name, os.O_RDONLY | os.O_NONBLOCK | NOFOLLOW | (os.O_DIRECTORY if folder else 0), dir_fd=parent)
        except OSError as e:
+           if e.errno == errno.ENOENT:
+               return None
+           if folder and e.errno in LINKED + (errno.ENOTDIR,):
+               raise Refused("%s is a link, or not a folder, where Wazuh keeps its old logs: someone other than root may have put it there" % path)
            if e.errno in LINKED:
-               return "%s is a link, where Wazuh writes its log: someone other than root may have put it there" % OSSEC_LOG
-           return "cannot read %s (%s)" % (OSSEC_LOG, e.strerror)
-       starts = [i for i, l in enumerate(lines) if "wazuh-integratord: INFO: Started" in l]
-       after = lines[starts[-1] :] if starts else lines
-       line = next((l for l in after if "Enabling integration for: '%s'" % NAME in l), None)
-       if line is None:
-           return "wazuh-integratord has not enabled custom-skirl: restart the manager, and look for ERROR lines in %s" % OSSEC_LOG
+               raise Refused("%s is a link, where Wazuh writes its log: someone other than root may have put it there" % path)
+           raise OSError(e.errno, e.strerror, path)
+       if not folder and not stat.S_ISREG(os.fstat(fd).st_mode):
+           os.close(fd)
+           raise Refused("%s is not a regular file, where Wazuh writes its log: someone other than root may have put it there" % path)
+       return fd
+
+
+   def folder(top, parts):
+       """A descriptor of LOGS/<parts...> (top is LOGS's), each part opened without following a link; None if one is not there."""
+       fd, path = top, LOGS
+       for part in parts:
+           path = os.path.join(path, part)
+           try:
+               inner = opened(fd, part, path, folder=True)
+           finally:
+               if fd != top:
+                   os.close(fd)
+           if inner is None:
+               return None, path
+           fd = inner
+       return fd, path
+
+
+   def logs(start, kind):
+       """The logs that may hold what wazuh-integratord wrote at start, newest first: (descriptor, archived with gzip).
+
+       ossec.<kind> (log or json), then its archives of the day of start, the day
+       after and the day before (above); in a day, the last one Wazuh wrote first.
+       While Wazuh compresses one, both it and its .gz are there: it, being whole."""
+       top = os.open(LOGS, os.O_RDONLY | os.O_DIRECTORY | NOFOLLOW | getattr(os, "O_CLOEXEC", 0))
        try:
-           at = time.mktime(time.strptime(line[:19], "%Y/%m/%d %H:%M:%S"))
-           if os.lstat(CONF).st_mtime > at + 1:
-               return "ossec.conf changed after wazuh-integratord last started: restart the manager"
-       except (ValueError, OSError):
-           pass
+           fd = opened(top, "ossec.%s" % kind, os.path.join(LOGS, "ossec.%s" % kind))
+           if fd is not None:
+               yield fd, False
+           day, today = datetime.date.fromtimestamp(start), datetime.date.today()
+           for d in (day + datetime.timedelta(days=1), day, day - datetime.timedelta(days=1)):
+               if d > today:
+                   continue
+               month, path = folder(top, ("wazuh", str(d.year), MONTHS[d.month - 1]))
+               if month is None:
+                   continue
+               try:
+                   try:
+                       names = os.listdir(month)
+                   except OSError as e:
+                       raise OSError(e.errno, e.strerror, path)
+                   found = {}
+                   for n in names:
+                       m = ARCHIVED.match(n)
+                       if m and int(m.group(1)) == d.day and m.group(3) == kind and (int(m.group(2) or 0) not in found or not m.group(4)):
+                           found[int(m.group(2) or 0)] = n
+                   for n in (found[k] for k in sorted(found, reverse=True)):
+                       fd = opened(month, n, os.path.join(path, n))
+                       if fd is not None:
+                           yield fd, n.endswith(".gz")
+               finally:
+                   os.close(month)
+       finally:
+           os.close(top)
+
+
+   def chunks(fd, gzipped, budget):
+       """A log's bytes (fd: a descriptor, closed here), as long as budget (a one-item list, used up) lasts.
+
+       Wazuh writes an archive as one gzip member (gzopen, gzwrite, gzclose), so
+       only that one is unpacked; each byte read and each byte it unpacks to
+       count, so a small archive that unpacks to a huge one, or one Wazuh is
+       still writing, ends the reading early, never late. Of a file too large to
+       read whole, the end: its newest lines."""
+       with os.fdopen(fd, "rb", buffering=0) as f:
+           if not gzipped:
+               size = os.fstat(f.fileno()).st_size
+               if size > budget[0]:
+                   f.seek(size - budget[0])
+           z = zlib.decompressobj(16 + zlib.MAX_WBITS) if gzipped else None
+           data = b""
+           while budget[0] > 0 and not (z and z.eof):
+               if not data:
+                   data = f.read(min(1 << 20, budget[0]))
+                   if not data:
+                       return
+                   budget[0] -= len(data)
+               if not z:
+                   out, data = data, b""
+               else:
+                   out = z.decompress(data, max(1, min(1 << 20, budget[0])))
+                   data = z.unconsumed_tail
+                   budget[0] -= len(out)
+               if out:
+                   yield out
+
+
+   def said(chunks, kind):
+       """What wazuh-integratord wrote in a log, oldest first: ("2026/12/01 19:48:25", "INFO: Started (pid: 2260).")."""
+       mark = b" wazuh-integratord: " if kind == "log" else b'"tag":"wazuh-integratord"'
+       lines, rest = [], b""
+       for chunk in chunks:
+           chunk = rest + chunk
+           cut = chunk.rfind(b"\n") + 1
+           rest = chunk[cut:][-65536:]  # the line not ended yet: none of Wazuh's is longer
+           if mark in chunk[:cut]:
+               lines.extend(l for l in chunk[:cut].split(b"\n") if mark in l)
+       if mark in rest:
+           lines.append(rest)
+       out = []
+       for line in lines:
+           text = line.decode("utf-8", "replace")
+           if kind == "log":
+               m = re.match(r"(\d{4}/\d\d/\d\d \d\d:\d\d:\d\d) wazuh-integratord: (.*)\Z", text)
+               if m:
+                   out.append((m.group(1), m.group(2)))
+               continue
+           try:  # {"timestamp":"2026/12/01 19:48:25","tag":"wazuh-integratord","level":"info","description":"Started (pid: 2260)."}
+               j = json.loads(text)
+               if j["tag"] == "wazuh-integratord":
+                   out.append((j["timestamp"], "%s: %s" % (j["level"].upper(), j["description"])))
+           except (ValueError, KeyError, TypeError, AttributeError):
+               pass
+       return out
+
+
+   def near(at, start):
+       """Whether a log's time (local, to the second) is when a process that started at start wrote Started."""
+       try:
+           return start - 3 <= time.mktime(time.strptime(at, "%Y/%m/%d %H:%M:%S")) <= start + 60
+       except (ValueError, OverflowError):
+           return False
+
+
+   def after_start(pid, start):
+       """What wazuh-integratord wrote after it started as pid at start, oldest first; None if no log Wazuh keeps records that start."""
+       budget, files = [LOG_BUDGET], 0
+       for kind in ("log", "json"):
+           seen = []
+           found = logs(start, kind)
+           try:
+               for fd, gzipped in found:
+                   files += 1
+                   try:
+                       seen = said(chunks(fd, gzipped, budget), kind) + seen
+                   except zlib.error:
+                       pass  # not an archive Wazuh wrote: nothing in it counts
+                   for i in range(len(seen) - 1, -1, -1):
+                       if seen[i][1] == STARTED % pid and near(seen[i][0], start):
+                           after = []
+                           for _, text in seen[i + 1 :]:
+                               if text.startswith("INFO: Started (pid: "):
+                                   break
+                               after.append(text)
+                           return after
+                   if budget[0] <= 0 or files >= LOG_FILES:
+                       return None
+           finally:
+               found.close()
        return None
+
+
+   def enabled():
+       """Whether wazuh-integratord enabled custom-skirl at its last start, after ossec.conf last changed.
+
+       True, False, or None when no log says (not counted as wrong: the
+       connection check and the test alert tell); and the line that says so."""
+       try:
+           running = integratord()
+       except OSError as e:
+           return False, "cannot read %s (%s)" % (RUN, e.strerror)
+       if running is None:
+           return False, "wazuh-integratord is not running: restart the manager; if it stops again, %s says why" % OSSEC_LOG
+       pid, start = running
+       try:
+           if os.lstat(CONF).st_mtime > start + 1:
+               return False, "ossec.conf changed after wazuh-integratord last started: restart the manager"
+       except OSError:
+           pass
+       try:
+           after = after_start(pid, start)
+       except Refused as e:
+           return False, str(e)
+       except OSError as e:
+           return False, "cannot read %s (%s)" % (e.filename or LOGS, e.strerror)
+       since = time.strftime("%Y/%m/%d %H:%M:%S", time.localtime(start))
+       if after is None:
+           return None, (
+               "Cannot tell whether wazuh-integratord enabled custom-skirl: it has run since %s, and no log Wazuh still keeps records that start; "
+               "to be sure, run --check-connection, then send the test alert" % since
+           )
+       if ENABLING in after:
+           return True, "wazuh-integratord: Enabling integration for: '%s'" % NAME
+       if time.time() - start < ENABLE_WAIT and not any("'%s'" % NAME in text for text in after):
+           return False, "wazuh-integratord started %d s ago and has not said yet whether it enabled custom-skirl: run this again in two minutes" % max(0, time.time() - start)
+       return False, "wazuh-integratord did not enable custom-skirl when it last started, at %s: restart the manager; if it still does not, %s says why" % (since, OSSEC_LOG)
 
 
    def check_setup():
@@ -639,8 +894,11 @@ A custom integration on the Wazuh manager posts each alert from the level you pi
            if url.startswith("https:"):
                context, came_from = trust()
                say(context is not None, "certificates: %s" % came_from if context else came_from)
-       problem = enabled()
-       say(not problem, problem or "wazuh-integratord: Enabling integration for: '%s'" % NAME)
+       ok, line = enabled()
+       if ok is None:
+           print(line)  # nothing says it is wrong: said, not counted as wrong
+       else:
+           say(ok, line)
        print("OK" if not bad else "Not ready: fix what is wrong above.")
        return 0 if not bad else 1
 
@@ -732,7 +990,7 @@ A custom integration on the Wazuh manager posts each alert from the level you pi
    ```
 
    ```text
-   files: revision 6
+   files: revision 7
    ossec.conf: one custom-skirl block
    address: https://notify.example.com/wazuh
    token: a Skirl token
@@ -795,12 +1053,13 @@ To set it up again, with your values: **Open your setup** at the top of this pag
 <!-- generated:upgrades -->
 ## After an upgrade
 
-Wazuh’s files have a revision of their own, a number raised by one when their content changes and only then: the files above are revision 6. An upgrade of Skirl that leaves them as they are asks nothing of the Wazuh side. Each revision is listed with the steps above to repeat on files older than it; installing the current files once covers every revision since theirs.
+Wazuh’s files have a revision of their own, a number raised by one when their content changes and only then: the files above are revision 7. An upgrade of Skirl that leaves them as they are asks nothing of the Wazuh side. Each revision is listed with the steps above to repeat on files older than it; installing the current files once covers every revision since theirs.
 
 A topic’s **Send to this topic** tab says which revision the Wazuh files sending to it are and, unless they are the current one, the steps to repeat. Files say their revision from revision 5 on, and the setup check prints it first; older files say nothing, so the tab lists every revision for them.
 
 | Revision | What changed | Repeat |
 |---|---|---|
+| 7 | The setup check finds the integrator's start in the logs Wazuh rotates each night, so a day after a restart it no longer says Wrong on a working manager, nor tells you to restart it; when no log Wazuh still keeps records that start, it says it cannot tell, and how to be sure. Deliveries work as before, so ossec.conf's block, its token and the running manager are kept: no configure step, no restart. | Steps 1, 2 and 5 |
 | 6 | Words only: the comments name Help pages, not files in Skirl's repository, and the refusal of a token with dots says what the Send tab shows now. The files work as before, so ossec.conf's block, its token and the running manager are kept: no configure step, no restart. | Steps 1 and 2 |
 | 5 | Each delivery ends within its time however slowly a server answers, no redirect is followed, a plain http:// address to another machine is warned about, and the files tell Skirl which they are. | Steps 1, 2, 5 and 6 |
 | 4 | The configure step, run as root, never follows a link in /var/ossec/etc or /var/ossec/logs, and never writes into a file it did not make. | Steps 1 to 6 |
@@ -875,7 +1134,7 @@ The sample alert arrives as "Skirl's connection check from" and the manager's na
 
 ### Check the setup
 
-The first line is the files' revision. Each line after it says what was checked, or starts with `Wrong:`. The last line is `OK`, or `Not ready: fix what is wrong above.`
+The first line is the files' revision. Each line after it says what was checked, or starts with `Wrong:`. The last line is `OK`, or `Not ready: fix what is wrong above.` A line that starts with `Warning:` or `Cannot tell` is not counted as wrong.
 
 | Line | What to do |
 |---|---|
@@ -893,12 +1152,21 @@ The first line is the files' revision. Each line after it says what was checked,
 | `certificates: /etc/ssl/certs/ca-certificates.crt` | Nothing: the file Skirl's certificate is checked against (for an `https://` address only). |
 | `Wrong: no trusted certificates to check Skirl's with: …` | See [Certificates](#certificates). |
 | `Wrong: SSL_CERT_FILE is …, which has no certificates to read …` | The file named for the manager does not exist or holds no certificates: see [Certificates](#certificates). |
-| `wazuh-integratord: Enabling integration for: 'custom-skirl'` | Nothing: Wazuh started the integration. |
-| `Wrong: wazuh-integratord has not enabled custom-skirl: restart the manager, and look for ERROR lines in /var/ossec/logs/ossec.log` | Restart the manager. If it still says so, Wazuh's own log says why. |
+| `wazuh-integratord: Enabling integration for: 'custom-skirl'` | Nothing: Wazuh's integrator is running, it started the integration when it last started, and `ossec.conf` has not changed since ([Is the integration on?](#is-the-integration-on)). |
+| `Cannot tell whether wazuh-integratord enabled custom-skirl: it has run since …, and no log Wazuh still keeps records that start; …` | Not counted as wrong, and the check still ends `OK`: the integrator is running, but Wazuh no longer keeps the log of the day it started, usually because the manager has run for over a month. To be sure, run the connection check, then send the test alert from the last step: if it arrives, all is well. Do not restart the manager for this. |
+| `Wrong: wazuh-integratord is not running: restart the manager; if it stops again, /var/ossec/logs/ossec.log says why` | Restart the manager. If the integrator stops again, its lines in `ossec.log` say why. |
+| `Wrong: wazuh-integratord did not enable custom-skirl when it last started, at …: restart the manager; …` | Restart the manager. If it says so again, the `ERROR` line after `wazuh-integratord: INFO: Started` in `ossec.log` says why: the integration's files were not in `/var/ossec/integrations/` when it started, for example. |
+| `Wrong: wazuh-integratord started … s ago and has not said yet whether it enabled custom-skirl: …` | Wait: after it starts, the integrator waits up to 99 seconds for Wazuh's alerts before it starts any integration. Run the check again in two minutes. |
 | `Wrong: ossec.conf changed after wazuh-integratord last started: restart the manager` | Restart the manager, so it reads the new block. |
 | `Wrong: cannot read /var/ossec/logs/ossec.log (…)` | Run it as root on the manager. |
 | `Wrong: /var/ossec/etc/ossec.conf is a link, where Wazuh installs a file: …` and the other lines of [Files that are not as Wazuh installs them](#files-that-are-not-as-wazuh-installs-them) | The same as for the configure step. |
-| `Wrong: /var/ossec/logs/ossec.log is a link, where Wazuh writes its log: …`, `… is not a regular file, …` | Someone other than root replaced Wazuh's log. Look at what is there before anything else. |
+| `Wrong: /var/ossec/logs/ossec.log is a link, where Wazuh writes its log: …`, `… is not a regular file, …`, and the same for an old log in `/var/ossec/logs/wazuh/` or one of its folders (`… is a link, or not a folder, where Wazuh keeps its old logs: …`) | Someone other than root replaced Wazuh's log. Look at what is there before anything else. |
+
+### Is the integration on?
+
+Wazuh's integrator says whether it started the integration once, when it starts, in `/var/ossec/logs/ossec.log`. Wazuh moves that log aside every night just after midnight, and whenever it reaches 512 MB, into a folder for the month, such as `/var/ossec/logs/wazuh/2026/Dec/`, compressed (`ossec-01.log.gz` for the 1st, then `ossec-01-001.log.gz` and so on), and deletes those after 31 days. So a day after a restart, what the integrator said is in one of those files.
+
+The setup check takes the time the integrator started from the system, not from a log, and reads `ossec.log`, then the old logs of the day it started, the day before and the day after, and no others: only those can hold that start. When `ossec.conf` has changed since that time, the manager has not read the change, whatever the logs say. The check reads at most 256 MB in all, from at most 256 files, and never through a link. With `<log_format>json</log_format>` in `ossec.conf`, it reads `ossec.json` and its old logs the same way.
 
 ### Check the connection
 
