@@ -18,7 +18,7 @@ services:
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]
   skirl-docker:
-    image: ghcr.io/homelabza/skirl-docker:1.0.0-rc.4
+    image: ghcr.io/homelabza/skirl-docker:1.0.0-rc.5
     restart: unless-stopped
     depends_on: [socket-proxy]
     environment:

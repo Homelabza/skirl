@@ -329,7 +329,7 @@ func TestReleasePlanRefusesAStalePublishedList(t *testing.T) {
 		status   int
 		says     string
 	}{
-		{"1.0.0-rc.4 published and not listed", published("v1.0.0-rc.2", "v1.0.0-rc.3", "v1.0.0-rc.4"), 0, "GitHub has published 1.0.0-rc.4, older than 1.0.0"},
+		{"1.0.0-rc.5 published and not listed", published("v1.0.0-rc.2", "v1.0.0-rc.3", "v1.0.0-rc.4", "v1.0.0-rc.5"), 0, "GitHub has published 1.0.0-rc.5, older than 1.0.0"},
 		{"1.0.0-rc.2 listed and only a draft", []gitHubRelease{{Tag: "v1.0.0-rc.2", Draft: true}}, 0, "lists 1.0.0-rc.2 under versions, and GitHub has no published release of it"},
 		{"the API failing", published("v1.0.0-rc.2", "v1.0.0-rc.3"), 503, "cannot check scripts/release/published.json against GitHub"},
 	} {
@@ -351,14 +351,14 @@ func TestReleasePlanRefusesAStalePublishedList(t *testing.T) {
 	}
 	// Listed as GitHub has it: the tag of 1.0.0 goes ahead.
 	tr := newStepTree(t, "1.0.0")
-	tr.api.lists(published("v1.0.0-rc.2", "v1.0.0-rc.3", "v0.0.1-rc.1-not-a-version"))
+	tr.api.lists(published("v1.0.0-rc.2", "v1.0.0-rc.3", "v1.0.0-rc.4", "v0.0.1-rc.1-not-a-version"))
 	wantOutputs(t, "plan of v1.0.0", tr.run(t, plan, tag(tr)), map[string]string{"publish": "true", "version": "1.0.0"})
-	// This round's pull request: VERSION 1.0.0-rc.4, GitHub with 1.0.0-rc.2
-	// and 1.0.0-rc.3 published and 1.0.0-rc.1's draft (seen only by a token
+	// This round's pull request: VERSION 1.0.0-rc.5, GitHub with 1.0.0-rc.2
+	// to 1.0.0-rc.4 published and 1.0.0-rc.1's draft (seen only by a token
 	// that may push).
-	tr = newStepTree(t, "1.0.0-rc.4")
-	tr.api.lists(append(published("v1.0.0-rc.2", "v1.0.0-rc.3"), gitHubRelease{Tag: "v1.0.0-rc.1", Draft: true}))
-	wantOutputs(t, "the dry run of 1.0.0-rc.4", tr.run(t, plan, dry(tr)), map[string]string{"publish": "false", "version": "1.0.0-rc.4+dryrun.42"})
+	tr = newStepTree(t, "1.0.0-rc.5")
+	tr.api.lists(append(published("v1.0.0-rc.2", "v1.0.0-rc.3", "v1.0.0-rc.4"), gitHubRelease{Tag: "v1.0.0-rc.1", Draft: true}))
+	wantOutputs(t, "the dry run of 1.0.0-rc.5", tr.run(t, plan, dry(tr)), map[string]string{"publish": "false", "version": "1.0.0-rc.5+dryrun.42"})
 }
 
 // What the plan refuses before anything is published: a tag that is not v
