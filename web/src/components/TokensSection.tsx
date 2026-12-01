@@ -174,7 +174,7 @@ function TokenItem({ t, now, onSecret }: { t: Token; now: Date; onSecret: (t: To
               Revoke now
             </button>
             <button type="button" className="btn btn-ghost btn-small" onClick={() => setConfirm(false)}>
-              Keep
+              Cancel
             </button>
           </>
         ) : (

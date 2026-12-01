@@ -131,8 +131,8 @@ test('Delete in the menu asks, then removes the message for everyone', async () 
   const dialog = here.page.getByRole('alertdialog')
   await expect(dialog).toContainText('Delete this message?')
   await expect(dialog).toContainText('removed for everyone')
-  // Keep it: nothing happens.
-  await dialog.getByRole('button', { name: 'Keep it' }).click()
+  // Cancel: nothing happens.
+  await dialog.getByRole('button', { name: 'Cancel' }).click()
   await expect(dialog).toBeHidden()
   expect(await readState(here.page, id)).not.toBe(404)
 

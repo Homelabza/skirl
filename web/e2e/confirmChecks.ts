@@ -9,11 +9,13 @@
 // control that press brought up, with every change the page sends to the
 // server held (answered 503, written down), so nothing is changed; what
 // the app sends by itself that changes nothing kept is not counted. Each
-// danger button brought up must have a way back beside it, Cancel or Keep
-// (the app's two words for it), and that way back must send nothing and
-// leave the page as it was before the first press. A danger button shown
-// from the start (Delete topic, armed by typing the topic's name) must be
-// off. tools/confirmations.test.ts holds the source to the same, for the
+// danger button brought up must have a way back beside it, and it reads
+// Cancel, the app's one word for it (docs/specs/P1.md, section 1, decision
+// 2: it had five, Cancel, Keep, Keep it, "Keep it, pick another name" and
+// Keep them all); that way back must send nothing and leave the page as it
+// was before the first press. A danger button shown from the start (Delete
+// topic, armed by typing the topic's name) must be off.
+// tools/confirmations.test.ts holds the source to the same, for the
 // questions a press alone does not bring up (a save that would sign people
 // out, a name already taken, the tokens made before a password change).
 
@@ -31,6 +33,12 @@ const UNCHANGING = [/\/api\/v1\/auth\/activity$/, /\/api\/v1\/clients\/seen$/, /
  * answered here (refused), and not counted as a change.
  */
 const PREVIEW = /\/preview$/
+
+/**
+ * Words that offer a way back, whatever they say, so that one not called
+ * Cancel is found and refused, not taken for no way back at all.
+ */
+const WAY_BACK = /^(Cancel|Keep|Back|Close|Stay|No|Leave it|Don’t)\b/
 
 type Control = { id: number; name: string; nth: number; danger: boolean; disabled: boolean; fresh: boolean; inMain: boolean }
 type Step = { name: string; nth: number }
@@ -211,13 +219,14 @@ export async function walkConfirmations(ctx: BrowserContext, page: Page, origin:
       // One shown off, to be armed (a topic's Delete, on its tab): nothing asked yet.
       for (const d of fresh.filter((x) => x.danger && x.disabled)) found.standing.push(`${where}: "${d.name}", off until armed`)
       const danger = fresh.find((x) => x.danger && !x.disabled)
-      const way = fresh.find((x) => /^(Cancel|Keep)\b/.test(x.name) && !x.disabled)
+      const way = fresh.find((x) => x.name === 'Cancel' && !x.disabled) ?? fresh.find((x) => WAY_BACK.test(x.name) && !x.disabled)
       if (danger) {
         if (sent.length > 0) found.problems.push(`${where} sent ${sent.join(', ')} before asking "${danger.name}"`)
         if (!way) {
           found.confirmations.push(`${where} → "${danger.name}": no way back`)
-          found.problems.push(`${where} asks "${danger.name}" with no way back: no Cancel or Keep beside it`)
+          found.problems.push(`${where} asks "${danger.name}" with no way back: no Cancel beside it`)
         } else {
+          if (way.name !== 'Cancel') found.problems.push(`${where} → "${danger.name}": its way back reads "${way.name}", not Cancel`)
           const wayAt = held.length
           await press(way)
           const now = await page.evaluate(state)

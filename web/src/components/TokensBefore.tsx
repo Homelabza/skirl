@@ -68,7 +68,7 @@ export function TokensBefore({ tokens, onDone }: { tokens: Token[]; onDone: () =
           Revoke {picked.size === 1 ? 'this token' : `these ${picked.size}`}
         </button>
         <button type="button" className="btn btn-ghost btn-small" onClick={onDone}>
-          Keep them all
+          Cancel
         </button>
       </div>
     </div>
