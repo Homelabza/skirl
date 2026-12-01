@@ -15,6 +15,53 @@ file, and sets itself up from the browser.
 
 How to install it is at the end of these notes: [Installing](#installing).
 
+### Upgrading from 1.0.0-rc.3
+
+1.0.0-rc.4 is the last candidate before 1.0.0: no new features, and nothing
+a sender or a subscriber relies on changes. Upgrade as usual
+([Upgrading](docs/help/upgrading.md)). The one thing to do is for the Wazuh
+integration; nothing else needs doing. What you will notice:
+
+- **The Wazuh files are revision 7.** From the day after the manager last
+  started, the setup check said "Wrong: wazuh-integratord has not enabled
+  custom-skirl: restart the manager" on a manager that worked, because
+  Wazuh moves its log aside every night and the check read only today's.
+  Do not restart the manager for it. Revision 7 finds the integrator's
+  start in the logs Wazuh keeps, compressed or not, and in its JSON log
+  too; when no log still records that start, it says it cannot tell and how
+  to be sure (the connection check, then the test alert), and still ends
+  `OK`. A topic that Wazuh sends to says so on its **Send to this topic**
+  tab, with the steps to repeat: steps 1 and 2, putting the two files in
+  `/var/ossec/integrations/` again and giving them their owner and mode,
+  then step 5, the setup check. Keep ossec.conf's block, its token and the
+  running manager: no configure step and no restart. Revision 6 goes on
+  delivering alerts until then; only its setup check is wrong.
+- **Every Save waits for a change**: it is off until something in its form
+  changes, and off again once saved or put back. Four in Admin → Settings,
+  a topic's Settings, Quiet hours, a person's details, a template and
+  Rename were on with nothing changed. After **Customise** on a built-in
+  template, **Save** waits until the copy differs from it.
+- **Notifications blocked** say where to allow them for where Skirl runs:
+  added to a Mac's Dock, that is System Settings → Notifications, apart
+  from Safari's settings; installed Chrome and Edge apps and Chrome on
+  Android have steps of their own ([Phones](docs/help/phones.md)). A Dock
+  app turned on from now is listed as **Skirl app on Mac**.
+- **Admin → Diagnostics:** the button says **Check again**, as setup does,
+  and the line above the device list counts a browser that reported apart
+  from the devices ("0 devices, 2 people, 2 browsers without
+  notifications").
+- **Setup:** the setup token's command is the same everywhere, ending
+  `| tail -n 1`, so it prints only the newest token, the one that works.
+  Step 5 opened before a public address is saved says the QR code needs it
+  and goes to step 2, instead of a broken image.
+- **Smaller things:** what a command prints in Connect and the Send tab
+  wraps between words on a phone, as in Help; Help's search shows a line
+  from the start of its sentence; **Dismiss** in the inbox's banners and
+  **Clear** in the delivery log are outlined like the buttons beside them;
+  the install guide's systemd path downloads `skirl.service` from the
+  version's own tag; `skirl template show` for the built-in templates
+  names Help pages, not files in Skirl's source.
+
 ### Upgrading from 1.0.0-rc.2
 
 1.0.0-rc.3 is the polish round: no new features, and nothing a sender or a
@@ -387,7 +434,7 @@ integration; nothing else needs doing. What you will notice:
   proxies, admins' tokens) are worked out each time, from the same lists
   the page shows; only the database and push-services checks come from the
   last run. Opening Diagnostics never tries the push services by itself:
-  only **Run checks again** and the setup wizard do.
+  only **Check again** and the setup wizard do.
 - After setup, `/setup` (and **Run setup again**) shows every step done,
   with what was chosen.
 - Times read as people write them everywhere: "1 minute", "500 ms",
