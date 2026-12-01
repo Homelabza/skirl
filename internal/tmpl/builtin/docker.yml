@@ -1,13 +1,12 @@
-# The Docker companion (docs/specs/T1c.md; cmd/skirl-docker,
-# docs/help/docker.md): one notice per thing worth knowing about a
-# container, as internal/dockerwatch/notice.go writes it. A crash, an
-# out-of-memory kill, a failing health check or a restart loop is one
-# message per container and host, which its recovery replaces (one sequence
-# id), marked resolved. The companion sends only the kinds EVENTS turns on;
-# ?events= can leave out more. The first five are the Problems, on by
-# default; the rest are Activity, off by default and sent at the lowest
-# priority: things you or your tools do on purpose (docs/specs/T2.md,
-# section 4; web/src/topic/dockerCompanion.ts groups the tick boxes so).
+# Skirl's Docker companion (the Docker containers page of Help, in your
+# Skirl): one notice per thing worth knowing about a container, as the
+# companion sends it. A crash, an out-of-memory kill, a failing health
+# check or a restart loop is one message per container and host, which its
+# recovery replaces (one sequence id), marked resolved. The companion sends
+# only the kinds EVENTS turns on; ?events= can leave out more. The first
+# five are the Problems, on by default; the rest are Activity, off by
+# default and sent at the lowest priority: things you or your tools do on
+# purpose. The sender's page shows their tick boxes in these two groups.
 events:
   - {id: crash,        label: "Crashed",                   default: true}
   - {id: oom,          label: "Out of memory",             default: true}
