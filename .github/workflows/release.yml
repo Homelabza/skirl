@@ -130,6 +130,12 @@ jobs:
             if [ "$passed" -lt 1 ]; then
               echo "::error::Refusing: CI has not passed for $SHA on main. Wait for it (or re-run it), then re-run this workflow."; exit 1
             fi
+            # 5. scripts/release/published.json is what GitHub has published:
+            # every release before this one listed, nothing listed that is not
+            # (Help's Upgrading page goes back to the newest of them).
+            if ! go run ./scripts/release check-published "${tag#v}"; then
+              echo "::error::Refusing: scripts/release/published.json is not what GitHub has published (above). Correct it in a pull request, then tag again on main."; exit 1
+            fi
             version=${tag#v}
             publish=true
             go run ./scripts/release notes "$version" > /dev/null
@@ -139,6 +145,11 @@ jobs:
             publish=false
             echo "Dry run ($EVENT): nothing is pushed, attested or released."
             go run ./scripts/release notes > /dev/null # the newest CHANGELOG section reads
+            # Check 5 too, against the real releases and read-only, so a pull
+            # request proves it before a tag needs it.
+            if ! go run ./scripts/release check-published; then
+              echo "::error::scripts/release/published.json is not what GitHub has published (above): a tag of this tree would be refused."; exit 1
+            fi
           fi
           prerelease=false
           case "$version" in *-*) prerelease=true ;; esac

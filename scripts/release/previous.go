@@ -12,7 +12,9 @@ package main
 // page names the newest of them older than VERSION (PreviousVersion), where
 // helpfacts.json's "previous version" entries say. install-docs writes it,
 // with VERSION; TestInstallDocsAreCurrent and web/tools/helpVersions.test.ts
-// fail for any other.
+// fail for any other. The list is kept by hand, and release.yml's plan
+// refuses to release while it is not what GitHub has published
+// (checkpublished.go).
 
 import (
 	"encoding/json"
@@ -29,31 +31,38 @@ const publishedFile = "scripts/release/published.json"
 // MAJOR.MINOR.PATCH-rc.N), listed once, and none of those it lists as
 // never published.
 func ReadPublished(root string) ([]string, error) {
+	versions, _, err := readPublishedTable(root)
+	return versions, err
+}
+
+// readPublishedTable is published.json's versions and never (version: why),
+// checked as ReadPublished says.
+func readPublishedTable(root string) ([]string, map[string]string, error) {
 	b, err := os.ReadFile(filepath.Join(root, publishedFile)) //nolint:gosec // G304: the repository's own list
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	var table struct {
 		Versions []string          `json:"versions"`
 		Never    map[string]string `json:"never"`
 	}
 	if err := json.Unmarshal(b, &table); err != nil {
-		return nil, fmt.Errorf("%s: %w", publishedFile, err)
+		return nil, nil, fmt.Errorf("%s: %w", publishedFile, err)
 	}
 	seen := map[string]bool{}
 	for _, v := range table.Versions {
 		if _, _, err := parseRelease(v); err != nil || strings.HasPrefix(v, "v") {
-			return nil, fmt.Errorf("%s: %q is not a version the release workflow publishes (MAJOR.MINOR.PATCH or MAJOR.MINOR.PATCH-rc.N)", publishedFile, v)
+			return nil, nil, fmt.Errorf("%s: %q is not a version the release workflow publishes (MAJOR.MINOR.PATCH or MAJOR.MINOR.PATCH-rc.N)", publishedFile, v)
 		}
 		if seen[v] {
-			return nil, fmt.Errorf("%s lists %s twice", publishedFile, v)
+			return nil, nil, fmt.Errorf("%s lists %s twice", publishedFile, v)
 		}
 		if why, never := table.Never[v]; never {
-			return nil, fmt.Errorf("%s lists %s as published, and as never published (%s)", publishedFile, v, why)
+			return nil, nil, fmt.Errorf("%s lists %s as published, and as never published (%s)", publishedFile, v, why)
 		}
 		seen[v] = true
 	}
-	return table.Versions, nil
+	return table.Versions, table.Never, nil
 }
 
 // PreviousVersion is the version Help names for going back from version:
