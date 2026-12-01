@@ -1,0 +1,19 @@
+# What CodeQL reads (.github/workflows/codeql.yml).
+#
+# Test code is left out of the TypeScript analysis: the web app's and the
+# repository tools' unit tests (*.test.ts, *.test.tsx) and the browsers'
+# tests with their helpers (web/e2e). None of it ships, and it runs only in
+# jobs whose token can read and nothing more, with no secrets (ci.yml,
+# wazuh.yml, load.yml, security.yml); a pull request from a fork runs its
+# own copy of it in any case. What runs with write permissions or secrets
+# stays analysed: the workflows themselves (the actions analysis), the
+# release's Go programs (scripts/), and what the image's build runs of the
+# web app (web/src, web/vite.config.ts and the build's own files in
+# web/tools).
+#
+# Go is not affected: CodeQL leaves Go's tests (_test.go) out unless told
+# to read them, and paths-ignore does not apply to a language it builds.
+paths-ignore:
+  - '**/*.test.ts'
+  - '**/*.test.tsx'
+  - web/e2e

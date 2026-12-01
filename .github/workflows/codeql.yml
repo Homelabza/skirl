@@ -1,7 +1,13 @@
 name: CodeQL
 
-# Code scanning of the Go code and the web app's TypeScript, on every change
-# and once a week, so new queries run without a push.
+# Code scanning of the Go code, the web app's TypeScript and the workflows
+# themselves, on every change and once a week, so new queries run without a
+# push. What each reads: .github/codeql/codeql-config.yml (test code is left
+# out of the TypeScript analysis).
+#
+# A pull request fails "No new alert of high severity or above" when its
+# analysis finds an alert of high or critical severity that its base branch
+# has neither open nor dismissed (CONTRIBUTING.md, "Code scanning").
 #
 # GitHub keeps the results only when the repository is public (or has GitHub
 # Code Security). While it is private, the analysis still runs and its
@@ -40,6 +46,9 @@ jobs:
             build-mode: manual
           - language: javascript-typescript
             build-mode: none
+          # The workflows and what their steps run, read as YAML.
+          - language: actions
+            build-mode: none
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Clear what an earlier run left
@@ -66,6 +75,7 @@ jobs:
         with:
           languages: ${{ matrix.language }}
           build-mode: ${{ matrix.build-mode }}
+          config-file: ./.github/codeql/codeql-config.yml
 
       # package web embeds web/dist; its content is not Go code, so a
       # stand-in will do.
@@ -95,3 +105,58 @@ jobs:
       - name: Leave nothing behind
         if: always()
         run: bash "$GITHUB_WORKSPACE/scripts/ci/cleanup.sh" --check
+
+  # The analyses above upload and wait until GitHub has processed them, so
+  # the pull request's alerts are there to read. Nothing of the pull
+  # request's is checked out or run here: only GitHub's answers are read.
+  new-alerts:
+    name: No new alert of high severity or above
+    needs: analyze
+    if: github.event_name == 'pull_request'
+    runs-on: ${{ fromJSON(vars.RUNS_ON || '"ubuntu-latest"') }}
+    timeout-minutes: 5
+    permissions:
+      security-events: read # the alerts of the pull request and of its base branch
+    steps:
+      - name: The pull request's alerts against its base branch's
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          BASE: ${{ github.event.pull_request.base.ref }}
+          CATEGORIES: /language:go /language:javascript-typescript /language:actions
+        run: |
+          set -euo pipefail
+          api="repos/$GITHUB_REPOSITORY/code-scanning"
+          if [ "$(gh api "repos/$GITHUB_REPOSITORY" --jq .private)" = true ]; then
+            echo "The repository is private: CodeQL printed its findings in each analysis's log instead of uploading them, so there are no alerts to compare."
+            exit 0
+          fi
+          # This commit's analyses, one per language, or the alerts read
+          # below could be an earlier push's.
+          have=$(gh api --paginate "$api/analyses?ref=refs/pull/$PR/merge&sha=$GITHUB_SHA&per_page=100" --jq '.[].category')
+          for c in $CATEGORIES; do
+            if ! grep -qxF -- "$c" <<< "$have"; then
+              echo "::error::The $c analysis of $GITHUB_SHA is not in code scanning yet: run this job again once it is."
+              exit 1
+            fi
+          done
+          # Known: open on the base branch, or dismissed (with its reason).
+          # An alert fixed there and found again here counts as new.
+          known=$( { gh api --paginate "$api/alerts?ref=refs/heads/$BASE&state=open&per_page=100" --jq '.[].number'
+                     gh api --paginate "$api/alerts?ref=refs/heads/$BASE&state=dismissed&per_page=100" --jq '.[].number'; } )
+          found=$(gh api --paginate "$api/alerts?ref=refs/pull/$PR/merge&state=open&per_page=100" \
+            --jq '.[] | select(.rule.security_severity_level == "high" or .rule.security_severity_level == "critical")
+                  | [.number, .rule.security_severity_level, .rule.id, .most_recent_instance.location.path, .most_recent_instance.location.start_line, .html_url] | @tsv')
+          new=0
+          while IFS=$'\t' read -r n severity rule path line url; do
+            [ -n "$n" ] || continue
+            if grep -qxF -- "$n" <<< "$known"; then continue; fi
+            new=$((new + 1))
+            echo "::error::New code scanning alert $n ($severity): $rule at $path:$line, $url"
+            echo "- [$n]($url) ($severity): \`$rule\` at \`$path:$line\`" >> "$GITHUB_STEP_SUMMARY"
+          done <<< "$found"
+          if [ "$new" -gt 0 ]; then
+            echo "$new new code scanning alert(s) of high severity or above. Fix each, or, if it cannot happen, the owner dismisses it with the reason (CONTRIBUTING.md, \"Code scanning\"); then run this job again."
+            exit 1
+          fi
+          echo "No new code scanning alert of high severity or above: every one this pull request's analysis found is open or dismissed on $BASE."
