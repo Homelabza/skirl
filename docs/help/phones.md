@@ -50,7 +50,7 @@ The foot of the sidebar shows the same at a glance ("This browser is receiving",
 
 Tapping it opens the message in Skirl. A newer version of the same message replaces the notification of the one before ([Replacing a message](message-features.md#replacing-a-message)).
 
-## What "received" means
+## What “received” means
 
 **Sent** means the browser's push service (Google's, Mozilla's or Apple's) took the notification for the device. **Received** means the notification arrived on the device and Skirl's code there told Skirl so. A device that is off, or a computer whose browser is closed, stays at sent until it next connects. An opened message lists each of your devices with how far its notification got: [Delivery and the delivery log](delivery.md).
 

@@ -14,7 +14,7 @@ There are no lines at all when:
 
 The message itself is always in the inbox, whatever its lines say.
 
-## How "received" is confirmed
+## How “received” is confirmed
 
 A notification carries a one-time code, sealed inside the push so that only the device can read it. When the notification reaches the device, Skirl's code there sends the code back to Skirl first, before anything else it does with it. Only then does the line turn **received**, and the device turns **Receiving** in **Settings → Devices**. If a step after that fails, the line says so too: [Shown, but Skirl's code on the device failed](#shown-but-skirls-code-on-the-device-failed).
 

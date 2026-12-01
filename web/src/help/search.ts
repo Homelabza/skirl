@@ -10,18 +10,33 @@ import type { HelpPage } from './pages.ts'
 // the query starts a word somewhere in it (its page's title, its heading or
 // its text: "rate limit" finds "Rate limits", "restart" finds "restarted").
 // A result is the page, the heading and the line that matches best, and
-// opens at that heading.
+// opens at that heading. Code and tables are searched too, but the line
+// shown is always words: a sentence, or one cell of a table row, never a
+// line of code or a row's cells run together.
+
+/** A line of a section: prose (a paragraph, a list item, a quote), a table row with its cells apart (head: the table's header), or a line of code. */
+export type HelpLine = { text: string; kind: 'prose' } | { text: string; kind: 'row'; cells: string[]; head: boolean } | { text: string; kind: 'code' }
 
 /** A section of a page: under one heading, up to the next. */
-export type HelpSection = { page: HelpPage; title: string; heading: string; anchor: string; lines: string[] }
+export type HelpSection = { page: HelpPage; title: string; heading: string; anchor: string; lines: HelpLine[] }
 
 export type HelpResult = { page: HelpPage; title: string; heading: string; anchor: string; line: string }
+
+/** A table row's cells, each as it reads; none for a table's rule. */
+export function cellsOf(line: string): string[] {
+  const s = line.trim()
+  if (/^\|?\s*:?-{3,}/.test(s)) return []
+  return s
+    .replace(/^\||\|$/g, '')
+    .split('|')
+    .map(plain)
+    .filter(Boolean)
+}
 
 /** A line of Markdown as it reads: no emphasis, links as their text, a table row's cells apart. */
 export function plain(line: string): string {
   let s = line.trim()
-  if (/^\|?\s*:?-{3,}/.test(s)) return '' // a table's rule
-  if (s.startsWith('|')) s = s.replace(/^\||\|$/g, '').split('|').map((c) => c.trim()).filter(Boolean).join(' · ')
+  if (s.startsWith('|')) s = cellsOf(s).join(' · ')
   return s
     .replace(/^>\s?/, '')
     .replace(/^(?:[-*+]|\d+\.)\s+/, '')
@@ -37,8 +52,11 @@ export function sectionsOf(page: HelpPage, title: string, markdown: string): Hel
   const count = new Map<string, number>()
   let cur: HelpSection = { page, title, heading: title, anchor: '', lines: [] }
   let fenced = false
+  let inTable = false
   for (const raw of markdown.replace(/<!--[\s\S]*?-->/g, '').split('\n')) {
     const t = raw.trim()
+    const head = !inTable
+    inTable = !fenced && t.startsWith('|')
     if (t.startsWith('```') || t.startsWith('~~~')) {
       fenced = !fenced
       continue
@@ -57,8 +75,17 @@ export function sectionsOf(page: HelpPage, title: string, markdown: string): Hel
       cur = { page, title, heading: text, anchor: n > 0 ? `${s}-${n}` : s, lines: [] }
       continue
     }
-    const line = fenced ? t : plain(raw)
-    if (line) cur.lines.push(line)
+    if (fenced) {
+      if (t) cur.lines.push({ text: t, kind: 'code' })
+      continue
+    }
+    if (t.startsWith('|')) {
+      const cells = cellsOf(t)
+      if (cells.length > 0) cur.lines.push({ text: cells.join(' · '), kind: 'row', cells, head })
+      continue
+    }
+    const line = plain(raw)
+    if (line) cur.lines.push({ text: line, kind: 'prose' })
   }
   out.push(cur)
   return out
@@ -138,11 +165,41 @@ export function marks(text: string, words: string[][]): Piece[] {
   return out
 }
 
+/** How many of the words a text holds. */
+function holds(text: string, words: string[][]): number {
+  return words.filter((w) => has(text, w)).length
+}
+
+/**
+ * The line a result shows: the sentence, or the one cell of a table row,
+ * that holds the most of the words, a sentence before a cell when they hold
+ * as many; never a line of code. When none holds any (the words are in the
+ * heading, or only in code), the section's first sentence; failing that,
+ * the widest cell of its table's first row under the header; '' when it
+ * has neither. A table's header is searched, never shown.
+ */
+export function excerpt(lines: HelpLine[], words: string[][]): string {
+  let best = ''
+  let score = 0
+  for (const l of lines) {
+    const texts = l.kind === 'prose' ? [l.text] : l.kind === 'row' && !l.head ? l.cells : []
+    for (const t of texts) {
+      // Twice the words a text holds, and one more for a sentence.
+      const n = holds(t, words) * 2 + (l.kind === 'prose' ? 1 : 0)
+      if (n > score && n > 1) [best, score] = [t, n]
+    }
+  }
+  if (best) return best
+  const first = lines.find((l) => l.kind === 'prose')
+  if (first) return first.text
+  const row = lines.find((l) => l.kind === 'row' && !l.head)
+  return row?.kind === 'row' ? row.cells.reduce((a, b) => (b.length > a.length ? b : a), '') : ''
+}
+
 /**
  * The sections a query finds, best first: every word in the heading, then
  * in the page's title, then the most lines that hold every word; the line
- * shown is the one that holds the most of the words (the heading when none
- * does). At most limit.
+ * shown is excerpt's (the heading when there is none). At most limit.
  */
 export function searchHelp(sections: HelpSection[], q: string, limit = 40): HelpResult[] {
   const words = queryWords(q)
@@ -151,28 +208,24 @@ export function searchHelp(sections: HelpSection[], q: string, limit = 40): Help
   sections.forEach((s, order) => {
     const inHeading = words.filter((w) => has(s.heading, w)).length
     const inTitle = words.filter((w) => has(s.title, w)).length
-    let best = ''
     let bestCount = 0
     let full = 0
     const found = new Set<number>()
-    for (const line of s.lines) {
+    for (const { text } of s.lines) {
       const n = words.reduce((acc, w, i) => {
-        if (!has(line, w)) return acc
+        if (!has(text, w)) return acc
         found.add(i)
         return acc + 1
       }, 0)
       if (n === words.length) full++
-      if (n > bestCount) {
-        best = line
-        bestCount = n
-      }
+      if (n > bestCount) bestCount = n
     }
     words.forEach((w, i) => {
       if (has(s.heading, w) || has(s.title, w)) found.add(i)
     })
     if (found.size < words.length) return
     const score = (inHeading === words.length ? 1000 : 0) + (inTitle === words.length ? 500 : 0) + Math.min(full, 20) * 10 + inHeading * 5 + bestCount
-    scored.push({ r: { page: s.page, title: s.title, heading: s.heading, anchor: s.anchor, line: best || s.heading }, score, order })
+    scored.push({ r: { page: s.page, title: s.title, heading: s.heading, anchor: s.anchor, line: excerpt(s.lines, words) || s.heading }, score, order })
   })
   scored.sort((a, b) => b.score - a.score || a.order - b.order)
   return scored.slice(0, limit).map((x) => x.r)

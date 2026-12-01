@@ -4,7 +4,7 @@
 **Set this up** in the app: **Connect a system → Python** walks you through it, and each topic’s **Send to this topic** tab has the same steps for that topic. The code there is filled in with this server’s address, the topic and the token.
 <!-- end:setup -->
 
-A few lines send a message from a Python script, with Python's standard library only: nothing to install.
+A few lines send a message from a Python script.
 
 ## Setting it up
 
@@ -61,7 +61,8 @@ urllib.error.HTTPError: HTTP Error 401: Unauthorized
 - **401 Unauthorized**: the token is wrong, revoked or expired. Make a new one with **New token**, or **Rotate**, and paste it in again.
 - **403 Forbidden**: the token may not send to this topic: it is limited to another one, the topic name is misspelled, or there is no token in the request.
 - **404 Not Found**: the address is not a topic's: your server's address, a `/` and the topic name, nothing after it.
-- **413**: the text or file is larger than this server takes. **429 Too Many Requests**: too many messages too fast, or too many failed sign-ins from this address: [Rate limits](rate-limits.md).
+- **413 Request Entity Too Large**: the text or file is larger than this server takes: [Attachments: limits](message-features.md#limits).
+- **429 Too Many Requests**: too many messages too fast, or too many failed sign-ins from this address: [Rate limits](rate-limits.md).
 - `urllib.error.URLError` with no status (a name that cannot be found, a refused connection, a timeout): this machine cannot reach the address.
 - `CERTIFICATE_VERIFY_FAILED`: Python does not trust the server's certificate. A server with a certificate from your own authority needs that authority's file named in `SSL_CERT_FILE` when the script runs.
 

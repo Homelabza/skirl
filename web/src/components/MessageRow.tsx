@@ -10,6 +10,7 @@ import { effectivePriority, statusText } from '../lib/priority.ts'
 import { formatTime } from '../lib/time.ts'
 import { ownFile } from '../lib/attachments.ts'
 import { copy } from '../lib/clipboard.ts'
+import { emojiText } from '../lib/emojiText.ts'
 import { externalPicture, useExternalImages } from '../lib/externalImages.ts'
 import { AttachmentView } from './AttachmentView.tsx'
 import { DeleteMessage } from './DeleteMessage.tsx'
@@ -53,7 +54,7 @@ export function MessageRow({ message: m, expanded, onToggle, showTopic = true, w
   const emoji = m.emoji ?? []
   const codes = new Set(emoji.map((e) => e.tag))
   const labels = (m.tags ?? []).filter((t) => !codes.has(t))
-  const chars = emoji.map((e) => e.char).join(' ')
+  const chars = emojiText(emoji.map((e) => e.char).join(' '))
   // The publisher's icon: from this server always; from another site only
   // with "Load pictures from other sites" on, over HTTPS (section 8).
   const external = useExternalImages()
