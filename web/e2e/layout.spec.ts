@@ -18,9 +18,11 @@
 
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { type Browser, request as apiRequest, type Locator, type Page } from '@playwright/test'
+import { codeBoxProblems } from './codeBoxes.ts'
 import { walkConfirmations } from './confirmChecks.ts'
 import { contrastProblems } from './contrastChecks.ts'
 import { copyButtonProblems } from './copyButtons.ts'
+import { emptySpaceProblems } from './emptySpace.ts'
 import { startSkirl } from './firstload.ts'
 import { axe, expect, test, watch } from './helpers.ts'
 import { GO_STYLE_TIME } from '../src/lib/duration.ts'
@@ -69,6 +71,8 @@ function routes(): string[] {
     '/settings/password',
     '/connect',
     '/connect?sender=curl',
+    // Step 3 for a sender with short steps: the card no taller than they are.
+    '/connect?sender=curl&topic=backups',
     '/connect?sender=grafana&topic=alerts-uptime',
     // T1b: Any webhook, with a body caught for the template builder.
     '/connect?sender=webhook&topic=alerts-uptime',
@@ -227,8 +231,9 @@ const tally = { measured: 0, sampled: 0 }
 
 async function check(page: Page, where: string, desktop: boolean) {
   const found = [...(await page.evaluate(layoutProblems, { desktop })), ...(desktop ? await page.evaluate(sidebarProblems) : [])]
-  // Every Copy drawn one way (e2e/copyButtons.ts).
-  for (const more of [copyButtonProblems]) found.push(...(await page.evaluate(more)))
+  // Every Copy drawn one way, no box much taller than its content, code
+  // boxes naming their language as Help does.
+  for (const more of [copyButtonProblems, emptySpaceProblems, codeBoxProblems]) found.push(...(await page.evaluate(more)))
   // No time as Go writes it ("1m0s"), but on the help page of the template
   // functions, which read and write Go's forms as ntfy's do (tools/helpTimes.test.ts).
   if (!where.startsWith('/help/template-functions')) found.push(...(await page.evaluate(goStyleTimes, GO_STYLE_TIME.source)).map((t) => `a time as Go writes it, ${t}`))

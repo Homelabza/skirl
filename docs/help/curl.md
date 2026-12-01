@@ -13,7 +13,7 @@ One command sends a message to a topic: the quickest way to try Skirl, and all a
 <!-- generated:steps -->
 One command, for a quick try or a script that already has curl.
 
-```shell
+```sh
 curl https://notify.example.com/backups \
   -H "Authorization: Bearer tk_replace_with_your_token" \
   -H "Title: Nightly backup finished" \

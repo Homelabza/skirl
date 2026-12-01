@@ -194,6 +194,11 @@
   padding-left: 22px;
 }
 
+/* Another way to do the step above it, under that step's box. */
+.send-step-or {
+  margin: 14px 0 0;
+}
+
 .send-steps .send-fields {
   margin-top: 8px;
   padding: 4px 14px;

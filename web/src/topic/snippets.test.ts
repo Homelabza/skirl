@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { describe, expect, it } from 'vitest'
-import { appriseURL, copyText, EXAMPLE, hostOf, SNIPPETS, type SnippetParams } from './snippets.ts'
+import { fenceLanguage } from '../help/fence.ts'
+import { appriseURL, copyText, EXAMPLE, hostOf, numberedSteps, type Rendered, SNIPPETS, type SnippetParams } from './snippets.ts'
+import { WAZUH_LEVELS, WEBHOOKS } from './webhookSnippets.ts'
 
 const p: SnippetParams = { server: 'https://notify.example.com', topic: 'backups', token: 'tk_abc', username: 'ann' }
 
@@ -65,5 +67,28 @@ describe('snippets', () => {
       expect(text, id).toContain(EXAMPLE.title)
       expect(text, id).toContain(EXAMPLE.message)
     }
+  })
+})
+
+// The polish round before 1.0.0: the curl, Shell and Apprise boxes said
+// "shell", where Help, Docker's steps and the inbox say "sh".
+describe('every sender’s code boxes', () => {
+  const languages = (r: Rendered): string[] =>
+    r.kind === 'code' ? [r.language] : r.kind === 'steps' ? r.steps.flatMap((s) => [s.code?.language, s.held].filter((l): l is string => !!l)) : []
+  const all = [...SNIPPETS.map((s) => s.render(p)), ...WEBHOOKS.flatMap((h) => WAZUH_LEVELS.map((level) => h.render({ ...p, events: '', level })))]
+
+  it('name their language as Help’s code blocks do', () => {
+    const found = all.flatMap(languages)
+    expect(found).toContain('sh')
+    for (const l of found) expect(fenceLanguage(`lang-${l}`), l).toBe(l)
+  })
+
+  it('number Docker’s two forms of compose.yml as one step', () => {
+    const docker = WEBHOOKS.find((h) => h.id === 'docker')!.render({ ...p, events: '' })
+    if (docker.kind !== 'steps') throw new Error('Docker has steps')
+    const steps = numberedSteps(docker.steps)
+    expect(steps[0].alternatives.map((s) => s.text)).toEqual(['Or the simple form, which gives the companion the socket itself:'])
+    expect(steps.map((s) => s.n)).toEqual([1, 2, 3, 4])
+    expect(steps[1].step.text).toBe('Start it, in that folder:')
   })
 })

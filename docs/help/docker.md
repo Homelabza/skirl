@@ -58,7 +58,7 @@ An optional companion container watches Docker’s events and posts the ones wor
 
    ```
 
-2. Or the simple form, which gives the companion the socket itself:
+   Or the simple form, which gives the companion the socket itself:
 
    ```yaml
    # Skirl's Docker companion (docs/help/docker.md), the simple form: it reads
@@ -84,13 +84,13 @@ An optional companion container watches Docker’s events and posts the ones wor
 
    ```
 
-3. Start it, in that folder:
+2. Start it, in that folder:
 
    ```sh
    docker compose up -d
    ```
 
-4. Check it: it reaches Docker and Skirl, sends nothing, and lists what it watches.
+3. Check it: it reaches Docker and Skirl, sends nothing, and lists what it watches.
 
    ```sh
    docker compose exec skirl-docker /skirl-docker check
@@ -106,7 +106,7 @@ An optional companion container watches Docker’s events and posts the ones wor
    OK
    ```
 
-5. See a message: a container that crashes at once arrives as "skirl-crash-test crashed":
+4. See a message: a container that crashes at once arrives as "skirl-crash-test crashed":
 
    ```sh
    docker run --rm --name skirl-crash-test busybox:1.37 sh -c 'exit 3'

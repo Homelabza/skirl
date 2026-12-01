@@ -13,7 +13,7 @@ Apprise sends notifications to many services from one kind of address, a URL. Gi
 <!-- generated:steps -->
 The URL works anywhere Apprise takes one; Apprise sees the token by its tk_ prefix.
 
-```shell
+```sh
 apprise -t "Nightly backup finished" -b "pve-01 → offsite. 14 VMs, no errors." \
   "ntfys://tk_replace_with_your_token@notify.example.com/apprise"
 ```

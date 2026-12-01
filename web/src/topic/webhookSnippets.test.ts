@@ -157,7 +157,7 @@ describe('no placeholder token can be copied, from any sender', () => {
     // The steps without the token stay: starting it, checking it.
     expect(shown.steps.find((s) => s.code?.text === 'docker compose up -d')).toBeTruthy()
     const curl = SNIPPETS[0].render({ ...p, token: NO_TOKEN })
-    expect(withoutPlaceholder(curl)).toEqual({ kind: 'code', language: 'shell', text: '', held: true })
+    expect(withoutPlaceholder(curl)).toEqual({ kind: 'code', language: 'sh', text: '', held: true })
   })
 })
 

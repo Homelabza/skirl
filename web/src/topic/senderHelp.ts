@@ -33,7 +33,7 @@ export function setupLine(id: SenderId): string {
   const { r } = exampleSteps(id)
   const what =
     r.kind === 'code'
-      ? r.language === 'shell'
+      ? r.language === 'sh'
         ? 'The command there is'
         : 'The code there is'
       : r.kind === 'steps' && r.steps.some((s) => s.code)

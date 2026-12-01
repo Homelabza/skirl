@@ -41,6 +41,19 @@ export type Step = {
    * step's words still point at something drawn (RC1, item 3).
    */
   held?: string
+  /** Another way to do the step before it ("Or the simple form"): drawn under that step, with no number of its own. */
+  alternative?: true
+}
+
+/** The steps as they are numbered: each with the alternatives drawn under it. */
+export function numberedSteps(steps: Step[]): { n: number; step: Step; alternatives: Step[] }[] {
+  const out: { n: number; step: Step; alternatives: Step[] }[] = []
+  for (const s of steps) {
+    const last = out.at(-1)
+    if (s.alternative && last) last.alternatives.push(s)
+    else out.push({ n: out.length + 1, step: s, alternatives: [] })
+  }
+  return out
 }
 
 export type SnippetId = 'curl' | 'shell' | 'python' | 'apprise' | 'uptime-kuma' | 'home-assistant'
@@ -148,7 +161,7 @@ export const SNIPPETS: Snippet[] = [
     usesToken: true,
     render: (p) => ({
       kind: 'code',
-      language: 'shell',
+      language: 'sh',
       text: [
         `curl ${topicURL(p)} \\`,
         `  -H ${q(`Authorization: Bearer ${p.token}`)} \\`,
@@ -168,7 +181,7 @@ export const SNIPPETS: Snippet[] = [
     usesToken: true,
     render: (p) => ({
       kind: 'code',
-      language: 'shell',
+      language: 'sh',
       text: [
         `# The token. A SKIRL_TOKEN set in the environment (crontab, systemd unit, .env) wins; then the next line can go.`,
         `SKIRL_TOKEN="\${SKIRL_TOKEN:-${p.token}}"`,
@@ -221,7 +234,7 @@ export const SNIPPETS: Snippet[] = [
     usesToken: true,
     render: (p) => ({
       kind: 'code',
-      language: 'shell',
+      language: 'sh',
       text: `apprise -t ${q(EXAMPLE.title)} -b ${q(EXAMPLE.message)} \\\n  ${q(appriseURL(p))}`,
     }),
     arrives: () => EXAMPLE,

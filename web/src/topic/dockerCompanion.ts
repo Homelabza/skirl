@@ -130,6 +130,7 @@ function steps(p: WebhookParams): Step[] {
     {
       text: 'Or the simple form, which gives the companion the socket itself:',
       code: { language: 'yaml', text: companionCompose(p, 'simple') },
+      alternative: true,
     },
     { text: 'Start it, in that folder:', code: { language: 'sh', text: 'docker compose up -d' } },
     {
