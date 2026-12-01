@@ -4,7 +4,7 @@ How `homelabza/skirl` becomes public: the owner's steps in order, each with its 
 
 The public repository is a new one, made from a single commit of the finished tree ([RC1](../specs/RC1.md), section 6, the owner's decision of 2026-11-29). Today's repository is renamed and stays private as the archive. Nothing of the old history, its pull requests, its branches or its CI runs is published. The old history names the runners' label and the owner's live server, carries the owner's own e-mail address in the last three commits made by merging in the web interface, and the runs' logs name the self-hosted runners; a fresh repository carries none of it.
 
-It went public on 2026-11-30 by these steps. Where GitHub answered otherwise than this page first said, the step now says what it answered, and the order is the one that worked on GitHub's free plan: a private repository there refuses settings 4, 10 and 11, so they are applied in the minutes after it becomes public (step 9).
+It went public on 2026-11-30 by these steps. Where GitHub answered otherwise than this page first said, the step now says what it answered, and the order is the one that worked on GitHub's free plan: a private repository there refuses settings 4, 10 and 11, so they are applied in the minutes after it becomes public (step 9). The first tag, `v1.0.0-rc.1`, was built and never published: its release run's last check refused the signature, because the documented command spelled the organisation `homelabza` and the signature `Homelabza` (step 10). `1.0.0-rc.2` is the release candidate to publish.
 
 ## Why settings, not the workflows
 
@@ -212,9 +212,9 @@ scripts/check-going-public.sh
 
 Expect every line to pass but 15 (`cannot check`: nothing published yet).
 
-### 10. Tag v1.0.0-rc.1
+### 10. Tag v1.0.0-rc.2
 
-The tag needs a new push to `main` through a pull request first. The release workflow's plan job refuses a tag unless CI passed for the tagged commit on `main` (`release.yml`: a run with `event=push` and `branch=main`). Step 7 deleted that run, and `ci.yml` has no manual trigger: it runs only on a push to `main` and on pull requests. So make a change by pull request (setting 11 refuses a direct push): its CI is the first on GitHub's runners, and merging it pushes a new commit to `main`, whose CI is the run the tag needs. Then check it passed:
+The tag needs a new push to `main` through a pull request first. The release workflow's plan job refuses a tag unless CI passed for the tagged commit on `main` (`release.yml`: a run with `event=push` and `branch=main`). Step 7 deleted that run, and `ci.yml` has no manual trigger: it runs only on a push to `main` and on pull requests. So make a change by pull request (setting 11 refuses a direct push): its CI is the first on GitHub's runners, and merging it pushes a new commit to `main`, whose CI is the run the tag needs. For `v1.0.0-rc.2` that pull request is the one that raised `VERSION` to `1.0.0-rc.2`. Then check it passed:
 
 ```sh
 gh run list --repo homelabza/skirl --workflow ci.yml --branch main --event push --limit 1
@@ -225,34 +225,38 @@ Expect `completed` and `success`, for the commit at the tip of `main`. Then, in 
 ```sh
 git pull --ff-only
 cat VERSION
-git tag v1.0.0-rc.1 origin/main
-git push origin refs/tags/v1.0.0-rc.1
+git tag v1.0.0-rc.2 origin/main
+git push origin refs/tags/v1.0.0-rc.2
 gh run list --repo homelabza/skirl --workflow release.yml --limit 1
 ```
 
-Expect `1.0.0-rc.1`, then a `release.yml` run for the tag, on GitHub's runners. Tag only now: artifact attestations work only in public repositories on GitHub Free, Pro and Team ([actions/attest-build-provenance](https://github.com/actions/attest-build-provenance)). Its plan job refuses unless the tag is `vMAJOR.MINOR.PATCH-rc.N`, equals `v` + `VERSION`, names a commit on `main`, and CI passed for that commit on `main` (above). Then it builds everything twice and compares, pushes both images under `1.0.0-rc.1` alone, attests them and the archives, makes a draft release marked as a pre-release, and checks what it published with the documented commands. Only the owner can push the tag (setting 10).
+Expect `1.0.0-rc.2`, then a `release.yml` run for the tag, on GitHub's runners. Tag only now: artifact attestations work only in public repositories on GitHub Free, Pro and Team ([actions/attest-build-provenance](https://github.com/actions/attest-build-provenance)). Its plan job refuses unless the tag is `vMAJOR.MINOR.PATCH-rc.N`, equals `v` + `VERSION`, names a commit on `main`, and CI passed for that commit on `main` (above). Then it builds everything twice and compares, pushes both images under `1.0.0-rc.2` alone, attests them and the archives, makes a draft release marked as a pre-release, and checks what it published with the documented commands. Only the owner can push the tag (setting 10).
+
+**`v1.0.0-rc.1`, built and never published.** The owner pushed it on 2026-12-01. Its run built and compared everything, pushed both images under `1.0.0-rc.1`, attested them and the archives and made the draft release; then its last job, "Verify the published files and image with the documented commands", failed at the first archive: `Error: verifying with issuer "sigstore.dev"`. The command's `--cert-identity` was `https://github.com/homelabza/skirl/.github/workflows/release.yml@refs/tags/v1.0.0-rc.1`, and the certificate's identity is `https://github.com/Homelabza/skirl/.github/workflows/release.yml@refs/tags/v1.0.0-rc.1`: the organisation is `Homelabza`, with a capital H, as GitHub names it, and `gh attestation verify` compares the identity letter for letter, where git, `--repo`, the API and GitHub's web addresses all ignore case. The same command with `Homelabza` passes. So its draft was never published, and `promote.yml` never ran for it; its images are in the packages under `1.0.0-rc.1` and become visible when the packages are made public (step 11), with no release that names them. Since `1.0.0-rc.2`, `release.yml` and `promote.yml` build the identity from GitHub's own names for the server and the repository (`${{ github.server_url }}/${{ github.repository }}`) instead of writing it out, the documents write `Homelabza`, and `scripts/release/ci_supplychain_test.go` (`TestSignerIdentityNamesTheOwnerAsGitHubDoes`) fails on any `--cert-identity` or `--signer-workflow` in the repository that does not name the owner exactly so.
+
+Why the private rehearsal did not catch it: there, the release workflow ran only as a dry run (step 4), which builds and checks the files but publishes and attests nothing, so its verify job, the only one that runs `gh attestation verify`, does not run (`if: needs.plan.outputs.publish == 'true'`). A private repository on GitHub's free plan cannot make attestations at all, so until the first tag of the public repository there was no certificate to compare the identity with. The tests compared the commands with each other and with the identity as the tests themselves wrote it, in the same lower case, and every other use of the name ignores case, so nothing else could fail on it.
 
 ### 11. Check the draft release and the published images
 
 ```sh
-gh release view v1.0.0-rc.1 --repo homelabza/skirl --json isDraft,isPrerelease,assets --jq '{isDraft, isPrerelease, assets: [.assets[].name]}'
+gh release view v1.0.0-rc.2 --repo homelabza/skirl --json isDraft,isPrerelease,assets --jq '{isDraft, isPrerelease, assets: [.assets[].name]}'
 ```
 
-Expect `"isDraft": true`, `"isPrerelease": true`, and the archives for every platform, `SHA256SUMS` and the SBOM. Now setting 15: both packages exist, private, as every new package is ("When you first publish a package, the default visibility is private"); make each public and give only `skirl` Actions access. Then, as anyone would:
+Expect `"isDraft": true`, `"isPrerelease": true`, and the archives for every platform, `SHA256SUMS` and the SBOM. Now setting 15: both packages exist, private, as every new package is ("When you first publish a package, the default visibility is private"); allow public packages in the organisation, make each public and give only `skirl` Actions access. Then, as anyone would:
 
 ```sh
-docker buildx imagetools inspect ghcr.io/homelabza/skirl:1.0.0-rc.1
-docker buildx imagetools inspect ghcr.io/homelabza/skirl-docker:1.0.0-rc.1
-gh attestation verify oci://ghcr.io/homelabza/skirl:1.0.0-rc.1 --repo homelabza/skirl --cert-identity https://github.com/homelabza/skirl/.github/workflows/release.yml@refs/tags/v1.0.0-rc.1 --source-ref refs/tags/v1.0.0-rc.1 --deny-self-hosted-runners
-gh attestation verify oci://ghcr.io/homelabza/skirl-docker:1.0.0-rc.1 --repo homelabza/skirl --cert-identity https://github.com/homelabza/skirl/.github/workflows/release.yml@refs/tags/v1.0.0-rc.1 --source-ref refs/tags/v1.0.0-rc.1 --deny-self-hosted-runners
+docker buildx imagetools inspect ghcr.io/homelabza/skirl:1.0.0-rc.2
+docker buildx imagetools inspect ghcr.io/homelabza/skirl-docker:1.0.0-rc.2
+gh attestation verify oci://ghcr.io/homelabza/skirl:1.0.0-rc.2 --repo homelabza/skirl --cert-identity https://github.com/Homelabza/skirl/.github/workflows/release.yml@refs/tags/v1.0.0-rc.2 --source-ref refs/tags/v1.0.0-rc.2 --deny-self-hosted-runners
+gh attestation verify oci://ghcr.io/homelabza/skirl-docker:1.0.0-rc.2 --repo homelabza/skirl --cert-identity https://github.com/Homelabza/skirl/.github/workflows/release.yml@refs/tags/v1.0.0-rc.2 --source-ref refs/tags/v1.0.0-rc.2 --deny-self-hosted-runners
 docker buildx imagetools inspect ghcr.io/homelabza/skirl:latest
 ```
 
-Expect three platforms (linux amd64, arm64, arm/v7) for each image, both attestations verified, and no `latest` (nor `1`, `1.0`): a pre-release moves no tag. Check a downloaded archive the same way ([Checking a download](../install.md#checking-a-download), with `v1.0.0-rc.1`). The script now passes on every line. Publish the draft (Releases → the draft → **Publish release**) when the install below works: `promote.yml` then runs and moves no tag, as it is a pre-release, and the release becomes immutable (setting 13).
+Expect three platforms (linux amd64, arm64, arm/v7) for each image, both attestations verified, and no `latest` (nor `1`, `1.0`): a pre-release moves no tag. Check a downloaded archive the same way ([Checking a download](../install.md#checking-a-download), with `v1.0.0-rc.2`). The script now passes on every line. Publish the draft (Releases → the draft → **Publish release**) when the install below works: `promote.yml` then runs and moves no tag, as it is a pre-release, and the release becomes immutable (setting 13).
 
 ### 12. Install from them
 
-Follow `docs/testing/release-candidate.md`: `1.0.0-rc.1` from the published image into an empty folder on the owner's server, beside the test install, and what to check there.
+Follow `docs/testing/release-candidate.md`: `1.0.0-rc.2` from the published image into an empty folder on the owner's server, beside the test install, and what to check there.
 
 ## The settings
 
@@ -455,14 +459,14 @@ gh api -X PUT repos/homelabza/skirl/automated-security-fixes
 
 ### 15. The images are public and belong to this repository
 
-The install guide names `ghcr.io/homelabza/skirl` and `ghcr.io/homelabza/skirl-docker`. A new package is private; each must be public, and linked to this repository so that only its workflows may write it. For each image, the package's **Package settings**: under **Manage Actions access**, only `skirl`; under **Danger Zone**, **Change visibility** → **Public**. "Once you make a package public, you cannot make it private again" ([Configuring a package's access control and visibility](https://docs.github.com/en/packages/learn-github-packages/configuring-a-packages-access-control-and-visibility)). Step 11.
+The install guide names `ghcr.io/homelabza/skirl` and `ghcr.io/homelabza/skirl-docker`. A new package is private; each must be public, and linked to this repository so that only its workflows may write it. First the organisation must allow public packages: **Organization settings → Packages → Package creation → Public**. Without it the package's page shows "Setting is disabled by organization administrators." Then, for each image, the package's **Package settings**: under **Manage Actions access**, only `skirl`; under **Danger Zone**, **Change visibility** → **Public**. "Once you make a package public, you cannot make it private again" ([Configuring a package's access control and visibility](https://docs.github.com/en/packages/learn-github-packages/configuring-a-packages-access-control-and-visibility)). Step 11.
 
 ```sh
 gh api orgs/homelabza/packages/container/skirl --jq '{visibility, repository: .repository.full_name}'
 gh api orgs/homelabza/packages/container/skirl-docker --jq '{visibility, repository: .repository.full_name}'
 ```
 
-`"visibility": "public"` and `"repository": "homelabza/skirl"`. This needs a classic token with `read:packages` (`gh auth refresh -h github.com -s read:packages`); before the first release there is nothing to see, which the script reports as "cannot check" ([packages API](https://docs.github.com/en/rest/packages/packages#get-a-package-for-an-organization)). A package linked to the archive (step 1) shows `"repository": "homelabza/skirl-history"`: link it to the new repository. Who else may write them is by hand, below.
+`"visibility": "public"` and `"repository": "Homelabza/skirl"` (GitHub's own capitalisation of the organisation; the script compares the names ignoring case). This needs a classic token with `read:packages` (`gh auth refresh -h github.com -s read:packages`); before the first release there is nothing to see, which the script reports as "cannot check" ([packages API](https://docs.github.com/en/rest/packages/packages#get-a-package-for-an-organization)). A package linked to the archive (step 1) shows `"repository": "Homelabza/skirl-history"`: link it to the new repository. Who else may write them is by hand, below.
 
 ## In the tree (CI9)
 

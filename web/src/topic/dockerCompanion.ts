@@ -13,7 +13,7 @@ import type { EventGroup, WebhookParams, WebhookSnippet } from './webhookSnippet
  * and the tag VERSION gives the install guide's (written by
  * `go run ./scripts/release install-docs`).
  */
-export const COMPANION_IMAGE = 'ghcr.io/homelabza/skirl-docker:1.0.0-rc.1'
+export const COMPANION_IMAGE = 'ghcr.io/homelabza/skirl-docker:1.0.0-rc.2'
 
 /**
  * The socket proxy of the safer form, pinned by its multi-platform digest

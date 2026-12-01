@@ -169,6 +169,8 @@ jobs:
     name: Race detector (store, hub, auth, rate limiter, push, settings, diagnostics, API, server, CLI, compat)
     needs: web
     runs-on: ${{ fromJSON(vars.RUNS_ON || '"ubuntu-latest"') }}
+    # About 65 minutes on GitHub's runners, nearly all of it the 50 runs.
+    timeout-minutes: 75
     env:
       # The race detector needs cgo on Linux. Tests only; release builds stay cgo-free.
       CGO_ENABLED: "1"
@@ -188,11 +190,12 @@ jobs:
           go test -race -count=1 ./internal/store/ ./internal/hub/ ./internal/auth/ ./internal/ratelimit/
           ./internal/push/ ./internal/settings/ ./internal/diagnostics/ ./internal/api/ ./internal/server/
           ./cmd/skirl/ ./test/compat/
-      # The tests that open a stream, and those of a device's state while
-      # everything else is written to it, 50 times: an ordering fault that
-      # fails one run in hundreds shows here, not in a review (the T4
-      # round's, and the RC1 round's lost refusal).
-      - name: Stream tests and a device's state, 50 times
+      # The tests that open a stream, the API's other tests of an order
+      # under load (one sender's flood and another's publish), and those of
+      # a device's state while everything else is written to it, 50 times:
+      # an ordering fault that fails one run in hundreds shows here, not in
+      # a review (the T4 round's, and the RC1 round's lost refusal).
+      - name: Stream tests, the render slots' order and a device's state, 50 times
         run: make race-streams
       - name: Leave nothing behind
         if: always()

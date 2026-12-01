@@ -1,0 +1,6 @@
+# The tests in internal/api, other than the stream tests, of an order under
+# load: CI's race job runs them 50 times with the stream tests (make
+# race-streams), so an ordering fault that fails one run in hundreds shows
+# before a review. TestRepeatedTestsExist keeps every name here a test of
+# this package.
+TestSEC1_TMPL1_OneSenderStarvesTemplatePublishes

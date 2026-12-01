@@ -17,7 +17,7 @@ docker compose up -d
 For a container started without Compose, fetch the image, remove the container (its volume, with the data, stays) and start it again with the same line you started it with, the same ports, volume and variables:
 
 ```sh
-docker pull ghcr.io/homelabza/skirl:1.0.0-rc.1
+docker pull ghcr.io/homelabza/skirl:1.0.0-rc.2
 ```
 
 ```sh
@@ -25,7 +25,7 @@ docker rm -f skirl
 ```
 
 ```sh
-docker run -d --name skirl -p 8080:8080 -v skirl-data:/data ghcr.io/homelabza/skirl:1.0.0-rc.1
+docker run -d --name skirl -p 8080:8080 -v skirl-data:/data ghcr.io/homelabza/skirl:1.0.0-rc.2
 ```
 
 The image's tag decides what an upgrade fetches. `1` (the install guide's from 1.0.0 on) is the newest 1.x, so it never jumps to 2.0.0 by itself; `latest` is the newest of all. They move to a new release only once all its checks have passed and it has been published. A full version such as `1.0.0` never changes: to upgrade, change it to the new version first. The tags: [Images and tags](../install.md#images-and-tags).
@@ -161,7 +161,7 @@ In Docker:
 docker exec skirl /skirl version
 ```
 
-A build made from a copy of the repository that is not exactly a version's own says so with `+` and its commit, as in `1.0.0-rc.1+97140aeda559`.
+A build made from a copy of the repository that is not exactly a version's own says so with `+` and its commit, as in `1.0.0-rc.2+97140aeda559`.
 
 ## What a version number tells you
 

@@ -93,13 +93,15 @@ race: web
 	CGO_ENABLED=1 go test -race -count=1 ./internal/store/ ./internal/hub/ ./internal/auth/ ./internal/ratelimit/ \
 		./internal/push/ ./internal/settings/ ./internal/diagnostics/ ./internal/api/ ./internal/server/ ./cmd/skirl/ ./test/compat/
 
-## race-streams: the internal/api tests that open a stream (internal/api/testdata/stream_tests.txt) and the internal/push
-## tests of a device's state while everything else is written (internal/push/testdata/repeat_tests.txt), 50 times under the
-## race detector, so an ordering fault that fails one run in hundreds shows up (needs cgo and web/dist; CI's race job runs it)
+## race-streams: the internal/api tests that open a stream (internal/api/testdata/stream_tests.txt) and its other tests of
+## an order under load (internal/api/testdata/repeat_tests.txt), and the internal/push tests of a device's state while
+## everything else is written (internal/push/testdata/repeat_tests.txt), 50 times under the race detector, so an ordering
+## fault that fails one run in hundreds shows up (needs cgo and web/dist; CI's race job runs it)
 STREAM_TESTS = $(shell grep -v '^\#' internal/api/testdata/stream_tests.txt | paste -sd'|' -)
+API_REPEAT_TESTS = $(shell grep -v '^\#' internal/api/testdata/repeat_tests.txt | paste -sd'|' -)
 PUSH_REPEAT_TESTS = $(shell grep -v '^\#' internal/push/testdata/repeat_tests.txt | paste -sd'|' -)
 race-streams:
-	CGO_ENABLED=1 go test -race -count=50 -timeout 60m -run '^($(STREAM_TESTS))$$' ./internal/api/
+	CGO_ENABLED=1 go test -race -count=50 -timeout 60m -run '^($(STREAM_TESTS)|$(API_REPEAT_TESTS))$$' ./internal/api/
 	CGO_ENABLED=1 go test -race -count=50 -timeout 30m -run '^($(PUSH_REPEAT_TESTS))$$' ./internal/push/
 
 ## compat: the ntfy-compatibility suite against Skirl, started in-process
