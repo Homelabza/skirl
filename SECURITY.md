@@ -86,6 +86,12 @@ What Skirl does by default, and what CI checks on every change
   may: see "What the proxy logs" in `docs/reverse-proxy.md`.
 - No telemetry and no update check (see the README's privacy section).
 - `govulncheck` and `npm audit` run on every change and weekly.
+- GitHub scans the repository: CodeQL reads the Go code, the web app's
+  TypeScript and the workflows on every change and weekly, and a pull
+  request that adds an alert of high severity or above fails; secret
+  scanning, with push protection, reads every push; Dependabot raises an
+  alert for each dependency with a published vulnerability, and proposes
+  updates weekly.
 
 A backup made with `skirl backup` holds the password hashes, the hashed
 tokens and the push keys (the private one in clear): keep it as safe as the
