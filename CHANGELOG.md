@@ -15,10 +15,30 @@ file, and sets itself up from the browser.
 
 How to install it is at the end of these notes: [Installing](#installing).
 
+### Upgrading from 1.0.0-rc.4
+
+1.0.0-rc.5 has no new features, and nothing a sender or a subscriber
+relies on changes. Upgrade as usual ([Upgrading](docs/help/upgrading.md));
+nothing needs doing. What changes:
+
+- **Templates on a 32-bit system** (the linux/arm/v7 image and archive, as
+  on a Raspberry Pi with a 32-bit system): a number beyond the 32-bit range
+  given to `slice` or `index`, or written in a template where a whole number
+  is wanted, now does what it does on the 64-bit builds: it is refused, or
+  held to the largest number. Before, only its low 32 bits counted, so
+  `slice .items 0 "4294967297"` gave one item.
+- **Template arithmetic:** a number beyond the 64-bit range, infinity or
+  NaN turned into a whole number is the largest or the smallest number
+  (NaN is 0), the same on every platform; on amd64 all of them gave the
+  smallest.
+- **The release:** `1`, `1.0` and `latest` move to a release's images only
+  once both images' attestations, the server's and the Docker companion's,
+  have verified. A failed check moves neither.
+
 ### Upgrading from 1.0.0-rc.3
 
-1.0.0-rc.4 is the last candidate before 1.0.0: no new features, and nothing
-a sender or a subscriber relies on changes. Upgrade as usual
+1.0.0-rc.4 has no new features, and nothing a sender or a subscriber
+relies on changes. Upgrade as usual
 ([Upgrading](docs/help/upgrading.md)). The one thing to do is for the Wazuh
 integration; nothing else needs doing. What you will notice:
 
