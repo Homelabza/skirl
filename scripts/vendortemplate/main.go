@@ -15,6 +15,11 @@
 //     can be held to an allocation budget.
 //   - A {{range}} over a dict sorts its keys with fmtsort.SortCheck, which
 //     checks the deadline as it sorts.
+//   - Integers on a 32-bit build (linux/arm/v7): index refuses an index
+//     beyond the list however many bits it has (Go's check looked at the low
+//     32, so index 4294967297 was index 1), and a number written in the
+//     template for an int argument is held to int's range instead of keeping
+//     its low bits, as Skirl's own functions hold theirs (funcs.toInt).
 //
 // The same approach as ntfy v2.38.2's template/gotext (which has the first
 // two); the changes here are written for Skirl. Each is an exact text
@@ -87,6 +92,8 @@ var changes = map[string][]change{
 				"\t\tif err := check(iface); err != nil {\n\t\t\ts.errorf(\"can't print %s: %w\", n, err)\n\t\t}\n\t}\n"},
 		{"\t\tom := fmtsort.Sort(val)\n",
 			"\t\tom := fmtsort.SortCheck(val, s.checkStop) // skirl: a long sort stops at the deadline too\n"},
+		{"\t\tvalue := reflect.New(typ).Elem()\n\t\tvalue.SetInt(n.Int64)\n",
+			"\t\tvalue := reflect.New(typ).Elem()\n\t\tvalue.SetInt(fitInt(typ, n.Int64)) // skirl: held to typ's range, not its low bits\n"},
 		{"func (s *state) printValue(n parse.Node, v reflect.Value) {\n\ts.at(n)\n",
 			"func (s *state) printValue(n parse.Node, v reflect.Value) {\n\ts.at(n)\n" +
 				"\tif s.tmpl.option.emptyMissing && missingOrNil(v) { // skirl\n\t\treturn\n\t}\n"},
@@ -106,6 +113,13 @@ var changes = map[string][]change{
 				"func missingOrNil(v reflect.Value) bool {\n" +
 				"\tfor v.IsValid() && (v.Kind() == reflect.Interface || v.Kind() == reflect.Pointer) {\n" +
 				"\t\tif v.IsNil() {\n\t\t\treturn true\n\t\t}\n\t\tv = v.Elem()\n\t}\n\treturn !v.IsValid()\n}\n\n" +
+				"// fitInt is x held to the range of typ, a signed integer type: on a\n" +
+				"// 32-bit build a number written for an int argument that does not fit is\n" +
+				"// int's nearest end, not its low 32 bits. (skirl)\n" +
+				"func fitInt(typ reflect.Type, x int64) int64 {\n" +
+				"\tif typ.Bits() == 64 {\n\t\treturn x\n\t}\n" +
+				"\thi := int64(1)<<(typ.Bits()-1) - 1\n" +
+				"\treturn min(max(x, -hi-1), hi)\n}\n\n" +
 				"// ExecuteTemplate applies the template associated with t that has the given name"},
 	},
 	"funcs.go": {
@@ -115,6 +129,8 @@ var changes = map[string][]change{
 				"// thousands of long texts takes longer than a render may. (skirl)\n" +
 				"func Eq(arg1 reflect.Value, arg2 ...reflect.Value) (bool, error) {\n\treturn eq(arg1, arg2...)\n}\n\n" +
 				"func builtins() FuncMap {\n"},
+		{"\tif x < 0 || int(x) < 0 || int(x) > cap {\n",
+			"\tif x < 0 || x > int64(cap) { // skirl: every bit of x, not int(x)'s low 32 on a 32-bit build\n"},
 	},
 	"option.go": {
 		{"type option struct {\n\tmissingKey missingKeyAction\n}",

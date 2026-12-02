@@ -2,6 +2,7 @@
 
 import type { Piece } from '../lib/highlight.ts'
 import { slug } from '../lib/slug.ts'
+import { withoutComments } from './comments.ts'
 import type { HelpPage } from './pages.ts'
 
 // Searching Help (docs/specs/T2.md, section 3), in the browser: every
@@ -84,7 +85,7 @@ export function sectionsOf(page: HelpPage, title: string, markdown: string): Hel
   // (not code, a list item or a quote) goes on with that line's sentence.
   let intro: Prose | undefined
   let afterCode = false
-  for (const raw of markdown.replace(/<!--[\s\S]*?-->/g, '').split('\n')) {
+  for (const raw of withoutComments(markdown).split('\n')) {
     const t = raw.trim()
     const head = !inTable
     inTable = !fenced && t.startsWith('|')

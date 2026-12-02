@@ -214,6 +214,17 @@ func missingOrNil(v reflect.Value) bool {
 	return !v.IsValid()
 }
 
+// fitInt is x held to the range of typ, a signed integer type: on a
+// 32-bit build a number written for an int argument that does not fit is
+// int's nearest end, not its low 32 bits. (skirl)
+func fitInt(typ reflect.Type, x int64) int64 {
+	if typ.Bits() == 64 {
+		return x
+	}
+	hi := int64(1)<<(typ.Bits()-1) - 1
+	return min(max(x, -hi-1), hi)
+}
+
 // ExecuteTemplate applies the template associated with t that has the given name
 // to the specified data object and writes the output to wr.
 // If an error occurs executing the template or writing its output,
@@ -1066,7 +1077,7 @@ func (s *state) evalInteger(typ reflect.Type, n parse.Node) reflect.Value {
 	s.at(n)
 	if n, ok := n.(*parse.NumberNode); ok && n.IsInt {
 		value := reflect.New(typ).Elem()
-		value.SetInt(n.Int64)
+		value.SetInt(fitInt(typ, n.Int64)) // skirl: held to typ's range, not its low bits
 		return value
 	}
 	s.errorf("expected integer; found %s", n)

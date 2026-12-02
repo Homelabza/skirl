@@ -104,7 +104,7 @@ func TestSEC1_DATA2_ForgottenCaptureStaysInDatabaseFile(t *testing.T) {
 	if err := s.StartCapture(ctx, topic.ID, 1000, 0); err != nil {
 		t.Fatal(err)
 	}
-	const secret = "sk_live_capturedwebhooksecret91"
+	const secret = "made-up-captured-webhook-secret-91"
 	kept, err := s.AddCaptured(ctx, topic.ID, 10, "application/json", []byte(`{"alert":"disk","api_key":"`+secret+`"}`))
 	if err != nil || !kept {
 		t.Fatalf("AddCaptured = %v, %v", kept, err)

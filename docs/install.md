@@ -72,7 +72,7 @@ grep -Ec '^SKIRL_SETUP_TOKEN=[0-9a-f]{64}$' .env
 ```yaml
 services:
   skirl:
-    image: ghcr.io/homelabza/skirl:1.0.0-rc.4
+    image: ghcr.io/homelabza/skirl:1.0.0-rc.5
     container_name: skirl
     restart: unless-stopped
     env_file:
@@ -245,7 +245,7 @@ proxy
 # creates the first admin.
 services:
   skirl:
-    image: ghcr.io/homelabza/skirl:1.0.0-rc.4
+    image: ghcr.io/homelabza/skirl:1.0.0-rc.5
     container_name: skirl
     restart: unless-stopped
     env_file:
@@ -392,7 +392,7 @@ grep -Ec '^(SKIRL_BASE_URL=https://notify.example.com|SKIRL_SETUP_TOKEN=[0-9a-f]
 # creates the first admin.
 services:
   skirl:
-    image: ghcr.io/homelabza/skirl:1.0.0-rc.4
+    image: ghcr.io/homelabza/skirl:1.0.0-rc.5
     container_name: skirl
     restart: unless-stopped
     env_file:
@@ -542,7 +542,7 @@ grep -Ec '^(SKIRL_BASE_URL=https://notify.example.com|SKIRL_SETUP_TOKEN=[0-9a-f]
 ```yaml
 services:
   skirl:
-    image: ghcr.io/homelabza/skirl:1.0.0-rc.4
+    image: ghcr.io/homelabza/skirl:1.0.0-rc.5
     container_name: skirl
     restart: unless-stopped
     env_file:
@@ -721,7 +721,7 @@ grep -Ec '^(SKIRL_BASE_URL=https://notify.example.com|SKIRL_SETUP_TOKEN=[0-9a-f]
 ```yaml
 services:
   skirl:
-    image: ghcr.io/homelabza/skirl:1.0.0-rc.4
+    image: ghcr.io/homelabza/skirl:1.0.0-rc.5
     container_name: skirl
     restart: unless-stopped
     env_file:
@@ -844,9 +844,9 @@ Skirl as a program on Linux, run by systemd as its own user, with its data in `/
 <!-- run -->
 ```sh
 mkdir -p ~/skirl-install && cd ~/skirl-install
-curl -fsSLO https://github.com/homelabza/skirl/releases/download/v1.0.0-rc.4/skirl_1.0.0-rc.4_linux_amd64.tar.gz
-curl -fsSLO https://github.com/homelabza/skirl/releases/download/v1.0.0-rc.4/SHA256SUMS
-curl -fsSLO https://raw.githubusercontent.com/homelabza/skirl/v1.0.0-rc.4/deploy/skirl.service
+curl -fsSLO https://github.com/homelabza/skirl/releases/download/v1.0.0-rc.5/skirl_1.0.0-rc.5_linux_amd64.tar.gz
+curl -fsSLO https://github.com/homelabza/skirl/releases/download/v1.0.0-rc.5/SHA256SUMS
+curl -fsSLO https://raw.githubusercontent.com/homelabza/skirl/v1.0.0-rc.5/deploy/skirl.service
 ```
 
 <!-- check -->
@@ -856,15 +856,15 @@ sha256sum --ignore-missing -c SHA256SUMS
 
 <!-- output -->
 ```text
-skirl_1.0.0-rc.4_linux_amd64.tar.gz: OK
+skirl_1.0.0-rc.5_linux_amd64.tar.gz: OK
 ```
 
 **2. Install the binary.**
 
 <!-- run -->
 ```sh
-tar -xzf skirl_1.0.0-rc.4_linux_amd64.tar.gz
-sudo install -m 0755 skirl_1.0.0-rc.4_linux_amd64/skirl /usr/local/bin/skirl
+tar -xzf skirl_1.0.0-rc.5_linux_amd64.tar.gz
+sudo install -m 0755 skirl_1.0.0-rc.5_linux_amd64/skirl /usr/local/bin/skirl
 ```
 
 <!-- check -->
@@ -874,7 +874,7 @@ skirl version | head -1
 
 <!-- output -->
 ```text
-skirl 1.0.0-rc.4
+skirl 1.0.0-rc.5
 ```
 
 **3. Make its user and its service.** [`deploy/skirl.service`](../deploy/skirl.service) runs it as the user `skirl` with systemd's sandboxing, its data in `/var/lib/skirl`, listening on `127.0.0.1:8080`.
@@ -990,21 +990,21 @@ sha256sum --ignore-missing -c SHA256SUMS
 
 (On macOS: `shasum -a 256 --ignore-missing -c SHA256SUMS`.) It prints `OK` for each file you have.
 
-Each archive and image also carries a build-provenance attestation: proof, signed by GitHub, that it was built on GitHub's own machines by this repository's release workflow, run for that version's tag. With the [GitHub CLI](https://cli.github.com) 2.68 or newer signed in, and your version in place of `1.0.0-rc.4`:
+Each archive and image also carries a build-provenance attestation: proof, signed by GitHub, that it was built on GitHub's own machines by this repository's release workflow, run for that version's tag. With the [GitHub CLI](https://cli.github.com) 2.68 or newer signed in, and your version in place of `1.0.0-rc.5`:
 
 ```sh
-gh attestation verify skirl_1.0.0-rc.4_linux_amd64.tar.gz --repo homelabza/skirl --cert-identity https://github.com/Homelabza/skirl/.github/workflows/release.yml@refs/tags/v1.0.0-rc.4 --source-ref refs/tags/v1.0.0-rc.4 --deny-self-hosted-runners
-gh attestation verify oci://ghcr.io/homelabza/skirl:1.0.0-rc.4 --repo homelabza/skirl --cert-identity https://github.com/Homelabza/skirl/.github/workflows/release.yml@refs/tags/v1.0.0-rc.4 --source-ref refs/tags/v1.0.0-rc.4 --deny-self-hosted-runners
+gh attestation verify skirl_1.0.0-rc.5_linux_amd64.tar.gz --repo homelabza/skirl --cert-identity https://github.com/Homelabza/skirl/.github/workflows/release.yml@refs/tags/v1.0.0-rc.5 --source-ref refs/tags/v1.0.0-rc.5 --deny-self-hosted-runners
+gh attestation verify oci://ghcr.io/homelabza/skirl:1.0.0-rc.5 --repo homelabza/skirl --cert-identity https://github.com/Homelabza/skirl/.github/workflows/release.yml@refs/tags/v1.0.0-rc.5 --source-ref refs/tags/v1.0.0-rc.5 --deny-self-hosted-runners
 ```
 
-`--cert-identity` takes only the release workflow, `release.yml`, run for the tag `v1.0.0-rc.4`, compared whole: an attestation made by another workflow of the repository, or by this one on a branch or another tag, fails. Copy it as it is: it is compared letter for letter, so the organisation must be `Homelabza`, with a capital H, as GitHub names it in the signature (the other names here, `--repo` and the image's, may be in lower case). `--source-ref` checks that the run was started from that tag, and `--deny-self-hosted-runners` refuses an attestation made on any machine but GitHub's. Each prints `Verification succeeded!` and what it checked, or why it failed. The release runs the same commands on what it has just published.
+`--cert-identity` takes only the release workflow, `release.yml`, run for the tag `v1.0.0-rc.5`, compared whole: an attestation made by another workflow of the repository, or by this one on a branch or another tag, fails. Copy it as it is: it is compared letter for letter, so the organisation must be `Homelabza`, with a capital H, as GitHub names it in the signature (the other names here, `--repo` and the image's, may be in lower case). `--source-ref` checks that the run was started from that tag, and `--deny-self-hosted-runners` refuses an attestation made on any machine but GitHub's. Each prints `Verification succeeded!` and what it checked, or why it failed. The release runs the same commands on what it has just published.
 
-Each release also has an SBOM (`skirl_1.0.0-rc.4_sbom.spdx.json`): every Go module and web package Skirl is built from.
+Each release also has an SBOM (`skirl_1.0.0-rc.5_sbom.spdx.json`): every Go module and web package Skirl is built from.
 
 The archives are reproducible: the release builds each one twice, from the tagged commit, in the Node and Go images the `Dockerfile` names by digest, and stops if the two differ. You can build them the same way and compare your `SHA256SUMS` with the release's. With Git and Docker, in a copy of the repository at the tag, this writes them into `out`:
 
 ```sh
-scripts/release/build-in-images.sh 1.0.0-rc.4 out
+scripts/release/build-in-images.sh 1.0.0-rc.5 out
 ```
 
 Every archive and both images carry `THIRD_PARTY_NOTICES.md` (in the images, `/usr/share/doc/skirl/` with Skirl's `LICENSE`): every Go module, web package and font in Skirl, with its licence.
@@ -1013,7 +1013,7 @@ Every archive and both images carry `THIRD_PARTY_NOTICES.md` (in the images, `/u
 
 `ghcr.io/homelabza/skirl`: `latest` and `1` follow the newest 1.x release, `1.0` the newest 1.0.x, and `1.0.0` stays that release. Which tags exist when: a version's own tag (`1.0.0-rc.1`, `1.0.0`) from the moment its release run publishes it, and `1.0`, `1` and `latest` only from 1.0.0 on, since they never point at a release candidate; so this guide names a release candidate's own version, and `1` from 1.0.0 on. Images exist for amd64, arm64 and arm/v7 (32-bit Raspberry Pi OS). The image runs as an unprivileged user (65532), keeps its data in `/data`, checks its own health, and has no shell: the command-line tools run inside it ([Running a command](help/commands.md#running-a-command)). Its settings: [Configuration variables](help/configuration.md).
 
-A new release's image appears first under its own version (`1.0.1`) alone. `1.0`, `1` and `latest` move to it only once every check of the release has passed and the release has been published, and only to an image whose attestation verifies. A fix for an older line (`1.0.5` after `1.1.0`) moves `1.0` and nothing else. The Docker companion's image, `ghcr.io/homelabza/skirl-docker`, has the same tags.
+A new release's image appears first under its own version (`1.0.1`) alone. `1.0`, `1` and `latest` move to it only once every check of the release has passed and the release has been published, and only once both images' attestations verify, the server's and the Docker companion's: if either does not, no tag of either moves. A fix for an older line (`1.0.5` after `1.1.0`) moves `1.0` and nothing else. The Docker companion's image, `ghcr.io/homelabza/skirl-docker`, has the same tags.
 
 ### Pinning the image by its digest
 
@@ -1022,7 +1022,7 @@ A tag is a name the registry can point at another image; a digest names one imag
 1. Find the digest of the version you want (one for every platform):
 
    ```sh
-   docker buildx imagetools inspect ghcr.io/homelabza/skirl:1.0.0-rc.4
+   docker buildx imagetools inspect ghcr.io/homelabza/skirl:1.0.0-rc.5
    ```
 
    It prints `Digest:` and then `sha256:` with 64 letters and digits. (`docker buildx` comes with Docker's own packages; with Ubuntu's `docker.io` package, install `docker-buildx` as well.)
@@ -1030,10 +1030,10 @@ A tag is a name the registry can point at another image; a digest names one imag
 2. Check that digest's attestation, with your digest in place of `<digest>`:
 
    ```sh
-   gh attestation verify oci://ghcr.io/homelabza/skirl@sha256:<digest> --repo homelabza/skirl --cert-identity https://github.com/Homelabza/skirl/.github/workflows/release.yml@refs/tags/v1.0.0-rc.4 --source-ref refs/tags/v1.0.0-rc.4 --deny-self-hosted-runners
+   gh attestation verify oci://ghcr.io/homelabza/skirl@sha256:<digest> --repo homelabza/skirl --cert-identity https://github.com/Homelabza/skirl/.github/workflows/release.yml@refs/tags/v1.0.0-rc.5 --source-ref refs/tags/v1.0.0-rc.5 --deny-self-hosted-runners
    ```
 
-3. Put both the version and the digest in `compose.yml`: `image: ghcr.io/homelabza/skirl:1.0.0-rc.4@sha256:<digest>`. Docker then fetches that image and no other; the version only says which one it is.
+3. Put both the version and the digest in `compose.yml`: `image: ghcr.io/homelabza/skirl:1.0.0-rc.5@sha256:<digest>`. Docker then fetches that image and no other; the version only says which one it is.
 
 Fetching it again never changes a pinned image: to upgrade, do the same for the new version and put its digest in `compose.yml` ([Upgrading](help/upgrading.md#upgrading-in-docker)). The companion is pinned the same way.
 

@@ -1,7 +1,7 @@
 # Publishing 1.0.0
 
-For the owner, on the day 1.0.0 is published: once 1.0.0-rc.4 is
-published, listed in `scripts/release/published.json`, and running on his
+For the owner, on the day 1.0.0 is published: once 1.0.0-rc.5 is
+published, listed in `scripts/release/published.json`, and running on your
 server. The steps in order, each with its command and what to expect. If
 something else comes back, stop there.
 
@@ -57,6 +57,7 @@ gh release list --repo homelabza/skirl --json tagName,isDraft,isPrerelease,isLat
 ```
 
 ```text
+v1.0.0-rc.5 draft=false prerelease=true latest=false
 v1.0.0-rc.4 draft=false prerelease=true latest=false
 v1.0.0-rc.3 draft=false prerelease=true latest=false
 v1.0.0-rc.2 draft=false prerelease=true latest=false
@@ -69,18 +70,38 @@ v1.0.0-rc.2 draft=false prerelease=true latest=false
 gh api repos/homelabza/skirl/releases/latest --jq .tag_name
 ```
 
-The list of published versions has all three candidates:
+The list of published versions has all four candidates:
 
 ```sh
 jq -c .versions scripts/release/published.json
 ```
 
 ```text
-["1.0.0-rc.2","1.0.0-rc.3","1.0.0-rc.4"]
+["1.0.0-rc.2","1.0.0-rc.3","1.0.0-rc.4","1.0.0-rc.5"]
 ```
 
-If `1.0.0-rc.4` is missing, add it first, in a pull request of its own:
+If `1.0.0-rc.5` is missing, add it first, in a pull request of its own:
 the release run refuses the tag until it is listed.
+
+No alert of GitHub's scanners is open: code scanning, secret scanning and
+Dependabot. The going-public checks read all three lists, every page:
+
+```sh
+scripts/check-going-public.sh
+```
+
+Among its lines, checks 19 to 21:
+
+```text
+pass          no code scanning alert is open  [gh api --paginate …]
+pass          no secret scanning alert is open  [gh api --paginate …]
+pass          no Dependabot alert is open  [gh api --paginate …]
+```
+
+A `FAIL` there says how many are open and names the first five. Fix each,
+or close it as [CONTRIBUTING.md](../../CONTRIBUTING.md#code-scanning)
+says, then run it again; tag nothing until all three pass. (Its other lines
+are for step 6.)
 
 ## 1. The version pull request
 
@@ -88,7 +109,7 @@ It changes the version and what follows from it, and nothing else:
 
 - `VERSION`: `1.0.0`.
 - `CHANGELOG.md`: in the `## 1.0.0` section, the upgrade notes become
-  "Upgrading from 1.0.0-rc.4": what someone running 1.0.0-rc.4 has to do,
+  "Upgrading from 1.0.0-rc.5": what someone running 1.0.0-rc.5 has to do,
   or that nothing needs doing. The rest of the section stays: it is the
   release's notes.
 - What `install-docs` writes for 1.0.0, in 13 files: `README.md`,
@@ -102,7 +123,7 @@ It changes the version and what follows from it, and nothing else:
   compose files, the README's quick start and Help name `:1`; the guide's
   downloads, attestation checks, digest lookup and the systemd unit name
   `1.0.0` (`v1.0.0`); going back, on the Upgrading page, names
-  `1.0.0-rc.4`.
+  `1.0.0-rc.5`.
 
 ```sh
 git switch -c release-1.0.0
@@ -264,15 +285,15 @@ never existed, so this fails with "not found":
 docker buildx imagetools inspect ghcr.io/homelabza/skirl:1
 ```
 
-## 4. Upgrade your server from 1.0.0-rc.4
+## 4. Upgrade your server from 1.0.0-rc.5
 
 On the server, in the folder of its install (the guide's
-`/opt/docker/skirl`). Read "Upgrading from 1.0.0-rc.4" in the draft's notes
+`/opt/docker/skirl`). Read "Upgrading from 1.0.0-rc.5" in the draft's notes
 first: anything to do is there. A full version never moves, so change it
 to the new one:
 
 ```sh
-sed -i 's|ghcr.io/homelabza/skirl:1.0.0-rc.4|ghcr.io/homelabza/skirl:1.0.0|' compose.yml
+sed -i 's|ghcr.io/homelabza/skirl:1.0.0-rc.5|ghcr.io/homelabza/skirl:1.0.0|' compose.yml
 ```
 
 ```sh
@@ -283,7 +304,7 @@ grep 'image: ghcr.io/homelabza' compose.yml
     image: ghcr.io/homelabza/skirl:1.0.0
 ```
 
-If the Docker companion runs here, change its `skirl-docker:1.0.0-rc.4` the
+If the Docker companion runs here, change its `skirl-docker:1.0.0-rc.5` the
 same way in its `compose.yml`. Then, as Help's
 [Upgrading](../help/upgrading.md#upgrading-in-docker) does it:
 
@@ -326,7 +347,7 @@ browser:
   /var/ossec/integrations/custom-skirl --check-setup
   ```
 
-If something is wrong, do not publish. Go back to 1.0.0-rc.4 as
+If something is wrong, do not publish. Go back to 1.0.0-rc.5 as
 [Going back](../help/upgrading.md#going-back) says (the copy of the
 database it names exists only if 1.0.0 changed the database), and decide
 from there; the draft stays a draft.
@@ -345,9 +366,10 @@ gh run list --repo homelabza/skirl --workflow promote.yml --limit 1
 ```
 
 A run for the release `v1.0.0`. It checks the release is published and
-every job of its release run passed, works out which tags move, checks each
-image's attestation with the guide's command, moves the tags to that image
-and reads them back. It passes, and its summary says:
+every job of its release run passed, works out which tags move, and checks
+both images' attestations with the guide's command; only then does it move
+each image's tags, to the digest it checked, and read them back. It passes,
+and its summary says:
 
 ```text
 ### v1.0.0: moving 1.0 1 latest
@@ -361,9 +383,12 @@ ghcr.io/homelabza/skirl-docker:latest → sha256:…
 
 with one digest for the three tags of each image. If it failed, fix the
 cause and run it again from the Actions tab (**Move the image tags → Run
-workflow**, with the tag `v1.0.0`). It moves the server's image before it
-checks the companion's, so a failure there leaves `skirl:1` moved and
-`skirl-docker:1` not, until it is run again.
+workflow**, with the tag `v1.0.0`). A failed check moves nothing, and its
+error names the image (`Refusing: the attestation of
+ghcr.io/homelabza/skirl-docker:1.0.0 (sha256:…) does not verify. No tag of
+either image has moved.`). A failed move, the registry refusing a push, can
+leave `skirl:1` moved and `skirl-docker:1` not: its error lists the tags
+moved and read back so far, and running it again moves the rest.
 
 ## 6. The moved tags and Latest
 
@@ -448,14 +473,14 @@ A pull request that adds `1.0.0` to the list of published versions:
 without it, the next tag (and the dry run of the next version) is refused,
 "GitHub has published 1.0.0 … and scripts/release/published.json lists it
 under neither". In `scripts/release/published.json`, add `"1.0.0"` to
-`versions`, after `"1.0.0-rc.4"`. Then:
+`versions`, after `"1.0.0-rc.5"`. Then:
 
 ```sh
 go run ./scripts/release check-published 1.0.1
 ```
 
 ```text
-scripts/release/published.json: 4 versions listed, each published on GitHub, and every release GitHub has published before 1.0.1 listed
+scripts/release/published.json: 5 versions listed, each published on GitHub, and every release GitHub has published before 1.0.1 listed
 ```
 
 It changes nothing that ships, so it raises no version. Open it, let CI

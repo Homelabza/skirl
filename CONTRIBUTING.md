@@ -111,6 +111,18 @@ Message templates run text written by anyone who may publish, so treat every tem
 
 A test in `test/compat` must pass against both Skirl and ntfy. If it describes behaviour Skirl changes on purpose, call `skirlDiffers(t, "<the difference>")` first and list the difference in `docs/ntfy-compat.md`. Requests carry the admin token unless a test sets its own `Authorization` (`""` for none); tests that need users and tokens call `needAuth(t)` and use the fixtures in `test/compat/fixtures_test.go`, which `ntfy-auth-fixtures.sh` recreates on ntfy. Never print a fixture's password or token.
 
+## Code scanning
+
+CodeQL reads the Go code, the web app's TypeScript and the workflows on every push to main, every pull request and every Monday (`.github/workflows/codeql.yml`); `.github/codeql/codeql-config.yml` says what it leaves out (test code) and why. Its alerts are on the repository's **Security** tab. A pull request fails **No new alert of high severity or above** when its analysis finds an alert of high or critical severity that main has neither open nor dismissed; a test holds that job (`scripts/release/codescanning_test.go`).
+
+An alert is closed in one of these ways, and no other:
+- fixed in code, with a test that fails before the fix;
+- dismissed as a false positive, with the reason the flagged thing cannot happen, naming the guard and the test that holds the guard;
+- dismissed as used in tests, for code that never ships;
+- for behaviour Skirl means to have, dismissed as won't fix, naming the section of [claims.md](docs/security/claims.md) that states it.
+
+Never because it is inconvenient, and never with a `// codeql` or `lgtm` comment in the code. Only the owner dismisses, once the reason is written in the pull request (`gh api -X PATCH repos/Homelabza/skirl/code-scanning/alerts/<number> -f state=dismissed -f dismissed_reason='false positive' -f dismissed_comment='<the reason>'`, the reason under 280 characters; `dismissed_reason` is also `used in tests` or `won't fix`), and then runs the pull request's job again.
+
 ## Commits
 
 The project's own commits carry its commit address, `no-reply@skirl.app`, as author and committer, never a person's own address: the history is published with the repository. In the owner's clones:

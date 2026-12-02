@@ -28,7 +28,7 @@ docker compose up -d
 Give each one with `-e`. To change one, remove the container and run it again with the new value; the data stays in its volume.
 
 ```sh
-docker run -d --name skirl -p 8080:8080 -v skirl-data:/data -e SKIRL_BASE_URL=https://notify.example.com ghcr.io/homelabza/skirl:1.0.0-rc.4
+docker run -d --name skirl -p 8080:8080 -v skirl-data:/data -e SKIRL_BASE_URL=https://notify.example.com ghcr.io/homelabza/skirl:1.0.0-rc.5
 ```
 
 ### With systemd

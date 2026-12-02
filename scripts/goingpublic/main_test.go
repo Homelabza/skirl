@@ -49,6 +49,9 @@ func safe() map[string]Response {
 		"repos/homelabza/skirl/rulesets/7": ok(`{"id":7,"name":"Version tags","target":"tag","source_type":"Repository","enforcement":"active",
 			"conditions":{"ref_name":{"include":["refs/tags/v*"],"exclude":[]}},
 			"rules":[{"type":"creation"},{"type":"update"},{"type":"deletion"}],"bypass_actors":[{"actor_id":5,"actor_type":"RepositoryRole","bypass_mode":"always"}]}`),
+		codeScanning:   ok(`[]`),
+		secretScanning: ok(`[]`),
+		dependabot:     ok(`[]`),
 	}
 }
 
@@ -92,7 +95,7 @@ func TestEverythingSafePasses(t *testing.T) {
 	if code != 0 {
 		t.Errorf("exit %d:\n%s", code, strings.Join(out, "\n"))
 	}
-	if want := 28; len(out) != want { // the heading, 26 checks, the totals
+	if want := 31; len(out) != want { // the heading, 29 checks, the totals
 		t.Errorf("%d lines, want %d:\n%s", len(out), want, strings.Join(out, "\n"))
 	}
 	has(t, out, "pass", "every runner group refuses public repositories (Default, builds)")
@@ -103,7 +106,10 @@ func TestEverythingSafePasses(t *testing.T) {
 	has(t, out, "pass", "push protection (a pushed secret is refused) is on")
 	has(t, out, "pass", "ghcr.io/homelabza/skirl-docker:1.0.0-rc.2 is public: anyone can pull it, with no account")
 	has(t, out, "pass", "ghcr.io/homelabza/skirl-docker belongs to homelabza/skirl")
-	if !strings.HasPrefix(out[len(out)-1], "26 passed, 0 failed, 0 could not be checked.") {
+	has(t, out, "pass", "no code scanning alert is open  [gh api --paginate '"+codeScanning+"' --jq")
+	has(t, out, "pass", "no secret scanning alert is open")
+	has(t, out, "pass", "no Dependabot alert is open")
+	if !strings.HasPrefix(out[len(out)-1], "29 passed, 0 failed, 0 could not be checked.") {
 		t.Errorf("totals: %s", out[len(out)-1])
 	}
 }
@@ -141,6 +147,25 @@ func TestEachUnsafeSettingFails(t *testing.T) {
 		{"no secret scanning", "repos/homelabza/skirl", ok(`{"has_pull_requests":false,"security_and_analysis":{"secret_scanning":{"status":"disabled"},"secret_scanning_push_protection":{"status":"enabled"},"dependabot_security_updates":{"status":"enabled"}}}`), "secret scanning is disabled"},
 		{"no Dependabot security updates", "repos/homelabza/skirl", ok(`{"has_pull_requests":false,"security_and_analysis":{"secret_scanning":{"status":"enabled"},"secret_scanning_push_protection":{"status":"enabled"},"dependabot_security_updates":{"status":"disabled"}}}`), "Dependabot security updates (.github/dependabot.yml relies on them) is disabled"},
 		{"an image of another repository", "orgs/homelabza/packages/container/skirl-docker", ok(`{"visibility":"public","repository":{"full_name":"homelabza/other"}}`), "ghcr.io/homelabza/skirl-docker is not linked to homelabza/skirl"},
+		// Checks 19 to 21: an open alert, and a feature that is off or has
+		// nothing to count from (GitHub's answers as it gave them).
+		{"open code scanning alerts", codeScanning, ok(`[{"number":24,"state":"open","rule":{"id":"js/incomplete-multi-character-sanitization","severity":"warning","security_severity_level":"high"},"tool":{"name":"CodeQL"}},
+			{"number":18,"state":"open","rule":{"id":"go/cookie-secure-not-set","severity":"warning","security_severity_level":"medium"}},{"number":9,"rule":{"id":"go/unhandled-writable-file-close","severity":"note"}}]`),
+			"3 code scanning alerts are open: #24 js/incomplete-multi-character-sanitization (high), #18 go/cookie-secure-not-set (medium), #9 go/unhandled-writable-file-close (note) (Security → Code scanning: fix each, or dismiss it with its reason)"},
+		{"code scanning off", codeScanning, gave(403, "Advanced Security must be enabled for this repository to use code scanning."),
+			"code scanning is off, so no alert can be counted (GitHub: “Advanced Security must be enabled for this repository to use code scanning.”): on GitHub Free only a public repository has it"},
+		{"code scanning off, in newer words", codeScanning, gave(403, "GitHub Code Security or GitHub Advanced Security must be enabled for this repository to use code scanning."), "code scanning is off"},
+		{"code scanning not enabled", codeScanning, gave(403, "Code scanning is not enabled for this repository. Please enable code scanning in the repository settings."), "code scanning is off"},
+		{"code scanning never ran", codeScanning, gave(404, "no analysis found"),
+			"code scanning has no analysis, so no alert can be counted (GitHub: “no analysis found”): codeql.yml has not run on the default branch yet, or its upload failed"},
+		{"an open secret scanning alert", secretScanning, ok(`[{"number":3,"state":"open","secret_type":"stripe_api_key","secret_type_display_name":"Stripe API Key"}]`),
+			"1 secret scanning alert is open: #3 Stripe API Key (Security → Secret scanning: revoke a real secret first, then close the alert)"},
+		{"secret scanning off", secretScanning, gave(404, "Secret scanning is disabled on this repository."),
+			"secret scanning is off, so a pushed secret is not found (GitHub: “Secret scanning is disabled on this repository.”): setting 14"},
+		{"an open Dependabot alert", dependabot, ok(`[{"number":7,"state":"open","dependency":{"package":{"ecosystem":"go","name":"golang.org/x/net"},"manifest_path":"go.mod"},"security_advisory":{"ghsa_id":"GHSA-aaaa-bbbb-cccc","severity":"medium"}}]`),
+			"1 Dependabot alert is open: #7 golang.org/x/net (GHSA-aaaa-bbbb-cccc, medium) (Security → Dependabot"},
+		{"Dependabot alerts off", dependabot, gave(403, "Dependabot alerts are disabled for this repository."),
+			"Dependabot alerts are off, so a dependency with an advisory is not reported (GitHub: “Dependabot alerts are disabled for this repository.”): setting 14"},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			answers := safe()
@@ -513,7 +538,7 @@ exit 1
 	has(t, got, "pass", "every runner group refuses public repositories")
 	has(t, got, "pass", "no repository variable RUNS_ON")
 	has(t, got, "pass", "ghcr.io/homelabza/skirl:"+version+" is public")
-	if want := fmt.Sprintf("%d passed, %d failed, 0 could not be checked.", 26-tree, tree); !strings.Contains(text, want) {
+	if want := fmt.Sprintf("%d passed, %d failed, 0 could not be checked.", 29-tree, tree); !strings.Contains(text, want) {
 		t.Errorf("want %q:\n%s", want, text)
 	}
 	// Without the answers: everything from GitHub is "cannot check", nothing
@@ -525,7 +550,7 @@ exit 1
 	cmd = exec.Command("sh", "../check-going-public.sh", repo)
 	cmd.Env = append(os.Environ(), "GH="+bin, "GHCR="+registry.URL)
 	out, _ = cmd.CombinedOutput()
-	if want := fmt.Sprintf("%d passed, %d failed, 16 could not be checked.", 5-tree, tree+1); !strings.Contains(string(out), want) {
+	if want := fmt.Sprintf("%d passed, %d failed, 19 could not be checked.", 5-tree, tree+1); !strings.Contains(string(out), want) {
 		t.Errorf("with every answer a 404, want %q:\n%s", want, out)
 	}
 }

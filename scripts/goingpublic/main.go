@@ -84,7 +84,7 @@ func GH(path string) Response {
 		bin = "gh"
 	}
 	var stdout, stderr bytes.Buffer
-	cmd := exec.Command(bin, "api", "--method", "GET", "--include", "-H", "X-GitHub-Api-Version: 2022-11-28", path) //nolint:gosec // the path is built from constants and the repository name
+	cmd := exec.Command(bin, "api", "--method", "GET", "--include", "-H", "X-GitHub-Api-Version: 2022-11-28", path) //nolint:gosec // the path is built from constants and the repository name, or is the next page of a list on api.github.com (nextPage)
 	cmd.Stdout, cmd.Stderr = &stdout, &stderr
 	if err := cmd.Run(); err != nil && stdout.Len() == 0 {
 		msg := strings.TrimSpace(stderr.String())
@@ -181,6 +181,7 @@ func (c Checker) Run() []Result {
 		c.actionsPermissions, c.workflowPermissions, c.runsOn, c.tagRuleset,
 		c.mainBranch, c.vulnerabilityReporting, c.immutableReleases, c.securityAnalysis, c.packages,
 		c.treeNames, c.historyNames, c.historyAddresses,
+		c.codeScanningAlerts, c.secretScanningAlerts, c.dependabotAlerts,
 	} {
 		out = append(out, check()...)
 	}

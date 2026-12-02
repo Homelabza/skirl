@@ -195,7 +195,7 @@ func indexArg(index reflect.Value, cap int) (int, error) {
 	default:
 		return 0, fmt.Errorf("cannot index slice/array with type %s", index.Type())
 	}
-	if x < 0 || int(x) < 0 || int(x) > cap {
+	if x < 0 || x > int64(cap) { // skirl: every bit of x, not int(x)'s low 32 on a 32-bit build
 		return 0, fmt.Errorf("index out of range: %d", x)
 	}
 	return int(x), nil

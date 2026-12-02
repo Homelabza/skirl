@@ -238,3 +238,45 @@ func TestRepeatedTestsExist(t *testing.T) {
 		t.Error("testdata/repeat_tests.txt lists no test")
 	}
 }
+
+// SEC4 (CodeQL go/incorrect-integer-conversion). Numbers a message carries,
+// and numbers written in a template, are held to int's range where an int
+// is wanted, never cut to their low bits. On a 32-bit build (linux/arm/v7,
+// which Skirl ships) slice's indexes and index's kept the low 32 bits, so
+// index 4294967297 was index 1 and a list sliced from 4294967296 was all of
+// it, and a 4294967297 written for an int argument was 1 (trunc kept one
+// byte, repeat repeated once); each now gives what a 64-bit build gives. A
+// float beyond int64 was the machine's (amd64: the lowest int64 at both
+// ends, NaN too; arm64: the nearest end, NaN 0) and is arm64's everywhere.
+// CI runs this package with GOARCH=386 as well.
+func TestSEC4_NumbersBeyondIntAreHeldNotWrapped(t *testing.T) {
+	r := begin(t, New(Funcs{Map: funcs.Map, Printable: funcs.Printable}),
+		`{"items": [1, 2, 3], "big": "4294967297", "two32": "4294967296", "huge": 1e19, "tiny": -1e19}`)
+	for _, c := range []struct{ src, want string }{
+		{`{{ trunc 4294967297 "abc" }}`, "abc"},
+		{`{{ substr 1 4294967297 "abc" }}`, "bc"},
+		{`{{ slice .items 1 }}`, "[2 3]"},
+		{`{{ index .items (sub .big .two32) }}`, "2"},
+		{`{{ add .huge 0 }}`, "9223372036854775807"},
+		{`{{ add .tiny 0 }}`, "-9223372036854775808"},
+		{`{{ add (ceil "Inf") 0 }}`, "9223372036854775807"},
+		{`{{ add (floor "-Inf") 0 }}`, "-9223372036854775808"},
+		{`{{ add (floor "NaN") 0 }}`, "0"},
+	} {
+		if got, err := r.Inline("message query parameter", c.src); err != nil || got != c.want {
+			t.Errorf("%s: %q %v, want %q", c.src, got, err, c.want)
+		}
+	}
+	for _, src := range []string{
+		`{{ slice .items 0 .big }}`,
+		`{{ slice .items .two32 }}`,
+		`{{ slice .items 0 .huge }}`,
+		`{{ index .items (add .big 0) }}`,
+		`{{ index .items (add .two32 0) }}`,
+		`{{ repeat 4294967297 "x" }}`,
+	} {
+		if got, err := r.Inline("message query parameter", src); code(err) != CodeExecute {
+			t.Errorf("%s: %q %v, want it refused (as on a 64-bit build)", src, got, err)
+		}
+	}
+}

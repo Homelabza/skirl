@@ -3,8 +3,13 @@
 package settings
 
 import (
+	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
+	"log/slog"
+	"strconv"
+	"strings"
 	"testing"
 	"time"
 )
@@ -72,6 +77,73 @@ func TestHSTSNamesAndHeader(t *testing.T) {
 	for at, want := range map[time.Duration]string{0: "max-age=0", 364 * 24 * time.Hour: "max-age=0", HSTSMaxAge: ""} {
 		if v := l2.Get().HSTS.Header("notify.example.com", off.Add(at)); v != want {
 			t.Errorf("%v after it was turned off: %q, want %q", at, v, want)
+		}
+	}
+}
+
+// SEC4 (CodeQL go/clear-text-logging at SetHSTS's log line). CodeQL takes
+// every request header for a secret (Authorization and Cookie are among
+// them, and only Header.Get of a named header clears one) and follows a
+// trusted proxy's X-Forwarded-Host, through HSTSHostName, to the line that
+// names the host "HTTPS only" was turned on for and the admin who did it.
+// The host is the name the admin's browser asked for, over HTTPS (the
+// handler's hstsHere): browsers put no user name, password, path or query
+// in it, Go's server refuses a Host with any of / ? # @ or a control byte
+// and a header value with a control byte, and HSTSHostName keeps no port.
+// Whatever the text, it is one value of one record in both of Skirl's log
+// formats: slog quotes it, so it cannot write a line of its own.
+func TestSEC4_HSTSLogNamesOnlyTheHost(t *testing.T) {
+	ctx := context.Background()
+	now := time.Unix(1_800_000_000, 0)
+	hostile := "evil.example\ntime=x level=ERROR msg=forged by=root"
+	for _, format := range []string{"text", "json"} {
+		var logged bytes.Buffer
+		log := slog.New(slog.NewTextHandler(&logged, nil))
+		if format == "json" {
+			log = slog.New(slog.NewJSONHandler(&logged, nil))
+		}
+		st, ws := openStore(t)
+		l, err := Load(ctx, st, ws, Overrides{}, log)
+		if err != nil {
+			t.Fatal(err)
+		}
+		logged.Reset()
+		if err := l.SetHSTS(ctx, true, "Notify.Example.COM:8443", now, "admin"); err != nil {
+			t.Fatal(err)
+		}
+		if err := l.SetHSTS(ctx, true, hostile, now, "admin"); err != nil {
+			t.Fatal(err)
+		}
+		lines := strings.Split(strings.TrimSuffix(logged.String(), "\n"), "\n")
+		if len(lines) != 2 {
+			t.Fatalf("%s: %d lines for two changes:\n%s", format, len(lines), logged.String())
+		}
+		for i, want := range []string{"notify.example.com", strings.ToLower(hostile)} {
+			var host, by string
+			if format == "json" {
+				var rec struct{ Msg, Host, By string }
+				if err := json.Unmarshal([]byte(lines[i]), &rec); err != nil || rec.Msg != "HTTPS only changed" {
+					t.Fatalf("json line %d: %v %q", i, err, lines[i])
+				}
+				host, by = rec.Host, rec.By
+			} else {
+				_, rest, ok := strings.Cut(lines[i], ` msg="HTTPS only changed" on=true host=`)
+				if !ok {
+					t.Fatalf("text line %d: %q", i, lines[i])
+				}
+				q, ok := strings.CutSuffix(rest, " by=admin")
+				if host, by = q, "admin"; !ok {
+					by = ""
+				}
+				if strings.HasPrefix(q, `"`) { // a plain name is not quoted
+					if host, err = strconv.Unquote(q); err != nil {
+						t.Fatalf("text line %d: %v %q", i, err, lines[i])
+					}
+				}
+			}
+			if host != want || by != "admin" {
+				t.Errorf("%s line %d: host %q by %q, want %q by admin: %q", format, i, host, by, want, lines[i])
+			}
 		}
 	}
 }

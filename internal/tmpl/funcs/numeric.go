@@ -3,7 +3,8 @@
 // Ported from Masterminds/sprig v3.3.0: numeric.go and the arithmetic written
 // inline in functions.go. Changed for Skirl: the number conversions are
 // written with the standard library instead of spf13/cast (strings parse as
-// base-10 integers or as floats, anything unknown is 0), untilStep is bounded
+// base-10 integers or as floats, anything unknown is 0, a number beyond the
+// type wanted is held to its range rather than wrapped), untilStep is bounded
 // and returns nil when empty, seq inherits that bound; toDecimal counts the
 // text it prints against the render's Meter (meter.go).
 //
@@ -47,7 +48,10 @@ func toFloat64(v any) float64 {
 }
 
 // toInt64 converts a number, bool or base-10 integer string (or a pointer to
-// one) to int64, truncating floats; anything else is 0.
+// one) to int64, truncating floats; anything else is 0. A float beyond
+// int64 is its nearest end and NaN is 0, on every platform (Go leaves that
+// conversion to the machine: amd64 gave the lowest int64 for both ends,
+// arm64 the nearest).
 func toInt64(v any) int64 {
 	if s, ok := v.(string); ok {
 		i, err := strconv.ParseInt(s, 10, 64)
@@ -68,7 +72,16 @@ func toInt64(v any) int64 {
 		}
 		return math.MaxInt64
 	case reflect.Float32, reflect.Float64:
-		return int64(val.Float())
+		switch f := val.Float(); {
+		case math.IsNaN(f):
+			return 0
+		case f >= math.MaxInt64: // 2^63: float64 has no MaxInt64
+			return math.MaxInt64
+		case f <= math.MinInt64:
+			return math.MinInt64
+		default:
+			return int64(f)
+		}
 	case reflect.Bool:
 		if val.Bool() {
 			return 1
@@ -77,8 +90,18 @@ func toInt64(v any) int64 {
 	return 0
 }
 
+// toInt is toInt64 held to int's range. On a 32-bit build (linux/arm/v7)
+// int(i) kept a value's low 32 bits, so a slice index of 4294967297 was 1;
+// now it is the largest int, out of range there as it is on 64 bits.
 func toInt(v any) int {
-	return int(toInt64(v))
+	switch i := toInt64(v); {
+	case i > math.MaxInt:
+		return math.MaxInt
+	case i < math.MinInt:
+		return math.MinInt
+	default:
+		return int(i)
+	}
 }
 
 func add1(i any) int64 { return toInt64(i) + 1 }
