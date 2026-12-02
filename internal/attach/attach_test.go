@@ -322,3 +322,47 @@ func TestOwnerKeys(t *testing.T) {
 		}
 	}
 }
+
+// SEC4 (CodeQL go/path-injection at Open's os.Open). A file's path is made
+// from the link a request names (/file/<id>, /api/v1/files/<id>) only after
+// ValidID has passed it, in Open and before it in serveFile; ValidID takes
+// IDLen characters of the id's alphabet and nothing else, so no separator,
+// dot, NUL or other byte filepath.Join reads or cleans can be in it, at any
+// place, and no other length; a valid id's path is a file directly in the
+// folder. ValidID used to decode the id as base32 instead, which skips CR
+// and LF and takes a last 0xff for NoPadding's pad: 31 letters and a line
+// feed passed (no traversal, but not an id either).
+func TestSEC4_ValidIDTakesTheAlphabetOnly(t *testing.T) {
+	const alphabet = "abcdefghijklmnopqrstuvwxyz234567"
+	if strings.ContainsAny(alphabet, "/\\.\x00") {
+		t.Fatal("the alphabet holds a separator, a dot or a NUL")
+	}
+	for b := range 256 {
+		want := strings.IndexByte(alphabet, byte(b)) >= 0
+		for i := range IDLen {
+			id := []byte(strings.Repeat("a", IDLen))
+			id[i] = byte(b)
+			if got := ValidID(string(id)); got != want {
+				t.Errorf("byte %#02x at %d: ValidID %v, want %v", b, i, got, want)
+				break
+			}
+		}
+	}
+	for n := range 3 * IDLen {
+		if n != IDLen && ValidID(strings.Repeat("a", n)) {
+			t.Errorf("ValidID takes %d characters", n)
+		}
+	}
+	dir := t.TempDir()
+	s := &Service{dir: dir}
+	ids := []string{strings.Repeat("a", IDLen), strings.Repeat("7", IDLen)}
+	for range 100 {
+		ids = append(ids, newID())
+	}
+	for _, id := range ids {
+		p := s.path(id)
+		if !ValidID(id) || filepath.Dir(p) != dir || filepath.Base(p) != id || filepath.Clean(p) != p {
+			t.Errorf("%q: ValidID %v, path %q, not a file directly in %q", id, ValidID(id), p, dir)
+		}
+	}
+}

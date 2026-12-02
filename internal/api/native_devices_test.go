@@ -3,9 +3,13 @@
 package api
 
 import (
+	"bytes"
 	"encoding/json"
+	"errors"
 	"fmt"
+	"log/slog"
 	"net/http"
+	"net/http/httptest"
 	"strconv"
 	"strings"
 	"testing"
@@ -134,6 +138,50 @@ func TestRegisterDevices(t *testing.T) {
 	_, tok := hs.member("cat", auth.NewUser{})
 	assertError(t, hs.api(http.MethodGet, "/api/v1/devices", "", bearer(tok)), 403, 40301)
 	assertError(t, hs.api(http.MethodGet, "/api/v1/push/key", "", bearer(tok)), 403, 40301)
+}
+
+// SEC4 (CodeQL go/clear-text-logging at writeError's two log lines). The
+// flow CodeQL follows: a trusted proxy's X-Forwarded-Host (ForwardedHost)
+// becomes requestOrigin's origin, which errOriginInvalid.with puts in the
+// error a refused registration is answered with. writeError logs only an
+// error that is not an *apiError (errors.As, which CodeQL does not follow),
+// so that value is the client's answer and never a log line's, at any
+// level; an error that is not one is logged, as a 500 without detail.
+func TestSEC4_AnAPIErrorIsAnsweredNotLogged(t *testing.T) {
+	var logged bytes.Buffer
+	log := slog.New(slog.NewTextHandler(&logged, &slog.HandlerOptions{Level: slog.LevelDebug}))
+	fake := newFakePush(t)
+	hs := newHarness(t, withPush(fake), withLog(log))
+	hs.member("ann", auth.NewUser{})
+	ann := hs.session("ann")
+	hs.setProxyTrust(true, "192.0.2.1/32") // httptest's RemoteAddr
+	const host = "forwarded-host-not-for-the-log.example"
+	p, a := subKeys(t)
+	body := fmt.Sprintf(`{"endpoint":%q,"keys":{"p256dh":%q,"auth":%q}}`, fake.URL+"/push/x", p, a)
+	rec := hs.api(http.MethodPost, local+"/api/v1/devices", body, map[string]string{
+		"Origin": local, "Cookie": ann["Cookie"], "X-Forwarded-Host": host})
+	assertError(t, rec, 400, 40082)
+	if !strings.Contains(rec.Body.String(), "the Origin header must be http://"+host) {
+		t.Fatalf("the answer does not name the forwarded host, so this is not CodeQL's flow: %s", rec.Body)
+	}
+	if strings.Contains(logged.String(), host) {
+		t.Errorf("the log holds the forwarded host:\n%s", logged.String())
+	}
+
+	// writeError itself: an *apiError, with detail or wrapped, is not
+	// logged; any other error is, and is answered without it.
+	logged.Reset()
+	for _, err := range []error{errOriginInvalid.with(host), tooMany(errTooManyTests.with(host), time.Second), fmt.Errorf("wrapped: %w", errNoSuchThing.with(host))} {
+		writeError(httptest.NewRecorder(), log, httptest.NewRequest(http.MethodGet, "/api/v1/devices", nil), err)
+	}
+	if logged.Len() != 0 {
+		t.Errorf("an *apiError was logged:\n%s", logged.String())
+	}
+	rec = httptest.NewRecorder()
+	writeError(rec, log, httptest.NewRequest(http.MethodGet, "/api/v1/devices", nil), errors.New("disk on fire"))
+	if rec.Code != 500 || strings.Contains(rec.Body.String(), "disk") || !strings.Contains(logged.String(), `msg="request failed" method=GET path=/api/v1/devices err="disk on fire"`) {
+		t.Errorf("a plain error: %d %s, logged %q", rec.Code, rec.Body, logged.String())
+	}
 }
 
 func TestDeviceManagement(t *testing.T) {
