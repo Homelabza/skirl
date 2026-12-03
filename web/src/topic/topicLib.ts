@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import type { Token, Visibility } from '../api/types.ts'
+import { GROUP_QUIET, type Grouping, type GroupingDay, type Token, type Visibility } from '../api/types.ts'
 import { effectivePriority, PRIORITIES, priorityText } from '../lib/priority.ts'
 
 export type TabId = 'messages' | 'send' | 'access' | 'settings'
@@ -58,4 +58,28 @@ export function reachText(devices: number | undefined, notified: readonly number
   if (steps.length === 0) return `${subscribed}, and none is notified now at any priority, so a test reaches none.`
   const test = at(TEST_PRIORITY)
   return `${subscribed}. Notified now: ${steps.join(', ')}, so a test (${priorityText(TEST_PRIORITY)}) reaches ${test === 0 ? 'none' : test}.`
+}
+
+// Grouping repeats (RC7): the fields of topic/GroupingFields.tsx.
+
+/** The grouping fields as typed: the quiet time is text until it is saved. */
+export type GroupingValues = { repeats: boolean; quiet: string }
+
+export const groupingValues = (g: Grouping): GroupingValues => ({ repeats: g.repeats, quiet: String(g.quiet_minutes) })
+
+/** Whether the quiet time typed is one the server takes: whole minutes, 5 to 60. */
+export function quietOk(quiet: string): boolean {
+  const n = Number(quiet)
+  return quiet.trim() !== '' && Number.isInteger(n) && n >= GROUP_QUIET.min && n <= GROUP_QUIET.max
+}
+
+/** What the fields would save; the quiet time as it was when it cannot be read (Save is off then). */
+export const groupingOf = (v: GroupingValues, saved: Grouping): Grouping => ({ repeats: v.repeats, quiet_minutes: quietOk(v.quiet) ? Number(v.quiet) : saved.quiet_minutes })
+
+/**
+ * What grouping did in the last 24 hours, at a glance (Admin → Overview,
+ * a topic's page): "374 repeats grouped today, 1496 fewer alerts".
+ */
+export function groupingDayText(d: GroupingDay): string {
+  return `${d.repeats} ${d.repeats === 1 ? 'repeat' : 'repeats'} grouped today, ${d.saved} fewer ${d.saved === 1 ? 'alert' : 'alerts'}`
 }

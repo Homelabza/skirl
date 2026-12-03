@@ -179,6 +179,145 @@
   overflow-wrap: anywhere;
 }
 
+/* A repeats group (RC7): "×N" before the subject, as the notification has
+   it; when it was first and last seen; opened, its other messages. */
+
+.row-count {
+  display: inline-block;
+  margin-right: 2px;
+  padding: 0 6px;
+  border: 1px solid var(--outline);
+  border-radius: 4px;
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-variant-ligatures: none;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 20px;
+  letter-spacing: 0;
+  vertical-align: 2px;
+  white-space: nowrap;
+}
+
+.row.is-urgent.is-unread .row-count {
+  vertical-align: 3px;
+}
+
+.latest-title .row-count {
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.row-group {
+  margin: 0;
+  color: var(--dim);
+  font-size: 12px;
+}
+
+.row.is-urgent .row-group {
+  color: var(--muted);
+}
+
+.group-list {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line-soft);
+}
+
+.group-list > * {
+  align-self: stretch;
+}
+
+.group-list > .btn {
+  align-self: flex-start;
+}
+
+.group-list-title {
+  margin: 0;
+  color: var(--dim);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.group-items {
+  margin: 0;
+  padding: 0 0 0 12px;
+  list-style: none;
+  border-left: 2px solid var(--line);
+}
+
+.group-item + .group-item {
+  border-top: 1px solid var(--line-soft);
+}
+
+.group-item-hit {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 12px;
+  width: 100%;
+  min-height: 36px;
+  padding: 8px 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.group-item-time {
+  flex: none;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-variant-ligatures: none;
+  font-size: 12px;
+}
+
+/* break-spaces: as sent, and a space where a line breaks takes its room
+   instead of hanging past the edge (pre-wrap's). */
+.group-item-text {
+  flex: 1 1 16ch;
+  min-width: 0;
+  color: var(--text-2);
+  overflow-wrap: anywhere;
+  white-space: break-spaces;
+}
+
+.group-item:not(.is-open) .group-item-text {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+}
+
+.group-item.is-unread .group-item-text {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.group-item-status {
+  flex: none;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.group-item .row-details {
+  padding: 0 0 12px;
+}
+
+@media (max-width: 719.98px) {
+  .group-item-hit {
+    min-height: 44px;
+  }
+}
+
 /* Markdown, in an opened message (docs/specs/M6b.md, section 4). Headings
    step down from the body size: never larger than the message title. */
 

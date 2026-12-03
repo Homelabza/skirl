@@ -1,0 +1,139 @@
+{
+  "_": "Repeats groups as the server answers them (docs/specs/RC7.md; the round's DESIGN, section 4: every message the app gets carries \"group\" when it is in one; a list shows a group as one row, its newest; search shows every message; GET /messages/{id}/group pages the group newest first). The owner's case: one Wazuh rule, 375 times in 42 minutes. The web app's tests read these; the server's own tests hold the server to the same shapes.",
+  "group": { "seq": 9001, "count": 375, "first": 1764770000, "last": 1764772520 },
+  "list": {
+    "messages": [
+      {
+        "id": "fim375aaaaaa",
+        "time": 1764772520,
+        "event": "message",
+        "topic": "wazuh",
+        "title": "Integrity checksum changed.",
+        "message": "File: /srv/skirl-fim/site-375.conf (modified)",
+        "priority": 3,
+        "tags": ["warning", "file"],
+        "sequence_id": "fim375aaaaaa",
+        "seq": 9375,
+        "read": false,
+        "updates": 0,
+        "emoji": [{ "tag": "warning", "char": "⚠️" }],
+        "group": { "seq": 9001, "count": 375, "first": 1764770000, "last": 1764772520 }
+      },
+      {
+        "id": "nas000000001",
+        "time": 1764772400,
+        "event": "message",
+        "topic": "nas",
+        "title": "Disk 3: reallocated sectors rising",
+        "message": "SMART attribute 5 went from 8 to 24.",
+        "priority": 4,
+        "sequence_id": "nas000000001",
+        "seq": 9370,
+        "read": true,
+        "updates": 0,
+        "emoji": []
+      },
+      {
+        "id": "ssh000000001",
+        "time": 1764772300,
+        "event": "message",
+        "topic": "wazuh",
+        "title": "sshd: authentication failed.",
+        "message": "User: root from 203.0.113.7",
+        "priority": 3,
+        "sequence_id": "ssh000000001",
+        "seq": 9360,
+        "read": false,
+        "updates": 0,
+        "emoji": [],
+        "group": { "seq": 9360, "count": 1, "first": 1764772300, "last": 1764772300 }
+      }
+    ],
+    "next": ""
+  },
+  "groupPage": {
+    "messages": [
+      {
+        "id": "fim375aaaaaa",
+        "time": 1764772520,
+        "event": "message",
+        "topic": "wazuh",
+        "title": "Integrity checksum changed.",
+        "message": "File: /srv/skirl-fim/site-375.conf (modified)",
+        "priority": 3,
+        "sequence_id": "fim375aaaaaa",
+        "seq": 9375,
+        "read": true,
+        "updates": 0,
+        "emoji": [],
+        "group": { "seq": 9001, "count": 375, "first": 1764770000, "last": 1764772520 }
+      },
+      {
+        "id": "fim374aaaaaa",
+        "time": 1764772513,
+        "event": "message",
+        "topic": "wazuh",
+        "title": "Integrity checksum changed.",
+        "message": "File: /srv/skirl-fim/site-374.conf (modified)",
+        "priority": 3,
+        "sequence_id": "fim374aaaaaa",
+        "seq": 9374,
+        "read": true,
+        "updates": 0,
+        "emoji": [],
+        "group": { "seq": 9001, "count": 375, "first": 1764770000, "last": 1764772520 }
+      },
+      {
+        "id": "fim373aaaaaa",
+        "time": 1764772506,
+        "event": "message",
+        "topic": "wazuh",
+        "title": "Integrity checksum changed.",
+        "message": "File: /srv/skirl-fim/site-373.conf (modified)",
+        "priority": 3,
+        "sequence_id": "fim373aaaaaa",
+        "seq": 9373,
+        "read": false,
+        "updates": 0,
+        "emoji": [],
+        "group": { "seq": 9001, "count": 375, "first": 1764770000, "last": 1764772520 }
+      }
+    ],
+    "next": "9373"
+  },
+  "search": {
+    "messages": [
+      {
+        "id": "fim200aaaaaa",
+        "time": 1764771300,
+        "event": "message",
+        "topic": "wazuh",
+        "title": "Integrity checksum changed.",
+        "message": "File: /etc/passwd (modified)",
+        "priority": 3,
+        "sequence_id": "fim200aaaaaa",
+        "seq": 9200,
+        "read": true,
+        "updates": 0,
+        "emoji": [],
+        "group": { "seq": 9001, "count": 375, "first": 1764770000, "last": 1764772520 }
+      },
+      {
+        "id": "fim001aaaaaa",
+        "time": 1764770000,
+        "event": "message",
+        "topic": "wazuh",
+        "title": "Integrity checksum changed.",
+        "message": "File: /etc/passwd (modified)",
+        "priority": 3,
+        "sequence_id": "fim001aaaaaa",
+        "seq": 9001,
+        "read": true,
+        "updates": 0,
+        "emoji": [],
+        "group": { "seq": 9001, "count": 375, "first": 1764770000, "last": 1764772520 }
+      }
+    ],
+    "next": ""
+  }
+}

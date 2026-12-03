@@ -10,7 +10,8 @@ import { VISIBILITY } from '../lib/topics.ts'
 import { unsaved } from '../lib/unsaved.ts'
 import { useSynced } from '../lib/useSynced.ts'
 import { fixedAt } from '../setup/fixedAt.ts'
-import { VISIBILITY_MEANS } from '../topic/topicLib.ts'
+import { GroupingFields } from '../topic/GroupingFields.tsx'
+import { groupingOf, groupingValues, quietOk, VISIBILITY_MEANS } from '../topic/topicLib.ts'
 import { ErrorText } from '../components/ErrorText.tsx'
 
 /** Admin → Settings → New topics and people. */
@@ -19,10 +20,13 @@ export function DefaultsForm({ s }: { s: ConsoleSettings }) {
   const [days, setDays] = useSynced(String(s.defaults.retention_days))
   const [visibility, setVisibility] = useSynced<Visibility>(s.defaults.visibility)
   const [canCreate, setCanCreate] = useSynced(s.defaults.can_create_topics)
+  // The grouping new topics get (RC7), where the server has it.
+  const kept = s.defaults.grouping
+  const [grouping, setGrouping] = useSynced(kept ? groupingValues(kept) : null)
   const [saved, setSaved] = useState(false)
   const n = Number(days)
-  const ok = Number.isInteger(n) && n >= 1 && n <= 3650
-  const next = { retention_days: n, visibility, can_create_topics: canCreate }
+  const ok = Number.isInteger(n) && n >= 1 && n <= 3650 && (!grouping || quietOk(grouping.quiet))
+  const next = { retention_days: n, visibility, can_create_topics: canCreate, grouping: grouping && kept ? groupingOf(grouping, kept) : undefined }
   const dirty = unsaved(next, s.defaults)
   const submit = (e: FormEvent) => {
     e.preventDefault()
@@ -52,6 +56,7 @@ export function DefaultsForm({ s }: { s: ConsoleSettings }) {
           </select>
         )}
       </Field>
+      {grouping && <GroupingFields value={grouping} onChange={setGrouping} applies="For topics made from now on." />}
       <label className="check-row">
         <input type="checkbox" checked={canCreate} onChange={(e) => setCanCreate(e.target.checked)} />
         <span>New people may create topics</span>

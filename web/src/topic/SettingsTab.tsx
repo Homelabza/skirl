@@ -8,10 +8,11 @@ import { useDeleteTopic, useUpdateTopic } from '../api/manage.ts'
 import type { Topic, Visibility } from '../api/types.ts'
 import { Field } from '../components/Field.tsx'
 import { VISIBILITY } from '../lib/topics.ts'
-import { VISIBILITY_MEANS } from './topicLib.ts'
+import { groupingOf, groupingValues, quietOk, VISIBILITY_MEANS } from './topicLib.ts'
 import { ErrorText } from '../components/ErrorText.tsx'
+import { GroupingFields } from './GroupingFields.tsx'
 
-/** A topic's settings: name shown, retention, visibility, and deleting it. */
+/** A topic's settings: name shown, retention, visibility, grouping repeats, and deleting it. */
 export function SettingsTab({ topic }: { topic: Topic }) {
   return (
     <div className="manage">
@@ -26,11 +27,16 @@ function TopicForm({ topic }: { topic: Topic }) {
   const [display, setDisplay] = useSynced(topic.display_name)
   const [days, setDays] = useSynced(String(topic.retention_days))
   const [visibility, setVisibility] = useSynced<Visibility>(topic.visibility)
+  // Grouping repeats (RC7), where the server has it: a server that does not
+  // refuses a field it does not know.
+  const kept = topic.grouping
+  const [grouping, setGrouping] = useSynced(kept ? groupingValues(kept) : null)
   const [saved, setSaved] = useState(false)
   const n = Number(days)
   const daysOk = Number.isInteger(n) && n >= 1 && n <= 3650
-  const next = { display_name: display.trim(), retention_days: n, visibility }
-  const dirty = unsaved(next, { display_name: topic.display_name, retention_days: topic.retention_days, visibility: topic.visibility })
+  const groupingOk = !grouping || quietOk(grouping.quiet)
+  const next = { display_name: display.trim(), retention_days: n, visibility, grouping: grouping && kept ? groupingOf(grouping, kept) : undefined }
+  const dirty = unsaved(next, { display_name: topic.display_name, retention_days: topic.retention_days, visibility: topic.visibility, grouping: kept })
   const submit = (e: FormEvent) => {
     e.preventDefault()
     setSaved(false)
@@ -64,11 +70,12 @@ function TopicForm({ topic }: { topic: Topic }) {
             </select>
           )}
         </Field>
+        {grouping && <GroupingFields value={grouping} onChange={setGrouping} />}
         <p className="form-status" role="status" aria-live="polite">
           {update.isError ? <span className="form-error"><ErrorText error={update.error} /></span> : saved ? 'Saved.' : ''}
         </p>
         <div>
-          <button type="submit" className="btn btn-primary" disabled={update.isPending || !daysOk || !dirty}>
+          <button type="submit" className="btn btn-primary" disabled={update.isPending || !daysOk || !groupingOk || !dirty}>
             Save
           </button>
         </div>
