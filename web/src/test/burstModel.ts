@@ -35,7 +35,8 @@ export const BURST = 600
 export const REFILL_MS = 500
 export const WINDOW_MS = 1000
 
-export type Entry = { t: number; tab: string; method: string; path: string; status: number }
+/** A request as the server saw it: when it came, from which tab, its answer, and the Retry-After (s) of a refusal. */
+export type Entry = { t: number; tab: string; method: string; path: string; status: number; retry: number }
 
 /** The person's request bucket, as golang.org/x/time/rate keeps it. */
 export class Bucket {
@@ -125,7 +126,7 @@ export class BurstServer {
     const now = Date.now()
     const wait = this.bucket.take(now)
     const retry = wait > 0 ? Math.ceil(wait / 1000) : 0
-    this.log.push({ t: now, tab, method, path, status: retry ? 429 : 200 })
+    this.log.push({ t: now, tab, method, path, status: retry ? 429 : 200, retry })
     return retry
   }
 
@@ -151,6 +152,13 @@ export class BurstServer {
         if (signal?.aborted) onAbort()
         else signal?.addEventListener('abort', onAbort)
       })
+    }
+  }
+
+  /** Someone else of the same person's (a script with their token, another device) takes what is left. */
+  drain() {
+    while (this.bucket.take(Date.now()) === 0) {
+      /* taken */
     }
   }
 
@@ -282,8 +290,12 @@ export async function openTab(server: BurstServer, name: string, page: PageName,
   mods.client.sendWith(server.sender(name))
   const qc = mods.queryClient.newQueryClient()
   const doc = new FakeDocument()
-  const opts: object[] = [q.setupQuery(), q.meQuery(), push.devicesQuery()]
-  if (page === 'topic') opts.push(q.topicsQuery(), q.topicQuery('wazuh'), setup.diagnosticsQuery(), setup.adminDevicesQuery())
+  // Each hook a page mounts, with its options: Root's setup state, the
+  // frame's person; this browser's device row (usePush, usePushSync,
+  // useClientReport) and the Admin count (useAdminCount), both for a count
+  // only (background); then the page's own.
+  const opts: object[] = [q.setupQuery(), q.meQuery(), push.devicesQuery(true, true), setup.diagnosticsQuery(true, true), setup.adminDevicesQuery(true, true)]
+  if (page === 'topic') opts.push(q.topicsQuery(), q.topicQuery('wazuh'))
   if (page === 'diagnostics') opts.push(setup.diagnosticsQuery(), setup.adminDevicesQuery(), setup.recentQuery())
   if (page === 'overview') opts.push(manage.overviewQuery(), setup.diagnosticsQuery(), setup.adminDevicesQuery())
   const stops: (() => void)[] = []

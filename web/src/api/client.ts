@@ -6,11 +6,29 @@
 // remembers where the user was. Every request says how the app runs
 // (X-Skirl-Display): the server reads it when a session is made, so a
 // session made in the installed app stays signed in (docs/specs/SEC2.md).
+//
+// The request allowance (docs/specs/RC6.md, section 2). The server counts
+// one person's requests together, from every tab and device, and refuses
+// the rest with 429 (42901) and Retry-After once they are used up. A 429
+// is never asked again at once: it closes this tab's gate until
+// Retry-After. Meanwhile every request waits for the gate, and when it
+// opens they go in the order they came, a refused one back in its place;
+// whoever asked (a page, Try again, a Save) only waits longer, and never
+// sees the 429. The app's own refetching (api/spacing.ts) fires nothing
+// while the gate is closed, and goes after the waiting requests when it
+// opens. Each tab has a gate of its own: another tab of the same person
+// meets its own first 429.
 
 import { displayMode } from '../session/display.ts'
 
 /** 40140: the session is locked; the password brings it back (session/lock.ts). */
 export const LOCKED = 40140
+
+/** 42901: the person's request allowance is used up for now. */
+export const LIMITED = 42901
+
+/** The longest Retry-After (s) the gate waits out; a longer one is the caller's to show. */
+export const GATE_MAX = 60
 
 export class ApiError extends Error {
   readonly status: number
@@ -54,6 +72,93 @@ export function sendWith(fn: (input: string, init: RequestInit) => Promise<Respo
   send = fn
 }
 
+// The gate.
+
+type Waiter = { n: number; go: () => void }
+
+/** When the gate opens again (ms since the epoch); 0: open. */
+let closedUntil = 0
+let reopen: ReturnType<typeof setTimeout> | undefined
+/** The requests waiting, in the order they came. */
+let waiting: Waiter[] = []
+/** What goes once they have gone (the spacing's refetches). */
+let after: (() => void)[] = []
+const watchers = new Set<() => void>()
+let asked = 0
+
+/** When the gate opens again (ms since the epoch), 0 while it is open. */
+export function limitedUntil(): number {
+  return closedUntil
+}
+
+/** Calls fn whenever the gate closes or opens; returns the remove function. */
+export function watchLimit(fn: () => void): () => void {
+  watchers.add(fn)
+  return () => watchers.delete(fn)
+}
+
+/** Runs fn now if the gate is open, else once it opens, after the requests that waited for it. */
+export function whenOpen(fn: () => void): void {
+  if (closedUntil === 0) fn()
+  else after.push(fn)
+}
+
+/** The last 429 of the allowance (ms since the epoch), 0: none yet. */
+let refusedAt = 0
+
+/** How long after a 429 the allowance counts as short (api/spacing.ts refetches slower meanwhile). */
+export const SHORT_FOR = 60_000
+
+/** Whether this tab met the allowance's 429 in the last SHORT_FOR. */
+export function allowanceShort(now = Date.now()): boolean {
+  return refusedAt !== 0 && now - refusedAt < SHORT_FOR
+}
+
+function closeFor(seconds: number) {
+  refusedAt = Date.now()
+  const until = Date.now() + Math.max(1, seconds) * 1000
+  if (until <= closedUntil) return
+  closedUntil = until
+  clearTimeout(reopen)
+  reopen = setTimeout(open, until - Date.now())
+  for (const fn of watchers) fn()
+}
+
+function open() {
+  closedUntil = 0
+  reopen = undefined
+  const go = waiting
+  waiting = []
+  for (const w of go) w.go()
+  // A turn later, so the requests released above are sent first.
+  const next = after
+  after = []
+  if (next.length > 0) setTimeout(() => next.forEach(whenOpen), 0)
+  for (const fn of watchers) fn()
+}
+
+/** Waits for the gate: request n's turn, in the order requests came. */
+function turn(n: number, signal?: AbortSignal): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const onAbort = () => {
+      waiting = waiting.filter((x) => x !== w)
+      reject(signal?.reason ?? new DOMException('The operation was aborted.', 'AbortError'))
+    }
+    const w: Waiter = {
+      n,
+      go: () => {
+        signal?.removeEventListener('abort', onAbort)
+        resolve()
+      },
+    }
+    if (signal?.aborted) return onAbort()
+    const at = waiting.findIndex((x) => x.n > n)
+    if (at < 0) waiting.push(w)
+    else waiting.splice(at, 0, w)
+    signal?.addEventListener('abort', onAbort, { once: true })
+  })
+}
+
 export async function api<T>(path: string, opts: RequestOptions = {}): Promise<T> {
   const headers: Record<string, string> = { Accept: 'application/json', 'X-Skirl-Display': displayMode(), ...opts.headers }
   const init: RequestInit = { method: opts.method ?? 'GET', credentials: 'same-origin', headers, signal: opts.signal }
@@ -63,14 +168,28 @@ export async function api<T>(path: string, opts: RequestOptions = {}): Promise<T
     headers['Content-Type'] = 'application/json'
     init.body = JSON.stringify(opts.body)
   }
-  const res = await send(`/api/v1${path}`, init)
-  if (!res.ok) {
+  const n = ++asked
+  for (;;) {
+    if (closedUntil !== 0) await turn(n, opts.signal)
+    const res = await send(`/api/v1${path}`, init)
+    if (res.ok) {
+      if (res.status === 204) return undefined as T
+      return (await res.json()) as T
+    }
     const err = await toError(res)
+    // Refused before anything was done (the request limit is checked
+    // first, internal/api/native.go): the same request again, in its turn.
+    // A longer wait is not the allowance coming back (one request every
+    // half second, or as an admin set it) but a limit of its own, such as
+    // the names a topic's manager may try (access_names.go): its caller
+    // says so.
+    if (res.status === 429 && err.code === LIMITED && (err.retryAfter ?? 1) <= GATE_MAX) {
+      closeFor(err.retryAfter ?? 1)
+      continue
+    }
     if (res.status === 401 && !opts.allow401) onUnauthorized(err)
     throw err
   }
-  if (res.status === 204) return undefined as T
-  return (await res.json()) as T
 }
 
 async function toError(res: Response): Promise<ApiError> {

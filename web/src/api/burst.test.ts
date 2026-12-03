@@ -19,6 +19,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Pages } from './cache.ts'
 import { BURST, BurstServer, openTab, type PageName, type Tab, tabModules } from '../test/burstModel.ts'
+import { SPACING } from './spacing.ts'
 
 type AsOf = { messages: number; deliveries: number }
 type Run = {
@@ -33,6 +34,8 @@ type Run = {
   opened: number | null
   /** How long after the last message each tab showed it, and its lists caught up (ms). */
   settled: Record<string, number>
+  /** Per tab, the shortest time from a 429's answer to the tab's next request, as a share of its Retry-After (1: waited it out). */
+  waited: Record<string, number>
 }
 
 const PAGES: [string, PageName][] = [
@@ -80,8 +83,8 @@ function ages(server: BurstServer, tab: Tab, now: number): Record<string, number
   return out
 }
 
-/** Opens the three tabs, publishes count messages every gap ms, and measures. */
-async function burst(count: number, gap: number): Promise<Run> {
+/** Opens the three tabs, publishes count messages every gap ms, and measures; drain: someone else of the person's takes the whole allowance when the fourth tab opens. */
+async function burst(count: number, gap: number, drain = false): Promise<Run> {
   const server = new BurstServer()
   const stopLevels = server.sampleLevels()
   const tabs: Tab[] = []
@@ -108,6 +111,7 @@ async function burst(count: number, gap: number): Promise<Run> {
     server.publish(`file ${i} changed`)
     if (i === openAt) {
       // A fourth tab opens the topic mid-burst.
+      if (drain) server.drain()
       const at = Date.now()
       fourth = await openTab(server, 'fourth', 'topic', await tabModules(() => vi.resetModules()))
       const t = fourth
@@ -144,9 +148,20 @@ async function burst(count: number, gap: number): Promise<Run> {
     byPath[e.tab][e.path] = (byPath[e.tab][e.path] ?? 0) + 1
   }
   for (const k of Object.keys(perTabPerMinute)) perTabPerMinute[k] = Math.round(perTabPerMinute[k])
+  // The stream's own request is left out: an EventSource never sees its
+  // answer's status (it asks /auth/me, which waits at the gate, and tries
+  // again after its backoff).
+  const waited: Record<string, number> = {}
+  const asked = server.log.filter((e) => e.path !== '/api/v1/events')
+  for (const e of asked) {
+    if (e.status !== 429) continue
+    const answered = e.t + server.latency
+    const next = asked.find((x) => x.tab === e.tab && x.t > answered)
+    if (next) waited[e.tab] = Math.min(waited[e.tab] ?? Infinity, (next.t - answered) / (e.retry * 1000))
+  }
   for (const t of [...tabs, ...(fourth ? [fourth] : [])]) t.close()
   const levels = server.levels.filter((l) => l.t >= start).map((l) => l.level)
-  return { perTabPerMinute, refused, byPath, levels, lowest: Math.min(...levels), oldest, opened, settled }
+  return { perTabPerMinute, refused, byPath, levels, lowest: Math.min(...levels), oldest, opened, settled, waited }
 }
 
 /** The environment (the app's types know no Node). */
@@ -165,17 +180,59 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
+/** Lists shown only as a count elsewhere: this browser's device row and the Admin count (api/spacing.ts, BACKGROUND). */
+const all = (r: Run) => Object.values(r.perTabPerMinute).reduce((a, b) => a + b, 0)
+const oldestShown = (r: Run) => Math.max(...Object.entries(r.oldest).flatMap(([tab, keys]) => Object.entries(keys).filter(([k]) => tab !== 'topic' && k !== 'devices').map(([, v]) => v)))
+
+// The bounds. A list on screen whose data changes all the time is fetched
+// at most once per interval: 1.2 s after the first change, 2 s later, then
+// every 4 s, so at most 16 times a minute; a list seen only as a count
+// elsewhere at most every 10, 20, then 30 s, 4 times a minute. Diagnostics
+// and Overview show three such lists each and one in the background; the
+// topic page none (its messages come by the stream) and three in the
+// background: at most 52, 52 and 12 a minute. The bound is 60 a tab, and
+// the three together under the 120 a minute the allowance gives back, so
+// however long a burst lasts the allowance does not run out. At the
+// incident's rate each message is one change (the server's two words on it
+// a second apart are one refetch): at most one fetch a message per list on
+// screen, 30 a minute for a page of three.
 describe('a burst of messages, three tabs of one admin', () => {
   it("at the incident's rate: nine a minute for ten minutes", async () => {
     const r = await burst(90, 60_000 / 9)
     report('9 a minute, 10 minutes', r)
-    expect(r.levels.length).toBeGreaterThan(0)
-    expect(BURST).toBe(600)
+    expect(r.refused).toEqual({})
+    expect(r.lowest).toBeGreaterThanOrEqual(BURST - 30)
+    for (const [tab, n] of Object.entries(r.perTabPerMinute)) expect(n, tab).toBeLessThanOrEqual(30)
+    expect(all(r)).toBeLessThanOrEqual(70)
+    expect(oldestShown(r)).toBeLessThanOrEqual(SPACING.gather + 200)
+    expect(r.opened).not.toBeNull()
+    expect(r.opened).toBeLessThanOrEqual(2000)
   }, 120_000)
 
   it('at ten a second for a minute', async () => {
     const r = await burst(600, 100)
     report('10 a second, 60 s', r)
-    expect(r.levels.length).toBeGreaterThan(0)
+    expect(r.refused).toEqual({})
+    expect(r.lowest).toBeGreaterThanOrEqual(500)
+    for (const [tab, n] of Object.entries(r.perTabPerMinute)) expect(n, tab).toBeLessThanOrEqual(60)
+    expect(all(r)).toBeLessThan(120)
+    // What is on screen is at most a few seconds old: the cap and one answer.
+    expect(oldestShown(r)).toBeLessThanOrEqual(SPACING.shown.cap + 200)
+    expect(r.opened).not.toBeNull()
+    expect(r.opened).toBeLessThanOrEqual(2000)
+    // Every tab shows the newest message, and its lists catch up, within 5 s of the burst's end.
+    for (const [tab] of PAGES) expect(r.settled[tab], tab).toBeLessThanOrEqual(5000)
+  }, 120_000)
+
+  it('at ten a second, the allowance used up by someone else of the person', async () => {
+    const r = await burst(600, 100, true)
+    report('10 a second, 60 s, drained at 30 s', r)
+    // No tab asks again before Retry-After; each slows down, so the allowance comes back.
+    for (const [tab, w] of Object.entries(r.waited)) expect(w, tab).toBeGreaterThanOrEqual(1)
+    expect(r.levels.at(-1)).toBeGreaterThanOrEqual(50)
+    // The page opened while it was empty loads, once the allowance gives back what it needs.
+    expect(r.opened).not.toBeNull()
+    expect(r.opened).toBeLessThanOrEqual(6000)
+    for (const [tab] of PAGES) expect(r.settled[tab], tab).toBeLessThanOrEqual(5000)
   }, 120_000)
 })

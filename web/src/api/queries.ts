@@ -15,6 +15,7 @@ import {
   useQueryClient,
 } from '@tanstack/react-query'
 import { api } from './client.ts'
+import { refetchSpaced } from './spacing.ts'
 import {
   applyCountToTopics,
   applyReadToPages,
@@ -108,6 +109,50 @@ function findCached(qc: QueryClient, id: string): Message | undefined {
   return qc.getQueryData<Message>(keys.message(id))
 }
 
+type Op = (d: Pages | undefined) => Pages | undefined
+
+/**
+ * Live changes made to a message list while a fetch of it was under way,
+ * by query: that fetch was asked before them, and its answer would replace
+ * the list without them. They are applied again to its answer, so a live
+ * message is never asked for again (docs/specs/RC6.md: under a burst every
+ * message did that, three requests each). Seen in CI before: a "topics"
+ * event refetches while the next message arrives; a list's first load
+ * answers after a message came live.
+ */
+const replays = new WeakMap<QueryClient, Map<string, Op[]>>()
+
+function replaying(qc: QueryClient): Map<string, Op[]> {
+  const known = replays.get(qc)
+  if (known) return known
+  const waiting = new Map<string, Op[]>()
+  replays.set(qc, waiting)
+  qc.getQueryCache().subscribe((e) => {
+    if (e.type !== 'updated') return
+    const ops = waiting.get(e.query.queryHash)
+    if (!ops) return
+    const a = e.action
+    if (a.type === 'success' && !a.manual) {
+      waiting.delete(e.query.queryHash)
+      qc.setQueryData<Pages>(e.query.queryKey, (d) => ops.reduce((x, op) => op(x), d))
+    } else if (a.type === 'error' || (a.type === 'setState' && e.query.state.fetchStatus === 'idle')) {
+      waiting.delete(e.query.queryHash) // failed or cancelled: the list shown has them
+    }
+  })
+  return waiting
+}
+
+/** A live change to every message list it concerns, now and to the answer of a fetch under way. */
+function toLists(qc: QueryClient, opFor: (f: MessageFilter) => Op | null) {
+  const waiting = replaying(qc)
+  for (const q of qc.getQueryCache().findAll({ queryKey: ['messages'] })) {
+    const op = opFor((q.queryKey[1] ?? {}) as MessageFilter)
+    if (!op) continue
+    qc.setQueryData<Pages>(q.queryKey, op)
+    if (q.state.fetchStatus !== 'idle') waiting.set(q.queryHash, [...(waiting.get(q.queryHash) ?? []), op])
+  }
+}
+
 function bumpCounts(qc: QueryClient, topic: string, c: CountChange) {
   qc.setQueryData<Topic[]>(keys.topics, (ts) => applyCountToTopics(ts, topic, c))
   qc.setQueryData<Topic>(keys.topic(topic), (t) => (t ? applyCountToTopics([t], topic, c)?.[0] : t))
@@ -117,8 +162,10 @@ function bumpCounts(qc: QueryClient, topic: string, c: CountChange) {
 // and on the stream is counted once.
 const counted = new Set<string>()
 
+/** The counts, as the server has them (spaced). */
 function refetchCounts(qc: QueryClient) {
-  void qc.invalidateQueries({ queryKey: ['topics'] }).then(() => qc.invalidateQueries({ queryKey: ['topic'] }))
+  refetchSpaced(qc, { queryKey: ['topics'] })
+  refetchSpaced(qc, { queryKey: ['topic'] })
 }
 
 /**
@@ -130,10 +177,7 @@ export function ingestMessage(qc: QueryClient, m: Message) {
   const known = counted.has(m.id) || findCached(qc, m.id) !== undefined
   let prev: Message | undefined
   for (const [, data] of messageLists(qc)) prev ??= otherVersion(data, m)
-  for (const [key] of messageLists(qc)) {
-    const f = (key[1] ?? {}) as MessageFilter
-    if (matchesFilter(m, f)) qc.setQueryData<Pages>(key, (d) => insertMessage(d, m))
-  }
+  toLists(qc, (f) => (matchesFilter(m, f) ? (d) => insertMessage(d, m) : null))
   if (known) return
   counted.add(m.id)
   if (counted.size > 2000) counted.clear()
@@ -150,14 +194,17 @@ export function ingestMessage(qc: QueryClient, m: Message) {
 
 /** A sequence deleted: gone from every list, the counts asked again. */
 export function ingestDelete(qc: QueryClient, ev: SequenceEvent) {
-  for (const [key] of messageLists(qc)) qc.setQueryData<Pages>(key, (d) => removeSequence(d, ev.topic, ev.sequence_id))
+  toLists(qc, () => (d) => removeSequence(d, ev.topic, ev.sequence_id))
   // A message page open on one of them finds it gone.
-  for (const q of qc.getQueryCache().findAll({ queryKey: ['message'] })) {
-    const m = q.state.data as Message | undefined
-    if (m && m.sequence_id === ev.sequence_id && m.topic.toLowerCase() === ev.topic.toLowerCase()) void qc.invalidateQueries({ queryKey: q.queryKey })
-  }
-  void qc.invalidateQueries({ queryKey: ['scheduled', ev.topic.toLowerCase()] })
-  void qc.invalidateQueries({ queryKey: ['versions'] })
+  refetchSpaced(qc, {
+    queryKey: ['message'],
+    predicate: (q) => {
+      const m = q.state.data as Message | undefined
+      return !!m && m.sequence_id === ev.sequence_id && m.topic.toLowerCase() === ev.topic.toLowerCase()
+    },
+  })
+  refetchSpaced(qc, { queryKey: ['scheduled', ev.topic.toLowerCase()] })
+  refetchSpaced(qc, { queryKey: ['versions'] })
   refetchCounts(qc)
 }
 
@@ -173,10 +220,10 @@ export function useVersions(m: Message, enabled: boolean) {
 /**
  * A read-state change. For one message the counts change here, once,
  * when the cached state differs; for a mark-all (or a message not in any
- * cache) the counts are refetched unless refetchCounts is false (the caller
- * refetches once the server has applied it).
+ * cache) the counts are refetched (spaced) unless counts is false (the
+ * caller refetches once the server has applied it).
  */
-export function ingestRead(qc: QueryClient, ev: ReadEvent, refetchCounts = true) {
+export function ingestRead(qc: QueryClient, ev: ReadEvent, counts = true) {
   let refetch = ev.id === undefined
   if (ev.id !== undefined) {
     const m = findCached(qc, ev.id)
@@ -184,50 +231,36 @@ export function ingestRead(qc: QueryClient, ev: ReadEvent, refetchCounts = true)
     else refetch = true
     qc.setQueryData<Message>(keys.message(ev.id), (old) => (old && old.read !== ev.read ? { ...old, read: ev.read } : old))
   }
-  for (const [key] of messageLists(qc)) qc.setQueryData<Pages>(key, (d) => applyReadToPages(d, ev))
-  if (refetch && refetchCounts) void qc.invalidateQueries({ queryKey: ['topics'] }).then(() => qc.invalidateQueries({ queryKey: ['topic'] }))
+  toLists(qc, () => (d) => applyReadToPages(d, ev))
+  if (refetch && counts) refetchCounts(qc)
 }
 
 /**
- * A live change (a new message, a read state) that arrived while a list
- * refetch is under way: that refetch was asked before the change was
- * stored, and its answer would replace the list without it. Ask again
- * (invalidating cancels the one under way); the new answer has it. Seen
- * after a "topics" event, which refetches while the next message arrives.
+ * A live change (a new message, a read state) that arrived while a fetch
+ * of the counts is under way: that fetch was asked before the change, and
+ * its answer would replace the counts without it. The counts are asked
+ * again once it has landed (spaced: under a burst a fetch is nearly always
+ * under way). The message lists need nothing: the change is applied again
+ * to their answers (toLists).
  */
 export function refetchIfStale(qc: QueryClient) {
-  if (qc.isFetching({ queryKey: ['messages'] }) === 0 && qc.isFetching({ queryKey: ['topics'] }) === 0) return
-  for (const k of [['messages'], ['topics'], ['topic']]) refetchFresh(qc, k)
-}
-
-/**
- * Fetches key with an answer asked from now on. A fetch already under way
- * may have been asked before what the caller just learnt, and a query's
- * first fetch cannot be cancelled: asking again would only join it. So it
- * is awaited, then asked again. (Seen in CI: a list's first load, asked
- * before a message was published and answered after the stream's hello.)
- */
-function refetchFresh(qc: QueryClient, key: QueryKey) {
-  const again = () => qc.invalidateQueries({ queryKey: key })
-  if (qc.isFetching({ queryKey: key }) === 0) {
-    void again()
-    return
-  }
-  void qc.refetchQueries({ queryKey: key }, { cancelRefetch: false }).then(again, again)
+  refetchSpaced(qc, { predicate: (q) => (q.queryKey[0] === 'topics' || q.queryKey[0] === 'topic') && q.state.fetchStatus !== 'idle' })
 }
 
 /**
  * The messages and the counts: when a stream first opens, for what the page
  * fetched before it was there (a message published in between reached
- * neither).
+ * neither). Spaced, and asked after the hello: a fetch under way, asked
+ * before it (a list's first load, seen in CI), lands, then the list is
+ * asked again.
  */
 export function refetchMessages(qc: QueryClient) {
-  for (const k of [['topics'], ['topic'], ['messages']]) refetchFresh(qc, k)
+  for (const k of [['topics'], ['topic'], ['messages']]) refetchSpaced(qc, { queryKey: k })
 }
 
-/** Everything that lists server data: after a reconnect, or a topics event. */
+/** Everything that lists server data, spaced: after a reconnect, or a topics event. */
 export function refetchLists(qc: QueryClient) {
-  for (const k of [['topics'], ['topic'], ['messages'], ['message'], ['devices'], ['deliveries'], ['admin']]) refetchFresh(qc, k)
+  for (const k of [['topics'], ['topic'], ['messages'], ['message'], ['devices'], ['deliveries'], ['admin']]) refetchSpaced(qc, { queryKey: k })
 }
 
 // Mutations.

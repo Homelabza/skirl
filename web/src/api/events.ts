@@ -11,13 +11,17 @@
 //
 // Every other page updates through "changed" events (live.ts). While the
 // stream is down, what is on screen is fetched every 30 s instead, until
-// it is back; a tab shown again after a minute hidden refetches.
+// it is back; a tab shown again after a minute hidden refetches. All of
+// those refetches are spaced (spacing.ts): a burst of messages must not
+// use up the person's request allowance (docs/specs/RC6.md). The messages
+// themselves are applied one by one as they arrive, never spaced.
 
 import { type QueryClient, useQueryClient } from '@tanstack/react-query'
 import { useEffect } from 'react'
-import { api } from './client.ts'
+import { api, whenOpen } from './client.ts'
 import { applyChange, type Change, pollWhileDown, refetchAfterHidden, type Shown } from './live.ts'
 import { ingestDelete, ingestMessage, ingestRead, refetchIfStale, refetchLists, refetchMessages } from './queries.ts'
+import { spacing } from './spacing.ts'
 import type { Message, ReadEvent, SequenceEvent, User } from './types.ts'
 
 function parse<T>(e: MessageEvent<string>): T | null {
@@ -46,10 +50,12 @@ export function openStream(qc: QueryClient, env: StreamEnv = { open: (url) => ne
   let stopped = false
   let retry: ReturnType<typeof setTimeout> | undefined
   let backoff = 1000
+  spacing(qc, env.doc)
   const poll = pollWhileDown(qc)
   const stopHidden = refetchAfterHidden(qc, undefined, env.doc)
 
   const connect = () => {
+    if (stopped) return
     es?.close()
     es = env.open('/api/v1/events')
     es.addEventListener('hello', () => {
@@ -82,7 +88,7 @@ export function openStream(qc: QueryClient, env: StreamEnv = { open: (url) => ne
     })
     es.addEventListener('topics', () => {
       refetchLists(qc)
-      connect()
+      whenOpen(connect)
     })
     es.onerror = () => {
       // Down until the next hello: poll meanwhile.
@@ -102,11 +108,12 @@ export function openStream(qc: QueryClient, env: StreamEnv = { open: (url) => ne
   const schedule = () => {
     if (stopped) return
     clearTimeout(retry)
-    retry = setTimeout(connect, backoff)
+    // Its request counts like any other: not while the gate is closed (client.ts).
+    retry = setTimeout(() => whenOpen(connect), backoff)
     backoff = Math.min(backoff * 2, 30_000)
   }
 
-  connect()
+  whenOpen(connect)
   return () => {
     stopped = true
     clearTimeout(retry)
