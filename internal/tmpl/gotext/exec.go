@@ -225,6 +225,15 @@ func fitInt(typ reflect.Type, x int64) int64 {
 	return min(max(x, -hi-1), hi)
 }
 
+// WideInt is a whole number written in a template where any value is
+// taken, or as a value of its own, that is an int on a 64-bit build but
+// beyond a 32-bit build's int (linux/arm/v7), which Go refused ("overflows
+// int"). Skirl's functions treat it as that int: they read its value as a
+// number, and one that tells an int from an int64 by its type (date,
+// durationRound, typeOf, has) takes it for an int. A 64-bit build never
+// makes one. (skirl)
+type WideInt int64
+
 // ExecuteTemplate applies the template associated with t that has the given name
 // to the specified data object and writes the output to wr.
 // If an error occurs executing the template or writing its output,
@@ -669,8 +678,8 @@ func (s *state) idealConstant(constant *parse.NumberNode) reflect.Value {
 
 	case constant.IsInt:
 		n := int(constant.Int64)
-		if int64(n) != constant.Int64 {
-			s.errorf("%s overflows int", constant.Text)
+		if int64(n) != constant.Int64 { // skirl: only where int is 32 bits
+			return reflect.ValueOf(WideInt(constant.Int64))
 		}
 		return reflect.ValueOf(n)
 

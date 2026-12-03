@@ -141,17 +141,18 @@ jobs:
           version: ${{ env.GOLANGCI_LINT_VERSION }}
       - name: Test (includes /test/compat against Skirl)
         run: go test ./...
-      # SEC4: the template engine with a 32-bit int, as linux/arm/v7 runs it;
-      # 386 runs natively on these runners. A number a message carries or a
-      # template writes is held to int's range there, never cut to its low
-      # bits (TestSEC4_NumbersBeyondIntAreHeldNotWrapped). The SEC4 tests
-      # only: two others assume 64 bits (TestGoldenTable's
-      # durationRound (add 3600000000000), whose literal Go's text/template
-      # refuses where int is 32 bits, and TestChargeCountsCopies' 16-byte
-      # interface). Some 15 s: the 386 build, from cold (28 s of CPU, 6 s on
-      # a laptop), and under a second of tests.
-      - name: The template engine's SEC4 tests on 32 bits (GOARCH=386)
-        run: CGO_ENABLED=0 GOARCH=386 go test -run '^TestSEC4_' ./internal/tmpl/...
+      # The template engine with a 32-bit int, as linux/arm/v7 runs it; 386
+      # runs natively on these runners. All of its tests: a number a message
+      # carries or a template writes is held to int's range there, never cut
+      # to its low bits (TestSEC4_NumbersBeyondIntAreHeldNotWrapped), one
+      # written beyond 32 bits renders as on 64 (TestGoldenTable,
+      # TestNumbersBeyond32BitsRenderAsOn64Bits), and the deadline and the
+      # memory bounds hold with 32-bit sizes. Some 20 s: the 386 build from
+      # cold (the step took 11 s when it ran only the SEC4 tests) and the
+      # tests, mostly the deadline's own waits (internal/tmpl takes 8 s in
+      # the step above).
+      - name: The template engine's tests on 32 bits (GOARCH=386)
+        run: CGO_ENABLED=0 GOARCH=386 go test ./internal/tmpl/...
       # The fuzz targets behind the fuzz tag (SEC1's input targets and the
       # template engine's) on their seed corpora, so they build and pass on
       # every change; their long runs are by hand

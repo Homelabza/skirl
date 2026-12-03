@@ -3,10 +3,18 @@
 package funcs
 
 import (
+	"context"
 	"errors"
+	"fmt"
+	"maps"
+	"math"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
+	"time"
+
+	"github.com/homelabza/skirl/internal/tmpl/gotext"
 )
 
 // ntfySignatures is ntfy v2.38.2's function set: every name with the Go
@@ -293,5 +301,122 @@ func TestGuardedPrintf(t *testing.T) {
 	}
 	if out, err := (*Meter)(nil).guardedPrintf("%05.1f|%-3s|%x", 3.14159, "a", 255); err != nil || out != "003.1|a  |ff" {
 		t.Errorf("got %q, %v", out, err)
+	}
+}
+
+// Every function treats a gotext.WideInt as an int: a 32-bit build gives
+// one for a number written in a template that is an int on 64 bits
+// (tmpl's TestNumbersBeyond32BitsRenderAsOn64Bits renders them). Each
+// function is called with a number as an int and as a WideInt in each of
+// its arguments that takes any value, its other such arguments the same
+// number, a list of it, add's int64 of it or a list of that; the results
+// must be the same but for the type's name in a refusal. And no function
+// takes an unsigned integer, which text/template sets from a number written
+// in the template keeping its low bits (evalUnsignedInteger; a signed one
+// is held to its range).
+func TestWideIntIsAnInt(t *testing.T) {
+	m := NewMeter(context.Background(), 64<<20)
+	defer m.Close()
+	fm := Map(m)
+	numbers := []int64{5, 1_700_000_000}
+	if math.MaxInt > math.MaxInt32 {
+		numbers = append(numbers, 3_600_000_000_000)
+	}
+	at := time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC)
+	plain := func(typ reflect.Type) reflect.Value { // an argument that is not the number
+		switch typ.Kind() {
+		case reflect.String:
+			return reflect.ValueOf("2006 %v")
+		case reflect.Int:
+			return reflect.ValueOf(1)
+		case reflect.Bool:
+			return reflect.ValueOf(true)
+		case reflect.Float64:
+			return reflect.ValueOf(0.5)
+		case reflect.Map:
+			return reflect.ValueOf(map[string]any{"a": 1})
+		}
+		if typ == reflect.TypeOf(at) {
+			return reflect.ValueOf(at)
+		}
+		return reflect.Zero(typ)
+	}
+	// A refusal names a value's type or kind: a WideInt's says gotext.WideInt
+	// or int64 where an int's says int.
+	named := strings.NewReplacer("gotext.WideInt", "int", "type int64", "type int", "but int64", "but int")
+	call := func(f reflect.Value, args []reflect.Value) (out string) {
+		defer func() {
+			if r := recover(); r != nil {
+				out = "panic: " + named.Replace(fmt.Sprint(r))
+			}
+		}()
+		for _, v := range f.Call(args) {
+			if err, ok := v.Interface().(error); ok {
+				out += named.Replace(err.Error()) + "|"
+			} else {
+				out += fmt.Sprintf("%v|", v)
+			}
+		}
+		return out
+	}
+	others := []func(x any, n int64) any{
+		func(x any, _ int64) any { return x },
+		func(x any, _ int64) any { return []any{x} },
+		func(_ any, n int64) any { return n },
+		func(_ any, n int64) any { return []any{n} },
+	}
+	for _, name := range slices.Sorted(maps.Keys(fm)) {
+		f := reflect.ValueOf(fm[name])
+		ft := f.Type()
+		in := func(i int) reflect.Type {
+			if ft.IsVariadic() && i == ft.NumIn()-1 {
+				return ft.In(i).Elem()
+			}
+			return ft.In(i)
+		}
+		for i := range ft.NumIn() {
+			switch in(i).Kind() {
+			case reflect.Uint, reflect.Uint8, reflect.Uint16, reflect.Uint32, reflect.Uint64, reflect.Uintptr:
+				t.Errorf("%s takes a %s", name, in(i))
+			}
+		}
+		if name == "now" || name == "randInt" {
+			continue
+		}
+		args := func(slot int, x any, n int64, other func(any, int64) any) []reflect.Value {
+			var a []reflect.Value
+			for i := range ft.NumIn() {
+				v := plain(in(i))
+				if in(i).Kind() == reflect.Interface {
+					v = reflect.ValueOf(other(x, n))
+					if i == slot {
+						v = reflect.ValueOf(x)
+					}
+				}
+				a = append(a, v)
+			}
+			return a
+		}
+		for slot := range ft.NumIn() {
+			if in(slot).Kind() != reflect.Interface {
+				continue
+			}
+			for _, n := range numbers {
+				for _, other := range others {
+					for try := 0; ; try++ {
+						asInt := call(f, args(slot, int(n), n, other))
+						asWide := call(f, args(slot, gotext.WideInt(n), n, other))
+						if asInt == asWide || name == "ago" && try == 0 { // ago reads the clock: once more if a second ticked between
+							if asInt == asWide {
+								break
+							}
+							continue
+						}
+						t.Errorf("%s, argument %d, %d: an int gives %.80q, a WideInt %.80q", name, slot, n, asInt, asWide)
+						break
+					}
+				}
+			}
+		}
 	}
 }
