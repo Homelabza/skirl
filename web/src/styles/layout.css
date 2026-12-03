@@ -353,3 +353,44 @@
     padding: 24px 20px;
   }
 }
+
+/* The request allowance (docs/specs/RC6.md, section 2, item 3): the page
+   keeps what it shows and says it is behind in one quiet line at its top
+   (components/LimitNotice.tsx); a list whose refresh failed says so above
+   it (components/QueryError.tsx). */
+
+.limit-notice {
+  margin: 16px 36px 0;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--panel);
+  color: var(--muted);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.center-message > .limit-notice {
+  margin: 0;
+}
+
+.stale-line {
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.message-list > .stale-line {
+  padding: 12px 36px 0;
+}
+
+@media (max-width: 719.98px) {
+  .limit-notice {
+    margin: 12px 20px 0;
+  }
+
+  .message-list > .stale-line {
+    padding: 12px 20px 0;
+  }
+}

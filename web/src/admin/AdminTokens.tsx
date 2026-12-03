@@ -10,6 +10,7 @@ import { useNow } from '../lib/useNow.ts'
 import { AdminPage } from './AdminPage.tsx'
 import { plural } from './format.ts'
 import { ErrorText } from '../components/ErrorText.tsx'
+import { QueryError } from '../components/QueryError.tsx'
 
 const STATE = { active: { label: 'Active', icon: 'ok' }, expired: { label: 'Expired', icon: 'warning' }, revoked: { label: 'Revoked', icon: 'failed' } } as const
 
@@ -33,7 +34,7 @@ export function AdminTokens() {
       }
     >
       <div className="diag-body">
-        {tokens.isError && <p className="form-error"><ErrorText error={tokens.error} /></p>}
+        <QueryError query={tokens} />
         {tokens.isSuccess && list.length === 0 && <p className="empty">No tokens.</p>}
         {list.length > 0 && (
           <div className="table-wrap">

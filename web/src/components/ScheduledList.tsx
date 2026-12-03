@@ -5,6 +5,7 @@ import type { Message } from '../api/types.ts'
 import { formatTime } from '../lib/time.ts'
 import { useNow } from '../lib/useNow.ts'
 import { ErrorText } from './ErrorText.tsx'
+import { QueryError } from './QueryError.tsx'
 
 /**
  * A topic's messages waiting for their time (docs/specs/M6b.md, section
@@ -16,14 +17,17 @@ export function ScheduledList({ topic }: { topic: string }) {
   const list = useScheduled(topic, true)
   const now = useNow(30_000)
   if (list.isPending) return <p className="list-status">Loading…</p>
-  if (list.isError) return <p className="form-error"><ErrorText error={list.error} /></p>
+  if (list.data === undefined) return <p className="form-error"><ErrorText error={list.error} /></p>
   if (list.data.messages.length === 0) return <p className="empty">Nothing scheduled here.</p>
   return (
-    <ul className="scheduled-list" aria-label="Scheduled messages">
-      {list.data.messages.map((m) => (
-        <ScheduledItem key={m.id} m={m} topic={topic} now={now} />
-      ))}
-    </ul>
+    <>
+      <QueryError query={list} />
+      <ul className="scheduled-list" aria-label="Scheduled messages">
+        {list.data.messages.map((m) => (
+          <ScheduledItem key={m.id} m={m} topic={topic} now={now} />
+        ))}
+      </ul>
+    </>
   )
 }
 

@@ -14,7 +14,7 @@ Most codes are the ones an ntfy server gives, so tools written for ntfy understa
 
 ## When the app cannot reach the server
 
-**Something went wrong. Check the connection and try again.** The app got no answer from Skirl at all: this device is offline, Skirl is stopped or restarting, or the proxy or tunnel in front of it is down. Try again in a moment. To check the server from a computer, ask for its health:
+**The server did not answer. Check the connection and try again.** The app got no answer from Skirl at all: this device is offline, Skirl is stopped or restarting, or the proxy or tunnel in front of it is down. Try again in a moment. A page that had loaded keeps what it shows: a list says **Not up to date.** above it, with the same words and **Try again**. To check the server from a computer, ask for its health:
 
 <!-- test -->
 ```sh
@@ -25,7 +25,7 @@ curl -sS https://notify.example.com/v1/health
 {"healthy":true}
 ```
 
-If the app shows a short status such as **Bad Gateway**, **Service Unavailable** or **HTTP 502** instead, the proxy answered but Skirl behind it did not: Skirl is stopped, or the proxy sends to the wrong place. An answer of `{"healthy":false}` (status 503) means Skirl is running but cannot use its database. More in [When something does not work](troubleshooting.md#it-works-on-the-server-but-not-in-my-browser).
+If the app says **The server did not answer: the proxy in front of it says …** with a short status such as **Bad Gateway**, **Service Unavailable** or **HTTP 502**, the proxy answered but Skirl behind it did not: Skirl is stopped, or the proxy sends to the wrong place. An answer of `{"healthy":false}` (status 503) means Skirl is running but cannot use its database. More in [When something does not work](troubleshooting.md#it-works-on-the-server-but-not-in-my-browser).
 
 ## Signing in and access
 
@@ -162,7 +162,7 @@ These come from a message sent with a template (the address ends in `?template=�
 | 40984 | `conflict: this push subscription is registered by another browser` | Something sent the push address of a browser another person turned notifications on in, without that browser's keys. Only the browser itself has them, so a browser never gets this; a script that copied an address does. Nothing changed: that person's device stays theirs. |
 | 40985 | `conflict: this push subscription was made with a push key this server no longer has; subscribe again with the current one` | The browser turned notifications on with a push key this server has replaced since ([Replacing the push keys](diagnostics.md#replacing-the-push-keys)). The app makes a new subscription with the current key by itself and registers that; you do not see this in the app. |
 | 40475 | `not found: nothing to move to the new push key` | Skirl's code on a device asked to move to a replaced push key's successor with a push that cannot move it: the device has moved already, the push is more than 3 days old, or the push was not Skirl's. Nothing to do: you do not see this in the app. |
-| 42990 | `limit reached: too many test notifications, please wait` | At most 6 test notifications a minute per person. Wait a few seconds. |
+| 42990 | `limit reached: too many test notifications, please wait` | The app says **Too many test notifications in a minute. Try again in …** At most 6 test notifications a minute per person. Wait a few seconds. |
 | 40078 | `invalid request: quiet hours; …` | The app shows the part after `;`, such as **From and to are times of day, such as 22:00.** or **Choose at least one day.** [Quiet hours](your-settings.md#quiet-hours). |
 | 40073 | `invalid request: unknown platform or notification state` | The app reports, each time it starts, what this browser can do about notifications. A page left open from an older or newer Skirl can send a report the server does not know: reload it. You do not see this one in the app. |
 | 50390 | `web push is not available on this server` | A Skirl server always has notifications, so it never gives this answer. |
@@ -182,7 +182,7 @@ These come from a message sent with a template (the address ends in `?template=�
 | 40088 | `invalid request: HTTPS only can be turned on only from a page that Skirl sees over HTTPS` | **HTTPS only** was ticked on a page that is not on HTTPS as Skirl sees it. Open Skirl at its `https://` address; behind a proxy, Skirl must believe the proxy's forwarded headers ([Skirl is behind a reverse proxy](admin-settings.md#skirl-is-behind-a-reverse-proxy)). [HTTPS only](admin-settings.md#browsers-use-only-https). |
 | 40089 | `invalid request: browsers keep HTTPS only for a host name, not an IP address`, or `… HTTPS only is not for a name only this computer or your own network knows` | **HTTPS only** was ticked on a page at an IP address, `localhost`, a name without a dot or a name of your own network (`.local`, `.lan`, `.home.arpa`, `.internal` and the like). Open Skirl at its name on the internet, such as `https://notify.example.com`, to turn it on: [HTTPS only](admin-settings.md#browsers-use-only-https) says why not there. |
 | 40972 | `conflict: the checks are already running` | Diagnostics is checking already. The result shows when it is done. |
-| 42970 | `limit reached: too many diagnostic runs, please wait` | At most six runs of the checks a minute. Try again in ten seconds. |
+| 42970 | `limit reached: too many diagnostic runs, please wait` | The app says **The checks ran a moment ago. Check again in …** At most six runs of the checks a minute. Try again in ten seconds. |
 | 40370 | `forbidden: the Origin header must name this server` | The connection test's WebSocket came with another address than the one the server sees: the proxy changes the address on the way. [Diagnostics](diagnostics.md) shows the proxy's settings. |
 | 40470 | `not found: no public address is stored yet` | The QR code that opens Skirl on a phone needs the public address: set it first. |
 | 40072 | `invalid request: unknown check` | Only the setup wizard sends this request, with a check it knows. Reload the wizard. |
@@ -193,7 +193,7 @@ What each limit means, with examples: [Rate limits](rate-limits.md). The ones th
 
 | Code | Message | What it means and what to do |
 |---|---|---|
-| 42901 | `limit reached: too many requests` | The app says **Too many requests. Try again in …** Too many requests in a short time: signed out, 60 from one address and then one every 5 seconds; signed in, 600 per person and then one every half second, unless an admin changed them. Wait, or send less often. On a topic's **Access** tab, a member who tried 10 user names that are nobody's in 10 minutes waits until those minutes are over ([People and roles](people.md#what-each-role-can-do)). |
+| 42901 | `limit reached: too many requests` | Skirl's pages do not show this: they wait it out by themselves, keep what they show and say so at their top ([When Skirl's pages meet the limit](rate-limits.md#when-skirls-pages-meet-the-limit)). A wait longer than a minute (the **Access** tab, below) is shown as **The server is limiting requests for a moment. Try again in …** Too many requests in a short time: signed out, 60 from one address and then one every 5 seconds; signed in, 600 per person and then one every half second, unless an admin changed them. Wait, or send less often. On a topic's **Access** tab, a member who tried 10 user names that are nobody's in 10 minutes waits until those minutes are over ([People and roles](people.md#what-each-role-can-do)). |
 | 42903 | `limit reached: too many active subscriptions` | Too many connections that stay open to read messages (streams, ntfy's apps, open Skirl tabs): 30 from one address signed out, 300 per person signed in. Close some. |
 | 42911 | `limit reached: too many new topics, please wait` | The app says **Too many new topics. Try again in …** One person may make 100 topics at once, then one a minute. |
 
@@ -203,4 +203,4 @@ What each limit means, with examples: [Rate limits](rate-limits.md). The ones th
 |---|---|---|
 | 40401 | `page not found` | Nothing is at that address: a file that expired or was deleted, a topic's address opened by a script without `/json` or `/sse` after it, or an ntfy address Skirl does not have. |
 | 40490 | `not found` | No such person, token, topic, template, scheduled message or device, or an address under `/api/` that does not exist. It may have been deleted meanwhile: reload. |
-| 50001 | `internal server error` | Something failed inside Skirl. The server's log has a `request failed` line with the cause; if it happens again, report it with that line. |
+| 50001 | `internal server error` | The app says **Something failed inside Skirl. Try again; if it happens again, the server’s log says why.** Something failed inside Skirl. The server's log has a `request failed` line with the cause; if it happens again, report it with that line. |

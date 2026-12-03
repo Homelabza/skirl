@@ -21,7 +21,7 @@ export function Install() {
   // The live stream: the test's receipt shows as it arrives (api/live.ts).
   useEventStream(me.isSuccess)
   if (me.isPending || (me.error instanceof ApiError && me.error.status === 401)) return <Loading />
-  if (me.isError) {
+  if (me.data === undefined) {
     return (
       <main className="center-message">
         <p role="alert">The server did not answer. Reload the page to try again.</p>

@@ -3,9 +3,10 @@
 // The setup wizard and the Diagnostics page (internal/api/native_setup.go,
 // native_diagnostics.go).
 
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from './client.ts'
 import { keys } from './queries.ts'
+import { BACKGROUND } from './spacing.ts'
 import type { AdminDevices, Delivery, DiagnosticsRun, DiagnosticsState, RecentDelivery, SetupSettings, SetupState } from './types.ts'
 
 export const adminKeys = {
@@ -55,13 +56,18 @@ export function useComplete() {
  * minutes starts a new run (running), whose end arrives as a
  * "diagnostics" change (api/live.ts).
  */
-export function useLastDiagnostics(enabled = true) {
-  return useQuery({
+/** background: only for a count elsewhere (the Admin count; api/spacing.ts paces it slower). */
+export const diagnosticsQuery = (enabled = true, background = false) =>
+  queryOptions({
     queryKey: adminKeys.diagnostics,
     queryFn: ({ signal }) => api<DiagnosticsState>('/admin/diagnostics', { signal }),
     enabled,
     staleTime: 30_000,
+    meta: background ? BACKGROUND : undefined,
   })
+
+export function useLastDiagnostics(enabled = true, background = false) {
+  return useQuery(diagnosticsQuery(enabled, background))
 }
 
 /** A run this old is not shown as current (internal/diagnostics.OldAfter). */
@@ -94,12 +100,17 @@ export function useRotatePushKey() {
   })
 }
 
-export function useAdminDevices(enabled = true) {
-  return useQuery({ queryKey: adminKeys.devices, queryFn: ({ signal }) => api<AdminDevices>('/admin/devices', { signal }), enabled })
+export const adminDevicesQuery = (enabled = true, background = false) =>
+  queryOptions({ queryKey: adminKeys.devices, queryFn: ({ signal }) => api<AdminDevices>('/admin/devices', { signal }), enabled, meta: background ? BACKGROUND : undefined })
+
+export function useAdminDevices(enabled = true, background = false) {
+  return useQuery(adminDevicesQuery(enabled, background))
 }
 
+export const recentQuery = () => queryOptions({ queryKey: adminKeys.recent, queryFn: ({ signal }) => api<RecentDelivery[]>('/admin/deliveries/recent', { signal }) })
+
 export function useRecentDeliveries() {
-  return useQuery({ queryKey: adminKeys.recent, queryFn: ({ signal }) => api<RecentDelivery[]>('/admin/deliveries/recent', { signal }) })
+  return useQuery(recentQuery())
 }
 
 export function useAdminTestDevice() {

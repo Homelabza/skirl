@@ -17,9 +17,17 @@ export function errorHelp(err: unknown): string | undefined {
   return helpTarget(help[String(err.code)])
 }
 
-/** Plain-language text for the errors a person can act on. */
+/** No answer at all: the device is offline, Skirl is stopped or restarting, or the proxy or tunnel in front of it is down. */
+export const NO_ANSWER = 'The server did not answer. Check the connection and try again.'
+
+/**
+ * Plain-language text for the errors a person can act on. No 429 reaches a
+ * person as the server words it (docs/specs/RC6.md, section 2): the request
+ * allowance's is waited out (api/client.ts), and the others say what is
+ * limited and for how long.
+ */
 export function errorText(err: unknown): string {
-  if (!(err instanceof ApiError)) return 'Something went wrong. Check the connection and try again.'
+  if (!(err instanceof ApiError)) return NO_ANSWER
   switch (err.code) {
     case 40101:
       return 'Wrong username or password.'
@@ -32,9 +40,17 @@ export function errorText(err: unknown): string {
     case 42980:
       return `Too many wrong passwords for this account, from many places. Try again in ${waitText(err.retryAfter)}, or sign in where you signed in before.`
     case 42901:
-      return `Too many requests. Try again in ${waitText(err.retryAfter)}.`
+      return `The server is limiting requests for a moment. Try again in ${waitText(err.retryAfter)}.`
     case 42911:
       return `Too many new topics. Try again in ${waitText(err.retryAfter)}.`
+    case 42970:
+      return `The checks ran a moment ago. Check again in ${waitText(err.retryAfter)}.`
+    case 42990:
+      return `Too many test notifications in a minute. Try again in ${waitText(err.retryAfter)}.`
+    case 42991:
+      return `The server is busy with other searches. Search again in ${waitText(err.retryAfter)}.`
+    case 50001:
+      return 'Something failed inside Skirl. Try again; if it happens again, the server’s log says why.'
     case 40301:
       return 'You are not allowed to do that here.'
     case 40371:
@@ -99,6 +115,9 @@ export function errorText(err: unknown): string {
       return detail ? `${detail[0].toUpperCase()}${detail.slice(1)}.` : 'Check the quiet hours.'
     }
   }
+  if (err.status === 429) return `The server is limiting this for a moment. Try again in ${waitText(err.retryAfter)}.`
+  // A proxy or tunnel answered for Skirl: it did not reach it.
+  if (err.code === 0 && (err.status === 502 || err.status === 503 || err.status === 504)) return `The server did not answer: the proxy in front of it says ${err.message}. Try again in a moment.`
   return err.message
 }
 
