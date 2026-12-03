@@ -100,6 +100,17 @@ func (h *Handler) writeTopic(w http.ResponseWriter, r *http.Request, c caller, t
 		g := toGroupingJSON(t.Grouping)
 		out.Grouping = &g
 	}
+	if out.Grouping != nil {
+		// Only those who run it learn about other people's devices.
+		var mine int64
+		if !out.CanManage {
+			mine = c.id.UserID()
+		}
+		if out.Grouping24h, err = h.groupingSaved(r.Context(), t.ID, mine); err != nil {
+			h.fail(w, r, err)
+			return
+		}
+	}
 	if c.id.Admin() && t.RunBy != 0 && !t.RunByAdmin {
 		out.RunBy = t.CreatedByName
 	}

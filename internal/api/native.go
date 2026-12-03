@@ -492,8 +492,11 @@ type topicJSON struct {
 	// (senders.go); for people signed in who may send to it.
 	Senders []senderJSON `json:"senders,omitempty"`
 	// Grouping is how it groups repeats (RC7), for those who may read it
-	// or run it.
-	Grouping *groupingJSON `json:"grouping,omitempty"`
+	// or run it. Grouping24h is what that saved in the last day, in the
+	// one topic's answer only: on every device for those who run it, on
+	// the caller's own devices for anyone else.
+	Grouping    *groupingJSON      `json:"grouping,omitempty"`
+	Grouping24h *groupingSavedJSON `json:"grouping_24h,omitempty"`
 }
 
 func toTopicJSON(t store.Topic, rights store.Grant, st store.TopicStats) topicJSON {

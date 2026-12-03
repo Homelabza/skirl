@@ -47,6 +47,8 @@ type overviewJSON struct {
 	// SignedIn: who would have to sign in again if the session cookie's
 	// name changed (turning proxy mode off; docs/specs/T3.md, item 3).
 	SignedIn signedInJSON `json:"signed_in"`
+	// Grouping24h: what grouping repeats saved in the last day (RC7).
+	Grouping24h groupingSavedJSON `json:"grouping_24h"`
 }
 
 type signedInJSON struct {
@@ -73,6 +75,12 @@ func (h *Handler) overview(w http.ResponseWriter, r *http.Request, _ caller) {
 	for _, b := range o.Busiest {
 		out.Busiest = append(out.Busiest, busyJSON(b))
 	}
+	saved, err := h.groupingSaved(r.Context(), 0, 0)
+	if err != nil {
+		h.fail(w, r, err)
+		return
+	}
+	out.Grouping24h = *saved
 	// Its devices are the device list's, which Diagnostics' Devices card and
 	// the list below it count (RC1): one function for all three.
 	if h.diagnostics != nil {

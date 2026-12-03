@@ -34,6 +34,7 @@ type Store interface {
 	CaptureStore
 	SequenceStore
 	SenderStore
+	GroupStore
 	// InsertMessage stores m and sets m.Seq.
 	InsertMessage(ctx context.Context, m *Message) error
 	// PlanReplay decides which stored messages a subscription replays: for

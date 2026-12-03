@@ -3,6 +3,7 @@
 package store
 
 import (
+	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"strconv"
@@ -97,4 +98,25 @@ func SenderKey(o SequenceOwner) string {
 		return "u" + strconv.FormatInt(o.UserID, 10)
 	}
 	return "a"
+}
+
+// GroupingSaved is what grouping saved: Repeats, the messages that joined
+// a group (all but each group's first); Saved, the alerts devices did not
+// make for them (delivery_groups.grouped = 1: skipped as grouped, or shown
+// quietly as an update of the notification there).
+type GroupingSaved struct {
+	Repeats, Saved int
+}
+
+// GroupingQuery says what GroupingSaved counts: the workspace's messages
+// from Since on (their time; Saved also needs the delivery made since
+// then), of one topic if TopicID is not 0; Saved only on UserID's devices
+// if UserID is not 0.
+type GroupingQuery struct {
+	WorkspaceID, TopicID, UserID, Since int64
+}
+
+// GroupStore answers what repeat groups did (sqlite_groups.go).
+type GroupStore interface {
+	GroupingSaved(ctx context.Context, q GroupingQuery) (GroupingSaved, error)
 }

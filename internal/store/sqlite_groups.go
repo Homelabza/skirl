@@ -252,3 +252,33 @@ func (s *SQLite) SetGroupRead(ctx context.Context, userID, topicID, groupSeq int
 	return tx.Commit()
 }
 
+// GroupingSaved counts what grouping saved (GroupingQuery). Both counts go
+// from the messages of the window (messages_workspace_time, or
+// messages_topic_time for one topic) to their group row and their
+// deliveries by index: a day of messages, not every delivery ever made.
+func (s *SQLite) GroupingSaved(ctx context.Context, q GroupingQuery) (GroupingSaved, error) {
+	var a args
+	ws, since := a.add(q.WorkspaceID), a.add(q.Since)
+	w := `m.workspace_id = ` + ws + ` AND m.time >= ` + since
+	if q.TopicID != 0 {
+		w = `m.topic_id = ` + a.add(q.TopicID) + ` AND m.time >= ` + since + ` AND m.workspace_id = ` + ws
+	}
+	devices := ``
+	if q.UserID != 0 {
+		devices = ` AND x.device_id IN (SELECT id FROM devices WHERE user_id = ` + a.add(q.UserID) + `)`
+	}
+	var out GroupingSaved
+	err := s.reader.QueryRowContext(ctx, groupingSavedQuery(w, since, devices), a...).Scan(&out.Repeats, &out.Saved)
+	return out, err
+}
+
+// groupingSavedQuery counts, of the messages where w, those that joined a
+// group, and their deliveries made from since on that did not alert,
+// where devices (a condition on x, or "").
+func groupingSavedQuery(w, since, devices string) string {
+	return `SELECT
+		(SELECT count(*) FROM messages m CROSS JOIN message_groups g ON g.seq = m.seq WHERE ` + w + ` AND g.seq != g.group_seq),
+		(SELECT count(*) FROM messages m CROSS JOIN deliveries x ON x.message_seq = m.seq
+			CROSS JOIN delivery_groups dg ON dg.delivery_id = x.id
+			WHERE ` + w + ` AND x.created_at >= ` + since + ` AND dg.grouped = 1` + devices + `)`
+}

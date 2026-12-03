@@ -3,8 +3,10 @@
 package api
 
 import (
+	"context"
 	"net/http"
 	"strconv"
+	"time"
 
 	"github.com/homelabza/skirl/internal/settings"
 	"github.com/homelabza/skirl/internal/store"
@@ -176,3 +178,21 @@ func (h *Handler) setGroupRead(read bool) nativeFunc {
 	}
 }
 
+// groupingSavedJSON is what grouping did in the last 24 hours: messages
+// that joined a group (repeats), and alerts devices did not make for them
+// (saved).
+type groupingSavedJSON struct {
+	Repeats int `json:"repeats"`
+	Saved   int `json:"saved"`
+}
+
+// groupingSaved counts what grouping saved in the last 24 hours, in the
+// workspace or one topic (topicID), on every device or only userID's.
+func (h *Handler) groupingSaved(ctx context.Context, topicID, userID int64) (*groupingSavedJSON, error) {
+	s, err := h.store.GroupingSaved(ctx, store.GroupingQuery{WorkspaceID: h.workspaceID, TopicID: topicID, UserID: userID,
+		Since: h.now().Add(-24 * time.Hour).Unix()})
+	if err != nil {
+		return nil, err
+	}
+	return &groupingSavedJSON{Repeats: s.Repeats, Saved: s.Saved}, nil
+}

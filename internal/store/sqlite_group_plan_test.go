@@ -41,6 +41,20 @@ func TestGroupQueriesUseIndexes(t *testing.T) {
 		args  []any
 		want  []string
 	}{arm, a, []string{"SEARCH m USING INDEX messages_topic_seq (topic_id=?)", "SEARCH gh USING INTEGER PRIMARY KEY"}}
+	// What grouping saved: a day of the workspace's or the topic's
+	// messages, then their group rows and deliveries by key.
+	for name, w := range map[string]string{
+		"saved, workspace": `m.workspace_id = $1 AND m.time >= $2`,
+		"saved, topic":     `m.topic_id = $3 AND m.time >= $2 AND m.workspace_id = $1`,
+	} {
+		queries[name] = struct {
+			query string
+			args  []any
+			want  []string
+		}{groupingSavedQuery(w, "$2", ` AND x.device_id IN (SELECT id FROM devices WHERE user_id = $4)`), []any{1, 2, 3, 4},
+			[]string{"SEARCH g USING INTEGER PRIMARY KEY", "SEARCH x USING INDEX deliveries_message (message_seq=?)",
+				"SEARCH dg USING INTEGER PRIMARY KEY", "AND time>?)"}}
+	}
 	for name, q := range queries {
 		lines := plan(t, s, q.query, q.args...)
 		got := strings.ReplaceAll(strings.Join(lines, "\n"), "COVERING ", "")
@@ -50,7 +64,7 @@ func TestGroupQueriesUseIndexes(t *testing.T) {
 			}
 		}
 		for _, line := range lines {
-			if strings.HasPrefix(line, "SCAN") || strings.Contains(line, "TEMP B-TREE") {
+			if strings.HasPrefix(line, "SCAN") && line != "SCAN CONSTANT ROW" || strings.Contains(line, "TEMP B-TREE") {
 				t.Errorf("%s reads a table or sorts: %q\n%s", name, line, got)
 			}
 		}
