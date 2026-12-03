@@ -41,7 +41,7 @@ Retry-After: 5
 {"code":42901,"http":429,"error":"limit reached: too many requests"}
 ```
 
-In Skirl's pages the same refusal reads "Too many requests. Try again in 5 seconds."
+Skirl's own pages never show this refusal: they wait it out by themselves ([When Skirl's pages meet the limit](#when-skirls-pages-meet-the-limit)).
 
 ## Subscriptions
 
@@ -141,10 +141,10 @@ rate limits are off (--no-rate-limit); only the failed-login limit applies
 
 ## When Skirl's pages meet the limit
 
-Skirl's own pages count against your allowance like anything else of yours: every tab you have open, the installed app on each device, and scripts that use your tokens. They keep well inside it by themselves, however many messages arrive:
+What Skirl's pages ask for only to show it counts against the allowance for [Skirl's pages reading](#who-counts-as-one-sender), shared by every tab you have open and the installed app on each device; what you change in them counts with everything else you do. They keep well inside it by themselves, however many messages arrive:
 
 - The messages themselves arrive one by one as they are sent, and show at once. Everything else a page shows (counts, devices, deliveries, Overview's figures) is asked for again after a change, at most once every 2 to 3 seconds per list while changes keep coming, and once more after the last, so a page is never more than a few seconds behind. A list a page uses only for a count beside a link (the **Admin** count, the notifications card) is asked for every 10 to 30 seconds, and a tab in the background asks for nothing until it is shown again.
-- If your allowance is used up anyway (a script of yours sending many requests at once, say), a page never asks again before the server's `Retry-After`. It keeps showing what it had, and a line at its top says **Not up to date: the server is limiting requests for a moment. This page catches up by itself in 1 second.** What you open, press or save waits and goes first once the allowance is back; nothing is lost. A page opened meanwhile says **The server is limiting requests for a moment. This page loads by itself in …** and then loads.
+- If an allowance is used up anyway (a tab opened before an upgrade, still refreshing the old way until it is reloaded; or, for what you change, a script of yours sending many requests at once), a page never asks again before the server's `Retry-After`. It keeps showing what it had, and a line at its top says **Not up to date: the server is limiting requests for a moment. This page catches up by itself in 1 second.** What you open, press or save waits and goes first once the allowance is back; nothing is lost. A page opened meanwhile says **The server is limiting requests for a moment. This page loads by itself in …** and then loads.
 - For a minute after that, the page asks for its lists at most every 15 seconds, so the allowance fills up again, and says **The server was limiting requests a moment ago, so for a minute this page updates every 15 seconds.**
 
 Each tab finds out for itself: with three tabs open, each may be refused once before it waits.
