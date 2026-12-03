@@ -295,7 +295,7 @@ function SetUp({ sender, topicName, user }: { sender: Sender; topicName: string;
     .at(-1)
 
   if (topic.isPending) return <p className="muted">Loading…</p>
-  if (topic.isError) {
+  if (topic.data === undefined) {
     return (
       <p className="form-error" role="alert">
         <ErrorText error={topic.error} /> <Link to="/connect">Start again</Link>

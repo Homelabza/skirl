@@ -105,6 +105,7 @@ export function whenOpen(fn: () => void): void {
 
 /** The last 429 of the allowance (ms since the epoch), 0: none yet. */
 let refusedAt = 0
+let shortEnds: ReturnType<typeof setTimeout> | undefined
 
 /** How long after a 429 the allowance counts as short (api/spacing.ts refetches slower meanwhile). */
 export const SHORT_FOR = 60_000
@@ -114,14 +115,31 @@ export function allowanceShort(now = Date.now()): boolean {
   return refusedAt !== 0 && now - refusedAt < SHORT_FOR
 }
 
+/** The gate as a page shows it (components/LimitNotice.tsx): changes only when watchLimit's watchers are told. */
+export type Limit = { closed: boolean; seconds: number; short: boolean }
+
+let shown: Limit = { closed: false, seconds: 0, short: false }
+
+/** The gate now, as one value per change (for useSyncExternalStore). */
+export function limitNow(): Limit {
+  return shown
+}
+
+function tell(next: Partial<Limit>) {
+  shown = { ...shown, ...next }
+  for (const fn of watchers) fn()
+}
+
 function closeFor(seconds: number) {
   refusedAt = Date.now()
+  clearTimeout(shortEnds)
+  shortEnds = setTimeout(() => tell({ short: false }), SHORT_FOR)
   const until = Date.now() + Math.max(1, seconds) * 1000
   if (until <= closedUntil) return
   closedUntil = until
   clearTimeout(reopen)
   reopen = setTimeout(open, until - Date.now())
-  for (const fn of watchers) fn()
+  tell({ closed: true, seconds: Math.max(1, seconds), short: true })
 }
 
 function open() {
@@ -134,7 +152,7 @@ function open() {
   const next = after
   after = []
   if (next.length > 0) setTimeout(() => next.forEach(whenOpen), 0)
-  for (const fn of watchers) fn()
+  tell({ closed: false })
 }
 
 /** Waits for the gate: request n's turn, in the order requests came. */

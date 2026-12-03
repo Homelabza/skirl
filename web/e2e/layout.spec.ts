@@ -639,3 +639,38 @@ for (const theme of THEMES) {
     expect(problems).toEqual([])
   })
 }
+
+// docs/specs/RC6.md, section 2, item 3: while the person's request
+// allowance is used up a page says so in one quiet line at its top, which
+// fits beside everything else in both themes, on a desktop and a phone.
+// One request is answered as the server answers once the allowance is
+// used up; the line shows while the page waits, then while it updates more
+// slowly for a minute.
+for (const theme of THEMES) {
+  test(`the line a page shows while the server is limiting requests, ${theme}`, async ({ browser }) => {
+    test.setTimeout(60_000)
+    const found: string[] = []
+    for (const size of [WIDTHS[0], WIDTHS[3]]) {
+      for (const path of ['/topics/alerts-uptime', '/admin/diagnostics']) {
+        const { ctx, page, problems } = await themed(browser, theme, size, ADMIN)
+        let refused = false
+        await page.route('**/api/v1/devices', (route) => {
+          if (refused || route.request().method() !== 'GET') return route.fallback()
+          refused = true
+          return route.fulfill({ status: 429, headers: { 'Retry-After': '3', 'Content-Type': 'application/json' }, body: '{"code":42901,"http":429,"error":"limit reached: too many requests"}' })
+        })
+        await page.goto(path)
+        const line = page.locator('.limit-notice')
+        await expect(line).toContainText('The server is limiting requests for a moment. This page loads by itself in 3 seconds.')
+        found.push(...(await check(page, `${path}, ${size.width} px, waiting for the allowance`, size.desktop)))
+        await expect(line).toContainText('so for a minute this page updates every 15 seconds', { timeout: 10_000 })
+        await expect(page.locator('h1').first()).toBeVisible()
+        await expect(page.getByText(/^Loading…$/)).toHaveCount(0)
+        found.push(...(await check(page, `${path}, ${size.width} px, updating more slowly`, size.desktop)))
+        await ctx.close()
+        expect(problems).toEqual([])
+      }
+    }
+    expect(found).toEqual([])
+  })
+}

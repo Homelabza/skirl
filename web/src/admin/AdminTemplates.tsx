@@ -10,6 +10,7 @@ import { AdminPage } from './AdminPage.tsx'
 import { type Draft, TemplateEditor } from './TemplateEditor.tsx'
 import { SAMPLES } from './templateSamples.ts'
 import { ErrorText } from '../components/ErrorText.tsx'
+import { QueryError } from '../components/QueryError.tsx'
 
 const EMPTY_SAMPLE = { body: { status: 'firing', title: 'Example' }, headers: {} }
 const SUB = 'Turn a tool’s own webhook JSON into a readable message: ?template=<name> on the topic’s URL.'
@@ -95,7 +96,7 @@ export function AdminTemplates() {
           {/* The header's Learn more is the page's one (e2e/layoutChecks.ts); Help's section on this page leads to its worked example. */}
           . Write your own for a tool that is not listed.
         </p>
-        {list.isError && <p className="form-error"><ErrorText error={list.error} /></p>}
+        <QueryError query={list} />
         <section className="tpl-group" aria-labelledby="tpl-custom-h">
           <h2 className="section-title" id="tpl-custom-h">
             This server’s templates
@@ -174,7 +175,7 @@ export function AdminTemplate() {
   const isNew = name === ''
   const custom = list.data?.find((t) => t.custom && t.name === name)
   const builtin = list.data?.find((t) => t.builtin && t.name === name)
-  if (list.isPending || list.isError) {
+  if (list.data === undefined) {
     return (
       <AdminPage title={isNew ? 'New template' : name} mono={!isNew} back={back}>
         <div className="diag-body">{list.isError ? <p className="form-error"><ErrorText error={list.error} /></p> : <p className="muted">Loading…</p>}</div>

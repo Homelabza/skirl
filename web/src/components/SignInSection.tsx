@@ -8,6 +8,7 @@ import { ErrorText } from './ErrorText.tsx'
 import { Field } from './Field.tsx'
 import { SessionsList } from './SessionsList.tsx'
 import { useSignOut } from './useSignOut.ts'
+import { QueryError } from './QueryError.tsx'
 
 /**
  * Settings → Sign-in and sessions (docs/specs/SEC2.md): this browser's
@@ -98,11 +99,7 @@ export function SignInSection({ user }: { user: User }) {
         <h2 className="section-title" id="sessions-h">
           Where you are signed in
         </h2>
-        {sessions.isError && (
-          <p className="form-error">
-            <ErrorText error={sessions.error} />
-          </p>
-        )}
+        <QueryError query={sessions} />
         {sessions.data && <SessionsList sessions={sessions.data} onEnd={onEnd} ending={end.isPending} self />}
         {end.isError && (
           <p className="form-error">
