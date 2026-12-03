@@ -29,11 +29,18 @@ const full = {
   image: '',
   time: 1,
   withdrawn: [],
+  group: null,
 }
 
 describe('parsePush', () => {
   it("reads Skirl's payload from notification.data.skirl", () => {
     expect(parsePush(push(), origin)).toEqual(full)
+  })
+
+  // RC7: a message's repeats group, and only a well-formed one.
+  it('reads the group of a repeat', () => {
+    expect(parsePush(push({}, { group: { seq: 41, count: 12, update: true } }), origin)?.group).toEqual({ seq: 41, count: 12, update: true })
+    expect(parsePush(push({}, { group: { seq: -1, count: 12 } }), origin)?.group).toBeNull()
   })
 
   // docs/specs/T4.md, item 2: what went lately, for the worker to close.
@@ -178,6 +185,7 @@ describe('parseDeclared', () => {
       image: '',
       time: 0,
       withdrawn: [],
+      group: null,
     })
     // No link, or one to another site: the inbox.
     expect(parseDeclared(new FakeNotification(notification({ data: {}, navigate: undefined })), origin)?.url).toBe(`${origin}/inbox`)
