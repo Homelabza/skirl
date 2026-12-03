@@ -1,12 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { CSPProvider } from '@base-ui/react/csp-provider'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { QueryClientProvider } from '@tanstack/react-query'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { createBrowserRouter } from 'react-router'
 import { RouterProvider } from 'react-router/dom'
 import { LOCKED, setUnauthorizedHandler } from './api/client.ts'
+import { newQueryClient } from './api/queryClient.ts'
 import { guardBackForward } from './session/forget.ts'
 import { isSigningOut, tellTabs } from './session/lock.ts'
 import { registerWorker } from './push/worker.ts'
@@ -31,13 +32,7 @@ import './styles/session.css'
 
 const router = createBrowserRouter(routes)
 
-const queryClient = new QueryClient({
-  defaultOptions: {
-    // No refetch on every focus: the event stream keeps pages current, and
-    // a tab shown after a minute hidden refetches (api/live.ts).
-    queries: { staleTime: 10_000, retry: 1, refetchOnWindowFocus: false },
-  },
-})
+const queryClient = newQueryClient()
 
 // A 401 anywhere: forget everything cached and sign in again, coming back
 // here afterwards. A locked session (40140) goes to the same screen, which

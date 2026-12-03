@@ -46,6 +46,14 @@ export type RequestOptions = {
   headers?: Record<string, string>
 }
 
+/** How a request goes out: fetch, or the burst model's server (api/burst.test.ts). */
+let send: (input: string, init: RequestInit) => Promise<Response> = (input, init) => fetch(input, init)
+
+/** For tests: where this module's requests go. */
+export function sendWith(fn: (input: string, init: RequestInit) => Promise<Response>): void {
+  send = fn
+}
+
 export async function api<T>(path: string, opts: RequestOptions = {}): Promise<T> {
   const headers: Record<string, string> = { Accept: 'application/json', 'X-Skirl-Display': displayMode(), ...opts.headers }
   const init: RequestInit = { method: opts.method ?? 'GET', credentials: 'same-origin', headers, signal: opts.signal }
@@ -55,7 +63,7 @@ export async function api<T>(path: string, opts: RequestOptions = {}): Promise<T
     headers['Content-Type'] = 'application/json'
     init.body = JSON.stringify(opts.body)
   }
-  const res = await fetch(`/api/v1${path}`, init)
+  const res = await send(`/api/v1${path}`, init)
   if (!res.ok) {
     const err = await toError(res)
     if (res.status === 401 && !opts.allow401) onUnauthorized(err)

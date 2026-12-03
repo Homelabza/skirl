@@ -5,8 +5,10 @@
 // caches.
 
 import {
+  infiniteQueryOptions,
   type QueryClient,
   type QueryKey,
+  queryOptions,
   useInfiniteQuery,
   useMutation,
   useQuery,
@@ -40,36 +42,52 @@ export const keys = {
   message: (id: string) => ['message', id] as const,
 }
 
+// Each hook's query, also for the burst model (api/burst.test.ts), which
+// mounts the queries a page mounts.
+
+export const setupQuery = () => queryOptions({ queryKey: keys.setup, queryFn: ({ signal }) => api<SetupState>('/setup/state', { signal }), staleTime: 30_000 })
+
 export function useSetupState() {
-  return useQuery({ queryKey: keys.setup, queryFn: ({ signal }) => api<SetupState>('/setup/state', { signal }), staleTime: 30_000 })
+  return useQuery(setupQuery())
 }
+
+export const meQuery = () => queryOptions({ queryKey: keys.me, queryFn: ({ signal }) => api<User>('/auth/me', { signal }), staleTime: 60_000, retry: false })
 
 /** The signed-in user. A 401 goes to /login through the client. */
 export function useMe() {
-  return useQuery({ queryKey: keys.me, queryFn: ({ signal }) => api<User>('/auth/me', { signal }), staleTime: 60_000, retry: false })
+  return useQuery(meQuery())
 }
+
+export const topicsQuery = () => queryOptions({ queryKey: keys.topics, queryFn: ({ signal }) => api<Topic[]>('/topics', { signal }) })
 
 export function useTopics() {
-  return useQuery({ queryKey: keys.topics, queryFn: ({ signal }) => api<Topic[]>('/topics', { signal }) })
+  return useQuery(topicsQuery())
 }
 
-export function useTopic(name: string) {
-  return useQuery({
+export const topicQuery = (name: string) =>
+  queryOptions({
     queryKey: keys.topic(name),
     queryFn: ({ signal }) => api<Topic>(`/topics/${encodeURIComponent(name)}`, { signal }),
     retry: false,
   })
+
+export function useTopic(name: string) {
+  return useQuery(topicQuery(name))
 }
 
-export function useMessages(f: MessageFilter, enabled = true) {
+export const messagesQuery = (f: MessageFilter, enabled = true) => {
   const filter = normalizeFilter(f)
-  return useInfiniteQuery({
+  return infiniteQueryOptions({
     queryKey: keys.messages(filter),
     queryFn: ({ pageParam, signal }) => api<MessagePage>(`/messages?${filterParams(filter, pageParam)}`, { signal }),
     initialPageParam: '',
     getNextPageParam: (last) => last.next || undefined,
     enabled,
   })
+}
+
+export function useMessages(f: MessageFilter, enabled = true) {
+  return useInfiniteQuery(messagesQuery(f, enabled))
 }
 
 export function useMessage(id: string, enabled = true) {

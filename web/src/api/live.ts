@@ -42,6 +42,9 @@ export function applyChange(qc: QueryClient, c: Change) {
   }
 }
 
+/** What is read of the document: whether the tab is shown, and when that changes. */
+export type Shown = Pick<Document, 'visibilityState' | 'addEventListener' | 'removeEventListener'>
+
 /** While the stream is down, everything on screen is fetched this often. */
 export const POLL_EVERY = 30_000
 /** A tab hidden longer than this refetches when shown again. */
@@ -70,16 +73,16 @@ export function pollWhileDown(qc: QueryClient): { start: () => void; stop: () =>
  * a hidden tab's stream may have been held back, and its pages are old.
  * Returns the remove function.
  */
-export function refetchAfterHidden(qc: QueryClient, now = () => Date.now()): () => void {
-  let hiddenAt = document.visibilityState === 'hidden' ? now() : 0
+export function refetchAfterHidden(qc: QueryClient, now = () => Date.now(), doc: Shown = document): () => void {
+  let hiddenAt = doc.visibilityState === 'hidden' ? now() : 0
   const onChange = () => {
-    if (document.visibilityState === 'hidden') {
+    if (doc.visibilityState === 'hidden') {
       hiddenAt = now()
       return
     }
     if (hiddenAt && now() - hiddenAt > HIDDEN_FOR) void qc.invalidateQueries({ refetchType: 'active' })
     hiddenAt = 0
   }
-  document.addEventListener('visibilitychange', onChange)
-  return () => document.removeEventListener('visibilitychange', onChange)
+  doc.addEventListener('visibilitychange', onChange)
+  return () => doc.removeEventListener('visibilitychange', onChange)
 }

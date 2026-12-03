@@ -3,7 +3,7 @@
 // The setup wizard and the Diagnostics page (internal/api/native_setup.go,
 // native_diagnostics.go).
 
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from './client.ts'
 import { keys } from './queries.ts'
 import type { AdminDevices, Delivery, DiagnosticsRun, DiagnosticsState, RecentDelivery, SetupSettings, SetupState } from './types.ts'
@@ -55,13 +55,16 @@ export function useComplete() {
  * minutes starts a new run (running), whose end arrives as a
  * "diagnostics" change (api/live.ts).
  */
-export function useLastDiagnostics(enabled = true) {
-  return useQuery({
+export const diagnosticsQuery = (enabled = true) =>
+  queryOptions({
     queryKey: adminKeys.diagnostics,
     queryFn: ({ signal }) => api<DiagnosticsState>('/admin/diagnostics', { signal }),
     enabled,
     staleTime: 30_000,
   })
+
+export function useLastDiagnostics(enabled = true) {
+  return useQuery(diagnosticsQuery(enabled))
 }
 
 /** A run this old is not shown as current (internal/diagnostics.OldAfter). */
@@ -94,12 +97,17 @@ export function useRotatePushKey() {
   })
 }
 
+export const adminDevicesQuery = (enabled = true) =>
+  queryOptions({ queryKey: adminKeys.devices, queryFn: ({ signal }) => api<AdminDevices>('/admin/devices', { signal }), enabled })
+
 export function useAdminDevices(enabled = true) {
-  return useQuery({ queryKey: adminKeys.devices, queryFn: ({ signal }) => api<AdminDevices>('/admin/devices', { signal }), enabled })
+  return useQuery(adminDevicesQuery(enabled))
 }
 
+export const recentQuery = () => queryOptions({ queryKey: adminKeys.recent, queryFn: ({ signal }) => api<RecentDelivery[]>('/admin/deliveries/recent', { signal }) })
+
 export function useRecentDeliveries() {
-  return useQuery({ queryKey: adminKeys.recent, queryFn: ({ signal }) => api<RecentDelivery[]>('/admin/deliveries/recent', { signal }) })
+  return useQuery(recentQuery())
 }
 
 export function useAdminTestDevice() {

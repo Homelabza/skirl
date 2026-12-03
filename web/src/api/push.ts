@@ -2,7 +2,7 @@
 
 // Devices, the delivery log and per-topic push settings (/api/v1, M4).
 
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from './client.ts'
 import { keys as baseKeys } from './queries.ts'
 import type { Delivery, Device, PushKey, Topic } from './types.ts'
@@ -37,8 +37,10 @@ export function useDelivery(id: number, follow: (last: Delivery | undefined) => 
   })
 }
 
+export const devicesQuery = (enabled = true) => queryOptions({ queryKey: pushKeys.devices, queryFn: ({ signal }) => api<Device[]>('/devices', { signal }), enabled })
+
 export function useDevices(enabled = true) {
-  return useQuery({ queryKey: pushKeys.devices, queryFn: ({ signal }) => api<Device[]>('/devices', { signal }), enabled })
+  return useQuery(devicesQuery(enabled))
 }
 
 export function useRenameDevice() {

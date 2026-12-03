@@ -4,7 +4,7 @@
 // (internal/api/native_topic_manage.go, native_tokens.go, native_users.go,
 // native_console.go).
 
-import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { queryOptions, useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from './client.ts'
 import { keys, refetchLists } from './queries.ts'
 import type {
@@ -198,9 +198,11 @@ export function useSignOutEverywhere() {
 
 // The console's other sections.
 
+export const overviewQuery = (enabled = true) => queryOptions({ queryKey: manageKeys.overview, queryFn: ({ signal }) => api<Overview>('/admin/overview', { signal }), enabled })
+
 /** Admin → Overview; enabled false asks nothing (a page that only some admins' views need). */
 export function useOverview(enabled = true) {
-  return useQuery({ queryKey: manageKeys.overview, queryFn: ({ signal }) => api<Overview>('/admin/overview', { signal }), enabled })
+  return useQuery(overviewQuery(enabled))
 }
 
 export function useAdminTopics() {
