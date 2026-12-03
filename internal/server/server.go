@@ -176,8 +176,11 @@ func New(cfg Config, webFS fs.FS, log *slog.Logger) (*Server, error) {
 	// One hub: the API's streams, and the access generation pushes on
 	// their way check (SEC3, AUTHZ4).
 	streams := hub.New(0)
+	// The real clocks; the end-to-end build can move them (clock_e2e.go).
+	apiNow, pushClock := messageClocks()
 	pushSvc := push.New(push.Config{
 		Store: st, Auth: authSvc, Keys: keys, PreviousKeys: prevKeys, WorkspaceID: ws.ID, Log: log.With("part", "push"),
+		Clock:             pushClock,
 		DevicesChanged:    func(userID int64) { handler.DevicesChanged(userID) },
 		DeliveriesChanged: func(userID int64) { handler.DeliveriesChanged(userID) },
 		AccessGeneration:  streams.Generation,
@@ -213,6 +216,7 @@ func New(cfg Config, webFS fs.FS, log *slog.Logger) (*Server, error) {
 
 	streamsDone := make(chan struct{})
 	handler = api.New(api.Config{
+		Now:            apiNow,
 		Store:          st,
 		Hub:            streams,
 		Auth:           authSvc,
