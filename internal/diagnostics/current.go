@@ -50,6 +50,7 @@ func (r *Runner) steps(scope Scope) []step {
 		{"device-sign-ins", func(ctx context.Context) Check { return deviceSignIns(list.get(ctx)) }},
 		{"deliveries", r.deliveries},
 		{"admin-sends", r.adminSends},
+		{"requests", r.requests},
 	}
 }
 

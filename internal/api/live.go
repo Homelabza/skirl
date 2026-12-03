@@ -57,20 +57,40 @@ const (
 // liveWindow: the same change is announced at once, then at most once more
 // per window however often it happens (a busy topic publishes many
 // messages a second; the pages need one refetch).
+//
+// RC6 measured it with a burst (burst_test.go): four devices of one admin
+// that confirm every push, one topic. Per minute, each of the admin's
+// streams heard 36 "deliveries" at the incident's 9 messages a minute (90
+// when the phones confirm over 5 seconds, as phones do) and 120 at 10 a
+// second, half of them twice: once as the person, once as an admin. Now
+// an admin hears a change once, as an admin (notAdmins): at most one
+// "deliveries" and one "messages" a second, whatever the rate. The window
+// stays one second: the first of a quiet spell still goes at once, the
+// app spaces its own refetching (web/src/api/live.ts), and "message"
+// events, one per message, are not coalesced (the inbox and RC7's
+// counters are built from them).
 const liveWindow = time.Second
 
 type liveKey struct {
 	user   int64 // 0: the workspace's streams
 	admins bool
-	topic  string
-	what   string
+	// notAdmins: an admin's streams skip it, for a change that is also
+	// announced to the admins (toCaller|toAdmins): they hear that one.
+	notAdmins bool
+	topic     string
+	what      string
 }
 
 type liveNotifier struct {
 	mu      sync.Mutex
 	pending map[liveKey]bool // in its window; true: changed again since
 	deliver func(liveKey)
+	// after runs f once d has passed: time.AfterFunc, which a test
+	// replaces to drive the windows by its own clock.
+	after func(d time.Duration, f func())
 }
+
+func afterFunc(d time.Duration, f func()) { time.AfterFunc(d, f) }
 
 func (n *liveNotifier) notify(k liveKey) {
 	n.mu.Lock()
@@ -82,7 +102,7 @@ func (n *liveNotifier) notify(k liveKey) {
 	n.pending[k] = false
 	n.mu.Unlock()
 	n.deliver(k)
-	time.AfterFunc(liveWindow, func() {
+	n.after(liveWindow, func() {
 		n.mu.Lock()
 		again := n.pending[k]
 		delete(n.pending, k)
@@ -94,7 +114,7 @@ func (n *liveNotifier) notify(k liveKey) {
 }
 
 func (h *Handler) deliverChange(k liveKey) {
-	e := hub.Event{Name: eventChanged, Data: changedJSON{What: k.what, Topic: k.topic}, Admins: k.admins, Topic: k.topic}
+	e := hub.Event{Name: eventChanged, Data: changedJSON{What: k.what, Topic: k.topic}, Admins: k.admins, NotAdmins: k.notAdmins, Topic: k.topic}
 	if k.user != 0 {
 		h.hub.PublishUser(hub.User{WorkspaceID: h.workspaceID, UserID: k.user}, e)
 		return
@@ -103,10 +123,11 @@ func (h *Handler) deliverChange(k liveKey) {
 }
 
 // changed announces what changed to an audience: user is the caller (for
-// toCaller), topic the topic (for toTopic).
+// toCaller), topic the topic (for toTopic). A change for the caller and
+// the admins reaches an admin's streams once, as an admin's.
 func (h *Handler) changed(what string, to audience, user int64, topic string) {
 	if to&toCaller != 0 && user != 0 {
-		h.live.notify(liveKey{user: user, what: what})
+		h.live.notify(liveKey{user: user, what: what, notAdmins: to&toAdmins != 0})
 	}
 	if to&toAdmins != 0 {
 		h.live.notify(liveKey{admins: true, what: what})
@@ -155,7 +176,7 @@ func (h *Handler) announce(what string, to audience, fn nativeFunc) nativeFunc {
 
 // passes says whether a stream of id may hear e.
 func (h *Handler) passes(ctx context.Context, id auth.Identity, names []string, e hub.Event) bool {
-	if e.Admins && !id.Admin() {
+	if (e.Admins && !id.Admin()) || (e.NotAdmins && id.Admin()) {
 		return false
 	}
 	if e.Topic == "" || slices.ContainsFunc(names, func(n string) bool { return strings.EqualFold(n, e.Topic) }) {

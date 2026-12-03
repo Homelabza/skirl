@@ -520,6 +520,29 @@ func (s *Service) Receipt(ctx context.Context, token, build string) error {
 	return err
 }
 
+// Awaited says whether Skirl still waits to hear on the delivery a receipt
+// token was made for: its receipt (report false: the delivery is queued,
+// sent or failed, not received), or a first report of a failed step
+// (report true: none is kept on it yet). A malformed or unknown token, a
+// receipt sent again and a second report are not awaited. It only reads.
+func (s *Service) Awaited(ctx context.Context, token string, report bool) bool {
+	if s == nil || !validToken(token) {
+		return false
+	}
+	receipt, first, err := s.cfg.Store.AwaitedReceipt(ctx, HashToken(token))
+	if err != nil {
+		return false
+	}
+	if report {
+		return first
+	}
+	return receipt
+}
+
+// HandlerStep reports a step of the worker's push handler that a report
+// may name (HandlerFailed keeps no other).
+func HandlerStep(step string) bool { return handlerSteps[step] }
+
 // changed tells the open pages that a user's deliveries (and with them
 // their devices' state) changed.
 func (s *Service) changed(userID int64) {

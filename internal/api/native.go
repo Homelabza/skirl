@@ -162,9 +162,14 @@ func (h *Handler) registerNative(mux *http.ServeMux) {
 	route("DELETE /api/v1/topics/{name}/capture", sessionOnly, h.announce("capture", toTopic, h.forgetCapture))
 	route("POST /api/v1/topics/{name}/capture/preview", sessionOnly, h.previewCapture)
 	// The service worker's receipt, and its report of a step that failed:
-	// no cookie, the token is the proof (native_receipts.go).
-	route("POST /api/v1/receipts/{token}", public, h.receipt)
-	route("POST /api/v1/receipts/{token}/failure", public, h.handlerFailure)
+	// no cookie, the token is the proof (native_receipts.go). Each applies
+	// the request limit itself: not to what Skirl waits to hear.
+	selfLimited := func(pattern string, fn nativeFunc) {
+		mux.Handle(pattern, cop.Handler(h.nativeWith(public, false, fn)))
+		h.nativeRoutes = append(h.nativeRoutes, nativeRoute{pattern: pattern, need: public})
+	}
+	selfLimited("POST /api/v1/receipts/{token}", h.receipt)
+	selfLimited("POST /api/v1/receipts/{token}/failure", h.handlerFailure)
 	// Moving a device to a replaced push key's successor: the same proof
 	// (native_push_keys.go, SEC3 DEV3).
 	route("POST /api/v1/receipts/{token}/key", public, h.moveKey)
@@ -230,6 +235,12 @@ func (h *Handler) Fallback(web http.Handler) http.Handler {
 // so the sign-in screen can say so. No answer here is stored by a browser
 // or a proxy (DEV2).
 func (h *Handler) native(need access, fn nativeFunc) http.HandlerFunc {
+	return h.nativeWith(need, true, fn)
+}
+
+// nativeWith is native; limited false leaves the request limit to the
+// route's handler (the receipts: native_receipts.go).
+func (h *Handler) nativeWith(need access, limited bool, fn nativeFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "no-store")
 		addr := ratelimit.ClientAddr(r, h.proxy())
@@ -251,8 +262,7 @@ func (h *Handler) native(need access, fn nativeFunc) http.HandlerFunc {
 			h.dropPlainCookie(w, r)
 		}
 		c := caller{id: id, addr: addr, fail: fail, session: info}
-		if ok, wait := h.limits.AllowRequest(c.visitor()); !ok {
-			writeError(w, h.log, r, tooMany(errTooManyRequests, wait))
+		if limited && !h.allowRequest(w, r, c) {
 			return
 		}
 		switch {

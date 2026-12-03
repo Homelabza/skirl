@@ -20,6 +20,8 @@ export type CardId = 'database' | 'https' | 'live' | 'push' | 'devices' | 'deliv
 export const SERVER_CHECKS: Record<ServerCheckId, { name: string; card: CardId }> = {
   database: { name: 'Database', card: 'database' },
   'trusted-proxies': { name: 'Trusted proxies', card: 'live' },
+  // RC6: what the request limit refused in the last hour, and whose it was.
+  requests: { name: 'Requests', card: 'live' },
   'push-keys': { name: 'Push keys', card: 'push' },
   'push-reach': { name: 'Push services', card: 'push' },
   devices: { name: 'Devices', card: 'devices' },

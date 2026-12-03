@@ -125,7 +125,7 @@ func azWalk(fset *token.FileSet, stmts []ast.Stmt, env map[string]string, out *[
 					continue
 				}
 			case *ast.Ident:
-				if fn.Name != "route" && fn.Name != "compressed" {
+				if fn.Name != "route" && fn.Name != "compressed" && fn.Name != "selfLimited" {
 					continue
 				}
 			default:

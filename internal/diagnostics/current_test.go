@@ -72,7 +72,7 @@ func TestCurrentSaysHowSkirlsOwnDataIsNow(t *testing.T) {
 	for i, c := range cur.Checks {
 		ids[i] = c.ID
 	}
-	if got := len(ids); got != 8 || ids[0] != "database" || ids[3] != "push-reach" || ids[7] != "admin-sends" {
+	if got := len(ids); got != 9 || ids[0] != "database" || ids[3] != "push-reach" || ids[7] != "admin-sends" || ids[8] != "requests" {
 		t.Errorf("checks in the order %v", ids)
 	}
 	// Nothing stored yet: nothing to show.
@@ -88,8 +88,8 @@ func TestCurrentSaysHowSkirlsOwnDataIsNow(t *testing.T) {
 	}
 	run := value(empty.runner().Current(ctx))
 	got := byID(*run)
-	if len(run.Checks) != 8 || got["database"].Found != "Old." || got["push-reach"].Found != "Old." || got["devices"].Found == "Old." ||
-		got["admin-sends"].ID == "" || got["device-sign-ins"].ID == "" || run.At != 1795599000 {
+	if len(run.Checks) != 9 || got["database"].Found != "Old." || got["push-reach"].Found != "Old." || got["devices"].Found == "Old." ||
+		got["admin-sends"].ID == "" || got["device-sign-ins"].ID == "" || got["requests"].ID == "" || run.At != 1795599000 {
 		t.Fatalf("an older Skirl's run: %+v", run)
 	}
 }

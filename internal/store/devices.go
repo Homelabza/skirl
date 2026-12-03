@@ -325,6 +325,11 @@ type DeliveryStore interface {
 	// and returns the device's owner: 0 for an unknown hash. The
 	// delivery's status does not change.
 	HandlerFailed(ctx context.Context, receiptHash string, e WorkerError, build string) (userID int64, err error)
+	// AwaitedReceipt says what Skirl still waits to hear on the delivery
+	// with this receipt hash: its receipt (it is queued, sent or failed,
+	// not received), and a first report of a failed step (none is kept on
+	// it yet). Both false for an unknown hash. It only reads.
+	AwaitedReceipt(ctx context.Context, receiptHash string) (receipt, report bool, err error)
 	// SetReceiptHash replaces a queued delivery's receipt hash (after a
 	// restart, which loses the token itself).
 	SetReceiptHash(ctx context.Context, id int64, hash string) error

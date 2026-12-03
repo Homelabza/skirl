@@ -88,7 +88,7 @@ const LIMITS: { title: string; kept?: true; limits: Limit[] }[] = [
   {
     title: 'Signed in',
     limits: [
-      { key: 'ratelimit.authenticated.request_burst', label: 'Requests in a burst, signed in', hint: 'Per person. 0: no limit.' },
+      { key: 'ratelimit.authenticated.request_burst', label: 'Requests in a burst, signed in', hint: "Per person, twice: once for Skirl's pages reading, once for everything else. 0: no limit." },
       { key: 'ratelimit.authenticated.request_replenish', label: 'One more request every, signed in', hint: 'A time, such as 500 ms.', time: true },
       { key: 'ratelimit.authenticated.subscriptions', label: 'Open subscriptions, signed in', hint: 'Per person.' },
     ],

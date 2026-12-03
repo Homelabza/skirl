@@ -179,7 +179,8 @@ func buildHarness(t *testing.T, withAdmin bool, opts ...option) *harness {
 			Reach: func(context.Context, string) error { return nil }, Hosts: []string{"fcm.googleapis.com"},
 			CheckKeys: func(context.Context) error { return nil }, Now: cfg.Now,
 			WorkerBuild: cfg.WorkerBuild, PreviousKey: func() string { return h.push.PreviousKey() },
-			Done: func(diagnostics.Run) { h.DiagnosticsDone() }} // as internal/server wires it
+			Requests: func() diagnostics.RequestRefusals { return h.RequestRefusals() },
+			Done:     func(diagnostics.Run) { h.DiagnosticsDone() }} // as internal/server wires it
 		if hc.diag != nil {
 			hc.diag(&dc)
 		}

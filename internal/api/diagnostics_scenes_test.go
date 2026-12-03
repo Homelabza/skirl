@@ -31,6 +31,8 @@ type scene struct {
 	topic    store.Topic
 	n        int
 	refusals []diagnostics.Refusal
+	// requests: what the request limit refused (nil: the server's own count).
+	requests *diagnostics.RequestRefusals
 	keys     error
 	// down: the push services that do not answer, and how.
 	down    map[string]error
@@ -48,6 +50,12 @@ func newScene(t *testing.T) *scene {
 		c.Private = func() string { return sc.private }
 		c.CheckKeys = func(context.Context) error { return sc.keys }
 		c.Refusals = func() []diagnostics.Refusal { return sc.refusals }
+		c.Requests = func() diagnostics.RequestRefusals {
+			if sc.requests != nil {
+				return *sc.requests
+			}
+			return sc.hs.h.RequestRefusals()
+		}
 		c.Proxy = func() diagnostics.ProxyTrust { // as internal/server wires it
 			v := sc.hs.h.settings.Get()
 			return diagnostics.ProxyTrust{Enabled: v.ProxyEnabled, Trusted: v.ProxyTrusted}
@@ -183,6 +191,16 @@ var scenes = []struct {
 			sc.deliver(sc.message(int64(300-i*60)), mac, store.DeliveryReceived, "", serverBuild, int64(300-i*60))
 		}
 	}},
+	{"a burst of alerts: Skirl's own pages were refused (RC6)", func(sc *scene) {
+		sc.run(diagnostics.Asked)
+		mac := sc.device(sc.admin(), "Chrome on macOS", "macOS", false)
+		for i := range 9 {
+			sc.deliver(sc.message(int64(600-i*60)), mac, store.DeliveryReceived, "", serverBuild, int64(600-i*60))
+		}
+		sc.requests = &diagnostics.RequestRefusals{Kinds: map[string]int{diagnostics.RefusedReads: 118, diagnostics.RefusedAddress: 2},
+			Sources: []diagnostics.RefusedSource{{Kind: diagnostics.RefusedReads, Person: "admin", Count: 118},
+				{Kind: diagnostics.RefusedAddress, Addr: "203.0.113.9", Count: 2}}}
+	}},
 	{"people with no device receiving", func(sc *scene) {
 		sc.run(diagnostics.Asked)
 		mac := sc.device(sc.admin(), "Chrome on macOS", "macOS", false)
@@ -260,6 +278,8 @@ var scenes = []struct {
 		sc.hs.setProxyTrust(true, "10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16")
 		sc.keys = errors.New("the stored public key does not match the private key")
 		sc.refusals = []diagnostics.Refusal{{Topic: "docker", Admin: "admin", Count: 12, Last: testNow.Unix() - 120}}
+		sc.requests = &diagnostics.RequestRefusals{Kinds: map[string]int{diagnostics.RefusedToken: 40},
+			Sources: []diagnostics.RefusedSource{{Kind: diagnostics.RefusedToken, Person: "ann", Token: "backup", Count: 40}}}
 		ann := sc.device(sc.person("ann", true), "Pixel 8", "Android", false)
 		m := sc.message(900)
 		sc.deliver(m, mac, store.DeliveryReceived, "", serverBuild, 900)

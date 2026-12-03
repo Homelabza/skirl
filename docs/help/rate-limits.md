@@ -7,7 +7,11 @@ The numbers in force, and where to change them, are in **Admin → Settings → 
 ## Who counts as one sender
 
 - **Signed out**: one address. An IPv4 address counts on its own; an IPv6 address counts with its whole /64 network, as one home or server usually has.
-- **Signed in**: one person, whether with a password, a token or a browser session. All of a person's tokens, scripts and browser tabs share one allowance.
+- **Signed in**: one person, whether with a password, a token or a browser session. A person has two allowances of requests, of the same size:
+  - **Skirl's pages reading**: what a browser signed in to Skirl asks for only to show it (opening a page, the lists refreshing by themselves, the live connection), in all of that person's browsers, tabs and installed apps together.
+  - **Everything else the person does**: sending messages, every change made in Skirl's pages (marking read, a new token, a setting), and every request made with a token or a password, all of that person's scripts and tools together.
+
+So a script sending with your own token, however fast, never stops Skirl's pages from loading for you, and your open tabs refreshing never hold your scripts back. Nobody gets more from it: a request with a token or a password never counts as a page reading, a browser's or not, and signing in on more browsers, or opening more tabs, adds no allowance. Open subscriptions and new topics are counted once per person, as before ([Subscriptions](#subscriptions)).
 
 Behind a reverse proxy Skirl trusts, a visitor's address is the one the proxy passes on. Skirl believes it only from the addresses in [Trusted proxy addresses](admin-settings.md#trusted-proxy-addresses), this machine alone unless an admin adds the proxy, so nobody else can choose the address they are counted as, and so get round these limits. If the list holds every private network, **Admin → Diagnostics** warns ([Only your proxy is trusted](diagnostics.md#only-your-proxy-is-trusted)).
 
@@ -17,6 +21,8 @@ Behind a reverse proxy that Skirl does not trust (proxy mode off, which it is un
 
 Every request counts once: sending a message, reading a topic, opening a stream, and everything Skirl's own pages do in a browser. The health check and downloading a file do not ([downloads have a daily allowance](admin-settings.md#downloads-per-reader-per-day)). A request with a wrong password or token counts against its address, as a signed-out one does, so wrong credentials are no way round this limit.
 
+When a notification arrives, the phone or browser tells Skirl so, signed out, from its own address ([Received](delivery.md#received)). That confirmation is not counted when it is for a notification Skirl sent and has not heard about yet, nor is the first report of a step that failed on one: four phones behind one router, or one phone during a burst of ten messages a second, never have their confirmations refused, and they leave the address's allowance to everyone else there. Each notification carries its own one-time code, so this gives nobody else anything: a confirmation sent again, or with a made-up code, counts as any signed-out request.
+
 A sender has a burst: that many requests may come at once. After that, one more comes back every so often. Say the burst is 60 and one comes back every 5 seconds:
 
 - a script that sends 60 messages in a loop gets them all through at once;
@@ -24,7 +30,7 @@ A sender has a burst: that many requests may come at once. After that, one more 
 - from then on it may send one every 5 seconds, 12 a minute;
 - after 5 minutes without a request (60 × 5 seconds) it has its whole burst of 60 again.
 
-The same with a burst of 600 and one back every 500 ms: 600 at once, then two a second, full again after 5 minutes. A person signed in has the **signed in** numbers; everyone else has the **signed out** ones.
+The same with a burst of 600 and one back every 500 ms: 600 at once, then two a second, full again after 5 minutes. A person signed in has the **signed in** numbers for each of their two allowances, Skirl's pages reading and everything else they do ([Who counts as one sender](#who-counts-as-one-sender)); everyone else has the **signed out** ones.
 
 What the refused request gets back:
 
