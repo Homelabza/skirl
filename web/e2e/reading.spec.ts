@@ -139,6 +139,10 @@ test('Delete in the menu asks, then removes the message for everyone', async () 
   await r.getByRole('button', { name: 'More actions' }).click()
   await here.page.getByRole('menuitem', { name: 'Delete' }).click()
   await here.page.getByRole('alertdialog').getByRole('button', { name: 'Delete' }).click()
+  // The dialog closes once the server has deleted it. While it is open the
+  // page behind it is hidden from the accessibility tree, so the row (found
+  // by its heading's role) would count 0 before the delete had been sent.
+  await expect(here.page.getByRole('alertdialog')).toBeHidden()
   await expect(row(here.page, title)).toHaveCount(0)
   expect(await readState(here.page, id)).toBe(404)
   // Gone on the other device too, without a reload.
