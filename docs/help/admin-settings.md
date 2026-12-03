@@ -19,7 +19,7 @@ A fixed setting cannot be saved here. What was saved before stays in the databas
 
 ## New topics and people
 
-What new topics and new people get unless told otherwise. **Save** says "Saved. Applies from now on.": nothing that exists already changes.
+What new topics and new people get unless told otherwise: how long they keep messages, who may use them without signing in, whether they group repeats, and whether new people may create topics. **Save** says "Saved. Applies from now on.": nothing that exists already changes.
 
 ### Keep messages
 
@@ -34,6 +34,18 @@ Raise it when people look back further than a month; lower it to keep the databa
 Who may read and send on a new topic without signing in: **Private** unless changed, or **Anyone can read**, **Anyone can send**, **Public** ([Who can see a topic](topics.md#who-can-see-a-topic)).
 
 It applies to topics made from now on, as above; topics that exist keep theirs. Leave it on **Private** unless nearly every topic you make should be open: anyone who knows an open topic's address can use it.
+
+### Group repeats
+
+Whether a new topic groups repeats: a message with the title (or, without one, the text) and priority of one the same sender sent there just before joins its notification, which counts it, instead of alerting again ([Grouping repeats](topics.md#grouping-repeats)). On unless changed.
+
+It applies to topics made from now on, as above. Topics that exist keep what they have (one made before Skirl had this setting groups repeats, with a quiet time of 15 minutes); change one on that topic's **Settings** tab.
+
+### Quiet time
+
+How long after the last repeat a new topic's group stays open: a repeat later than that alerts again, with a count of its own. **15** minutes unless changed; 5 to 60. Greyed out while **Group repeats** is off.
+
+Shorter suits a topic where a problem can recover and come back within minutes, such as a monitor going down again: within the quiet time that second "Down" joins the first and does not ring. Longer suits one sender that repeats itself for a long time, such as a scanner reporting each file it finds. A group also ends 4 hours after it began, however short the gaps.
 
 ### New people may create topics
 

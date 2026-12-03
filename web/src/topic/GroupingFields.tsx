@@ -3,6 +3,7 @@
 import { useId } from 'react'
 import { GROUP_QUIET } from '../api/types.ts'
 import { Field } from '../components/Field.tsx'
+import { LearnMore } from '../components/LearnMore.tsx'
 import { type GroupingValues, quietOk } from './topicLib.ts'
 
 // A topic's grouping of repeats (RC7): on the topic's Settings tab, and as
@@ -30,7 +31,7 @@ export function GroupingFields({ value, onChange, applies }: Props) {
         </label>
         <span className="field-hint" id={hint}>
           A message with the title (or, without one, the text) and priority of one just sent here by the same sender joins its notification, which counts it,
-          instead of alerting again. Every message stays in the list.
+          instead of alerting again. Every message stays in the list. <LearnMore page="topics" heading="grouping-repeats" />
         </span>
       </div>
       <Field label="Quiet time" hint={`${GROUP_QUIET.min} to ${GROUP_QUIET.max}. A repeat after this long without one alerts again.${applies ? ` ${applies}` : ''}`}>

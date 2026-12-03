@@ -57,6 +57,7 @@ Below it, the figures:
 - **Devices**: how many, and how many are receiving, waiting or not receiving: the devices of [the devices list](#the-devices-list).
 - **Messages**: how many arrived today (the last 24 hours) and in 7 days.
 - **Deliveries**: how many notifications today, test notifications included, how many were received and how many were not sent or failed, and how many in 7 days ([Delivery and the delivery log](delivery.md)).
+- **Grouping**: what grouping repeats saved today: how many alerts devices did not make ("1496 fewer alerts today") and how many repeats joined a notification already showing ([Grouping repeats](topics.md#grouping-repeats)).
 - **Busiest topics**: the topics with the most messages in the last 7 days.
 
 ## The server checks

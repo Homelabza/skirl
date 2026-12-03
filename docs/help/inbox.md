@@ -21,6 +21,8 @@ Scrolling past a message does not mark it read, and neither does a notification 
 
 When you subscribe to a topic that already has messages, those count as read: only what arrives afterwards is unread. A topic you make yourself starts with its first message unread. A message that is replaced by a newer version ([Replacing a message](message-features.md#replacing-a-message)) is unread again.
 
+A group of repeats counts once, however many messages it holds: it is unread while its newest message is, opening it marks every message of it read, and a repeat that arrives afterwards makes it unread again ([A group of repeats](#a-group-of-repeats)).
+
 ### Mark all read
 
 **Mark all read**, next to the filters, marks everything up to the newest message in the list as read: in the inbox, in every topic you subscribe to; on a topic's page, in that topic only. Messages that arrive afterwards stay unread. It is greyed out when nothing is unread.
@@ -61,7 +63,7 @@ Type in **Search** at the top of the sidebar (on a phone, the **Search** tab). T
 
 Every word you type must be in the message. Quotes, `OR`, `NOT`, `*` and the like are searched for as words, not read as instructions, and a word with no letter or digit in it (such as `!!`) is left out.
 
-Search does not look in topic names, in topics you do not subscribe to, in the earlier versions of a replaced message, or in messages scheduled for later.
+Search does not look in topic names, in topics you do not subscribe to, in the earlier versions of a replaced message, or in messages scheduled for later. It does look in every message of a group of repeats: each one that matches is a result of its own, which says **One of 375 in its group**, and opened, **The other 374 in its group** shows the rest ([A group of repeats](#a-group-of-repeats)).
 
 A search is at most 8 words and 200 bytes (200 letters of plain text, fewer with accents or emoji). A longer one is not sent: under the search box it says **Search for up to 8 words.** or **Search for up to 200 bytes of text.**, and the list **Shorten the search to see what matches.**
 
@@ -102,6 +104,16 @@ Someone who may not read the topic, or a message that no longer exists (deleted,
 - It cannot be brought back.
 
 **Delete** is there for the message's sender (you, or one of your tokens), the topic's managers (the person who made it) and admins, as long as they may send to the topic. Someone who may only read it, or who may send but did not send it, does not get it ([Who may replace, clear or delete](message-features.md#who-may-replace-clear-or-delete)). A message sent without signing in to a topic anyone may send to can be deleted by anyone who may send there.
+
+## A group of repeats
+
+When the same notification keeps arriving in a topic, the list shows it as one row: its newest message, with **×375** (how many there are) before the title, the newest text, and when the first and the last of them arrived: "First seen 14:02 · last seen 14:44". One message on its own has no count. When repeats are grouped, and when they start a new group: [Grouping repeats](topics.md#grouping-repeats).
+
+- **Opening it** opens the newest message as any message opens, and under it **The other 374 in this group**: every other message of the group, newest first, each with its time to the second and its text. Open one to see the rest of it: its file and buttons, its delivery lines, and **More**, with **Copy link to message** and **Delete** for that message alone. **Load more of this group** shows older ones.
+- **Unread**: the group counts once, and opening it marks all of it read; **More → Mark unread** on the row makes the whole group unread again.
+- **While it repeats**, the count, the last time and the text change as each repeat arrives, and an open group stays on the message you opened, with the new ones added at the top of the list under it.
+- **Deleting** one message takes only that one: the count goes down, and if it was the newest the next newest takes the row.
+- **A notification of the group** opens its newest message, with the group under it. If more repeats arrived after the notification was last updated, the message it shows is under **Linked message**, with **One of 375 in its group** and **The other 374 in its group**, and the group's row, with its count as it is now, is below.
 
 ## What follows you between devices
 
