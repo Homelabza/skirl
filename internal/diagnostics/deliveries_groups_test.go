@@ -4,9 +4,7 @@ package diagnostics
 
 import (
 	"context"
-	"database/sql"
 	"fmt"
-	"net/url"
 	"strings"
 	"testing"
 
@@ -19,17 +17,13 @@ import (
 // Each fails on rc.6, which called a grouped repeat a skip ("muted, quiet
 // hours, below a topic's minimum…") and listed each repeat on its own.
 
-// grouped stores n messages of one repeats group, an hour ago: the first
-// alerts the device and is confirmed, the ones between are grouped (not
-// pushed), the last is a quiet update the device confirmed.
+// grouped stores n repeats, an hour ago, which the store groups as it
+// stores them: the first alerts the device and is confirmed, the ones
+// between are grouped (not pushed), the last is a quiet update the device
+// confirmed.
 func (f *deliveryFixture) grouped(t *testing.T, d *store.Device, n int) []*store.Message {
 	t.Helper()
 	ctx := context.Background()
-	db, err := sql.Open("sqlite", "file:"+(&url.URL{Path: f.path}).EscapedPath()+"?_pragma=busy_timeout(5000)&_pragma=foreign_keys(1)")
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer db.Close()
 	var out []*store.Message
 	for i := range n {
 		f.n++
@@ -38,14 +32,8 @@ func (f *deliveryFixture) grouped(t *testing.T, d *store.Device, n int) []*store
 		if err := f.st.InsertMessage(ctx, m); err != nil {
 			t.Fatal(err)
 		}
-		first := m.Seq
-		if len(out) > 0 {
-			first = out[0].Seq
-		}
-		if m.Group == nil { // until the store groups as it stores
-			if _, err := db.Exec(`INSERT INTO message_groups (seq, key, group_seq, began) VALUES ($1, 'k', $2, $3)`, m.Seq, first, out0Time(out, m)); err != nil {
-				t.Fatal(err)
-			}
+		if m.Group == nil || m.Group.Count != i+1 || (i > 0 && m.Group.Seq != out[0].Seq) {
+			t.Fatalf("repeat %d: the store grouped it as %+v", i+1, m.Group)
 		}
 		row := &store.Delivery{MessageSeq: m.Seq, DeviceID: d.ID, CreatedAt: m.Time}
 		switch i {
@@ -67,13 +55,6 @@ func (f *deliveryFixture) grouped(t *testing.T, d *store.Device, n int) []*store
 		out = append(out, m)
 	}
 	return out
-}
-
-func out0Time(out []*store.Message, m *store.Message) int64 {
-	if len(out) > 0 {
-		return out[0].Time
-	}
-	return m.Time
 }
 
 func TestDeliveriesExplainARepeatedMessage(t *testing.T) {
@@ -120,14 +101,19 @@ func TestDeliveriesExplainARepeatedMessage(t *testing.T) {
 	}
 }
 
-// A message in no group beside a group: each its own item, and a device
-// whose repeats were all grouped (WebKit) reads as reached once.
+// A group of one beside a group: the group of one reads as any message
+// (DESIGN 6), each is its own item, and a device whose repeats were all
+// grouped reads as reached once, its deliveries counted as the check
+// counts them.
 func TestRecentDeliveriesBesideAGroup(t *testing.T) {
 	f := newDeliveryFixture(t)
 	ann := f.user(t, "ann")
 	phone := f.device(t, ann, "iPhone")
 	f.grouped(t, phone, 3)
 	single := f.message(t, 10)
+	if single.Group == nil || single.Group.Count != 1 {
+		t.Fatalf("the single message: the store grouped it as %+v, want a group of one", single.Group)
+	}
 	f.deliver(t, single, phone, store.DeliverySent, 10)
 	recent, err := f.st.RecentDeliveries(context.Background(), f.ws, 20)
 	if err != nil || len(recent) != 2 {
@@ -136,7 +122,8 @@ func TestRecentDeliveriesBesideAGroup(t *testing.T) {
 	if recent[0].ID != single.ID || recent[0].Group != nil || recent[0].Counts[store.DeliverySent] != 1 {
 		t.Fatalf("the single message: %+v", recent[0])
 	}
-	if g := recent[1]; g.Group == nil || g.Group.Count != 3 || g.Grouped != 1 || g.Counts[store.DeliveryReceived] != 1 {
+	if g := recent[1]; g.Group == nil || g.Group.Count != 3 || g.Grouped != 1 || g.Updates != 1 || g.Counts[store.DeliveryReceived] != 1 ||
+		g.Deliveries[store.DeliveryReceived] != 2 || len(g.Deliveries) != 1 {
 		t.Fatalf("the group: %+v", g)
 	}
 }

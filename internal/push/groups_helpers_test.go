@@ -17,7 +17,7 @@ import (
 
 // What the repeats tests (groups_test.go) stand on: a clock whose timers
 // fire as the test moves it, the pushes the fake push service took, and
-// messages grouped as the store groups them.
+// the store's grouping of the messages they send.
 
 // stepClock is a clock the test moves; a wait fires once the clock has
 // moved past it, whenever it was asked for.
@@ -92,41 +92,6 @@ func (e *env) setGrouping(on bool, quietMinutes int) {
 	e.topic.Grouping = store.Grouping{Repeats: on, QuietMinutes: quietMinutes}
 }
 
-// groupAsStored puts a message just stored into its repeats group as the
-// store does from 1.0.0-rc.7 on (docs/specs/RC7.md, section 1), when the
-// store has not: the same topic, priority as it counts and subject, the
-// newest of them still stored younger than the quiet time and the group
-// younger than its longest life. Once InsertMessage groups (it sets
-// m.Group), this does nothing.
-func (e *env) groupAsStored(m *store.Message) {
-	e.t.Helper()
-	if m.Group != nil || !e.topic.Grouping.Repeats || m.SequenceID != "" {
-		return
-	}
-	subject := strings.TrimSpace(m.Title)
-	if subject == "" {
-		subject = strings.TrimSpace(m.Body)
-	}
-	key := fmt.Sprintf("test:%d:%d:%s", m.TopicID, effectivePriority(m.Priority), subject)
-	db := e.raw()
-	var groupSeq, began, newest int64
-	err := db.QueryRow(`SELECT g.group_seq, g.began, m.time FROM message_groups g JOIN messages m ON m.seq = g.seq
-		WHERE g.key = $1 AND m.deleted_at IS NULL AND m.expires > $2 ORDER BY g.seq DESC LIMIT 1`, key, m.Time).Scan(&groupSeq, &began, &newest)
-	open := err == nil && m.Time-newest < int64(e.topic.Grouping.QuietMinutes)*60 && m.Time-began < int64(store.GroupLongestLife/time.Second)
-	if !open {
-		groupSeq, began = m.Seq, m.Time
-	}
-	if _, err := db.Exec(`INSERT INTO message_groups (seq, key, group_seq, began) VALUES ($1, $2, $3, $4)`, m.Seq, key, groupSeq, began); err != nil {
-		e.t.Fatal(err)
-	}
-	g := store.Group{Seq: groupSeq, Last: m.Time}
-	if err := db.QueryRow(`SELECT count(*), min(m.time) FROM message_groups g JOIN messages m ON m.seq = g.seq
-		WHERE g.group_seq = $1 AND m.deleted_at IS NULL AND m.expires > $2`, groupSeq, m.Time).Scan(&g.Count, &g.First); err != nil {
-		e.t.Fatal(err)
-	}
-	m.Group = &g
-}
-
 // groupEnv is an env with a step clock, its topic grouping repeats, and
 // every push the fake push service takes kept, by device.
 type groupEnv struct {
@@ -199,7 +164,10 @@ func (g *groupEnv) send(title, body string, priority int) *store.Message {
 	if err := g.st.InsertMessage(context.Background(), m); err != nil {
 		g.t.Fatal(err)
 	}
-	g.groupAsStored(m)
+	// The store groups as it stores (builder S): these tests stand on it.
+	if g.topic.Grouping.Repeats && m.SequenceID == "" && m.Group == nil {
+		g.t.Fatalf("message %d: the store put it in no group", g.n)
+	}
 	g.svc.Notify(m, g.topic)
 	g.settle()
 	return m

@@ -298,7 +298,11 @@ func (s *SQLite) fillGroupDeliveries(ctx context.Context, md *MessageDeliveries,
 	if err != nil {
 		return err
 	}
+	if g.Count < 2 {
+		return s.fillDeliveries(ctx, md) // a group of one is an ordinary message
+	}
 	md.Group = &g
+	md.Deliveries, md.Failures = map[string]int{}, map[string]int{}
 	rows, err := s.reader.QueryContext(ctx, `SELECT x.status, x.reason, COALESCE(dg.grouped, 0), d.id, d.label, d.platform, u.username
 		FROM message_groups mg JOIN deliveries x ON x.message_seq = mg.seq LEFT JOIN delivery_groups dg ON dg.delivery_id = x.id
 		JOIN devices d ON d.id = x.device_id JOIN users u ON u.id = d.user_id
@@ -336,6 +340,10 @@ func (s *SQLite) fillGroupDeliveries(ctx context.Context, md *MessageDeliveries,
 			continue
 		case grouped:
 			md.Updates++
+		}
+		md.Deliveries[dd.Status]++
+		if dd.Status == DeliveryFailed {
+			md.Failures[dd.Reason]++
 		}
 		switch {
 		case pushed && (!o.pushed || rank[dd.Status] > rank[o.Status]):

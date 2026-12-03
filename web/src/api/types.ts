@@ -94,8 +94,10 @@ export type RecentDelivery = {
   counts: Record<string, number>
   total: number
   not_received: { user: string; device: string; platform: string; status: string; reason: string }[]
-  /** RC7 (builder P): a repeats group, summed up by device; counts, total and not_received are then per device. */
+  /** RC7 (builder P): a repeats group of two or more, summed up by device; counts, total and not_received are then per device. */
   group?: { seq: number; count: number; first: number; last: number }
+  /** A group's deliveries by status, as the Deliveries check counts them ("stopped": for lost access); the repeats grouped left out. */
+  deliveries?: Record<string, number>
   /** Repeats grouped with a device's notification (not pushed), and quiet updates pushed. */
   grouped?: number
   updates?: number

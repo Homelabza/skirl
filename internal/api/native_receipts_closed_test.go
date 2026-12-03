@@ -3,9 +3,7 @@
 package api
 
 import (
-	"database/sql"
 	"net/http"
-	"net/url"
 	"testing"
 
 	"github.com/homelabza/skirl/internal/push"
@@ -20,9 +18,10 @@ import (
 // one for a message in no group and a made-up or malformed token are,
 // and every token gets the same answer.
 
-// groupDelivery stores a message of the topic in a group, and a sent
-// delivery of it to the device with a receipt token the test knows.
-func groupDelivery(t *testing.T, hs *harness, db *sql.DB, topic store.Topic, deviceID int64, grouped bool) (int64, string) {
+// groupDelivery stores a message of the topic, and a sent delivery of it
+// to the device with a receipt token the test knows. The store puts it in
+// a group when the topic groups repeats, and in none when it does not.
+func groupDelivery(t *testing.T, hs *harness, topic store.Topic, deviceID int64) (int64, string) {
 	t.Helper()
 	ctx := t.Context()
 	m := &store.Message{ID: receiptToken(t)[:12], WorkspaceID: hs.ws, TopicID: topic.ID, Topic: topic.Name, Time: testNow.Unix(),
@@ -30,10 +29,8 @@ func groupDelivery(t *testing.T, hs *harness, db *sql.DB, topic store.Topic, dev
 	if err := hs.store.InsertMessage(ctx, m); err != nil {
 		t.Fatal(err)
 	}
-	if grouped && m.Group == nil { // until the store groups as it stores
-		if _, err := db.Exec(`INSERT INTO message_groups (seq, key, group_seq, began) VALUES ($1, 'k', $1, $2)`, m.Seq, m.Time); err != nil {
-			t.Fatal(err)
-		}
+	if (m.Group != nil) != topic.Grouping.Repeats {
+		t.Fatalf("topic %s (grouping %+v): the store grouped the message as %+v", topic.Name, topic.Grouping, m.Group)
 	}
 	tok := receiptToken(t)
 	row := &store.Delivery{MessageSeq: m.Seq, DeviceID: deviceID, Status: store.DeliveryQueued, ReceiptHash: push.HashToken(tok), CreatedAt: testNow.Unix()}
@@ -56,22 +53,24 @@ func TestClosedReports(t *testing.T) {
 		t.Fatalf("device: %d", code)
 	}
 	device := int64(d["id"].(float64))
-	db, err := sql.Open("sqlite", "file:"+(&url.URL{Path: hs.dbPath}).EscapedPath()+"?_pragma=busy_timeout(5000)&_pragma=foreign_keys(1)")
+	topic, _, err := hs.store.CreateTopic(t.Context(), store.Topic{WorkspaceID: hs.ws, Name: "closedreports", CreatedAt: 1,
+		Grouping: store.Grouping{Repeats: true, QuietMinutes: store.DefaultGroupQuiet}}, hs.admin.ID)
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() { _ = db.Close() })
-	topic, _, err := hs.store.CreateTopic(t.Context(), store.Topic{WorkspaceID: hs.ws, Name: "closedreports", CreatedAt: 1}, hs.admin.ID)
+	// A topic that does not group: its messages are in no group.
+	plainTopic, _, err := hs.store.CreateTopic(t.Context(), store.Topic{WorkspaceID: hs.ws, Name: "closedplain", CreatedAt: 1,
+		Grouping: store.Grouping{Repeats: false, QuietMinutes: store.DefaultGroupQuiet}}, hs.admin.ID)
 	if err != nil {
 		t.Fatal(err)
 	}
 	var owed []string
 	var ids []int64
 	for range 64 {
-		id, tok := groupDelivery(t, hs, db, topic, device, true)
+		id, tok := groupDelivery(t, hs, topic, device)
 		owed, ids = append(owed, tok), append(ids, id)
 	}
-	_, plain := groupDelivery(t, hs, db, topic, device, false) // a message in no group
+	_, plain := groupDelivery(t, hs, plainTopic, device) // a message in no group
 
 	// Every report on a group's delivery is kept, and none is counted.
 	for i, tok := range owed[:62] {

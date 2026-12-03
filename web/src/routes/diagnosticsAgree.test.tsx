@@ -348,18 +348,33 @@ function deliveries(c: Case, p: Places, line: (id: string) => Line | undefined, 
   let failed = 0
   let restarted = 0
   for (const x of day) {
+    // RC7: a repeats group's line says first how many notifications it
+    // took, by what became of them, as the card counts them ("Repeated
+    // ×5: 7 notifications to 2 devices, 3 received, 3 waiting, 1 queued."),
+    // then what each device got, then what its repeats came to.
+    const g = x.sentence.match(/^Repeated ×\d+: (\d+) notifications? to \d+ devices?((?:, \d+ (?:received|waiting|queued|failed|skipped|stopped))*)\. (Reached .*)$/)
+    const took: Record<string, number> = {}
+    for (const [, k, w] of (g?.[2] ?? '').matchAll(/, (\d+) (\w+)/g)) took[w ?? ''] = Number(k)
+    const sentence = g ? (g[3] ?? '').replace(/ (?:\d+ repeats? (?:was|were) added|\d+ quiet updates? carried) .*$/, '') : x.sentence
     // "Reached 1 of 3 devices. ann's Pixel 8 skipped (muted), bob's Firefox waiting."
-    const m = x.sentence.match(/^Reached (\d+) of (\d+) devices?\.(?: (.*)\.)?$/)
+    const m = sentence.match(/^Reached (\d+) of (\d+) devices?\.(?: (.*)\.)?$/)
     say(!!m, `a delivery line "${x.sentence}"`)
-    received += Number(m?.[1] ?? 0)
     const parts = (m?.[3] ?? '').split(', ').filter(Boolean).map((q) => q.match(/^.+?'s .+ (waiting|queued|skipped|failed)(?: \((.*)\))?$/))
     say(parts.every(Boolean), `a delivery line "${x.sentence}"`)
     const of = (status: string, reason?: string) => parts.filter((q) => q?.[1] === status && (reason === undefined || q[2] === reason)).length
+    restarted += of('failed', 'server restarted')
+    if (g) {
+      tried += Number(g[1])
+      received += took.received ?? 0
+      skipped += took.skipped ?? 0
+      failed += took.failed ?? 0
+      continue
+    }
+    received += Number(m?.[1] ?? 0)
     const stop = of('failed', 'no access to the topic')
     skipped += of('skipped')
     tried += Number(m?.[2] ?? 0) - of('skipped') - stop
     failed += of('failed') - stop
-    restarted += of('failed', 'server restarted')
   }
   const tests = Number(card.sub.match(/, (\d+) of them (?:a test|tests)$/)?.[1] ?? 0)
   const messages = Number(p.figures.Messages?.title.match(/^(\d+) today$/)?.[1] ?? -1)
