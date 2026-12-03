@@ -130,7 +130,7 @@ class Spacing {
   private arm(q: Query, s: Slot) {
     if (s.timer !== undefined || s.held) return
     const now = Date.now()
-    const every = allowanceShort(now) ? Math.max(s.every, SPACING.short) : s.every
+    const every = (allowanceShort(now) ? Math.max(s.every, SPACING.short) : s.every) * pagesOf(q)
     const at = Math.max(s.started + every, s.notBefore, now)
     s.timer = setTimeout(() => this.fire(q, s), at - now)
   }
@@ -161,10 +161,20 @@ class Spacing {
       setTimeout(() => this.arm(q, s), 100)
       return
     }
-    if (s.started > 0 && now - s.started < s.every * 2) s.every = Math.min(s.every * SPACING.growth, this.pace(q).cap)
+    if (s.started > 0 && now - s.started < s.every * pagesOf(q) * 2) s.every = Math.min(s.every * SPACING.growth, this.pace(q).cap)
     s.since = null
     void this.qc.refetchQueries({ queryKey: q.queryKey, exact: true, type: 'active' }, { cancelRefetch: false })
   }
+}
+
+/**
+ * How many pages a refetch of q asks for: a list loaded page by page (the
+ * delivery log, a long message list) asks again for every page it holds.
+ * Its interval is that many times as long, so it asks no more often than a
+ * list of one page.
+ */
+function pagesOf(q: Query): number {
+  return Math.max(1, (q.state.data as { pages?: unknown[] } | undefined)?.pages?.length ?? 1)
 }
 
 const spacings = new WeakMap<QueryClient, Spacing>()

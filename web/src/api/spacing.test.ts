@@ -3,7 +3,7 @@
 // docs/specs/RC6.md, section 2, items 1 and 2: the app spaces its own
 // refetching, and fires nothing while the request gate is closed.
 
-import { QueryClient, QueryObserver } from '@tanstack/react-query'
+import { InfiniteQueryObserver, QueryClient, QueryObserver } from '@tanstack/react-query'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { api, limitedUntil, sendWith } from './client.ts'
 import { applyChange } from './live.ts'
@@ -128,6 +128,39 @@ describe('a change on screen', () => {
     await vi.advanceTimersByTimeAsync(5000) // the last change's refetch
     expect(p.starts.map((s) => s - at)).toEqual([SPACING.gather, SPACING.gather + SPACING.background.every, SPACING.gather + 3 * SPACING.background.every])
     p.stop()
+  })
+
+  // The delivery log scrolled down three pages asks for all three again on
+  // each refetch: paced by its pages, it asks no more than a list of one.
+  it('loaded page by page: no more requests than a list of one page', async () => {
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: 10_000 } } })
+    const asked: number[] = []
+    const log = new InfiniteQueryObserver(qc, {
+      queryKey: ['admin', 'log', {}],
+      queryFn: async ({ pageParam }) => {
+        asked.push(Date.now())
+        return { rows: [], next: pageParam < 2 ? pageParam + 1 : 0 }
+      },
+      initialPageParam: 0,
+      getNextPageParam: (last: { next: number }) => last.next || undefined,
+    })
+    const stop = log.subscribe(() => {})
+    await vi.advanceTimersByTimeAsync(10)
+    await log.fetchNextPage()
+    await log.fetchNextPage()
+    expect(qc.getQueryData<{ pages: unknown[] }>(['admin', 'log', {}])?.pages).toHaveLength(3)
+    const one = page()
+    await loaded(one)
+    asked.length = 0
+    for (let i = 0; i < 300; i++) {
+      applyChange(qc, { what: 'deliveries' })
+      applyChange(one.qc, { what: 'deliveries' })
+      await vi.advanceTimersByTimeAsync(200)
+    }
+    expect(asked.length).toBeLessThanOrEqual(one.starts.length + 3)
+    expect(asked.length).toBeGreaterThan(0)
+    stop()
+    one.stop()
   })
 })
 
