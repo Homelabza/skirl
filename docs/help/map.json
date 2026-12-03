@@ -663,6 +663,7 @@
     "reason/below topic minimum": "delivery#below-topic-minimum",
     "reason/device failing": "delivery#device-failing",
     "reason/endpoint not allowed": "delivery#endpoint-not-allowed",
+    "reason/grouped": "delivery#repeats",
     "reason/made with a push key this server no longer has": "delivery#made-with-a-push-key-this-server-no-longer-has",
     "reason/message does not fit a push": "delivery#message-does-not-fit-a-push",
     "reason/muted": "delivery#muted",

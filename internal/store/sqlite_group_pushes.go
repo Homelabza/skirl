@@ -283,3 +283,76 @@ func (s *SQLite) GroupedSince(ctx context.Context, workspaceID, since int64) (ma
 	}
 	return out, rows.Err()
 }
+
+// rank orders what a push came to on a device: the best is kept for the
+// device in a group's summary (fillGroupDeliveries).
+var rank = map[string]int{DeliveryReceived: 4, DeliverySent: 3, DeliveryQueued: 2, DeliveryFailed: 1}
+
+// fillGroupDeliveries sums up a group's deliveries by device (Recent
+// deliveries on Diagnostics): each device once, as what the group came to
+// there (its best push: received, sent, queued, failed; else why it was
+// skipped), with the repeats grouped (not pushed: the device's
+// notification shows them) and the quiet updates counted apart.
+func (s *SQLite) fillGroupDeliveries(ctx context.Context, md *MessageDeliveries, groupSeq int64) error {
+	g, err := s.groupNow(ctx, groupSeq, md.Time)
+	if err != nil {
+		return err
+	}
+	md.Group = &g
+	rows, err := s.reader.QueryContext(ctx, `SELECT x.status, x.reason, COALESCE(dg.grouped, 0), d.id, d.label, d.platform, u.username
+		FROM message_groups mg JOIN deliveries x ON x.message_seq = mg.seq LEFT JOIN delivery_groups dg ON dg.delivery_id = x.id
+		JOIN devices d ON d.id = x.device_id JOIN users u ON u.id = d.user_id
+		WHERE mg.group_seq = $1 ORDER BY u.username, d.id, x.id`, groupSeq)
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+	type outcome struct {
+		DeliveryDetail
+		pushed bool
+	}
+	var order []int64
+	by := map[int64]*outcome{}
+	for rows.Next() {
+		var dd DeliveryDetail
+		var grouped bool
+		var device int64
+		if err := rows.Scan(&dd.Status, &dd.Reason, &grouped, &device, &dd.DeviceLabel, &dd.Platform, &dd.Username); err != nil {
+			return err
+		}
+		o := by[device]
+		if o == nil {
+			o = &outcome{}
+			by[device] = o
+			order = append(order, device)
+		}
+		pushed := dd.Status != DeliverySkipped
+		switch {
+		case grouped && !pushed:
+			md.Grouped++
+			if o.Status == "" {
+				o.DeliveryDetail = dd
+			}
+			continue
+		case grouped:
+			md.Updates++
+		}
+		switch {
+		case pushed && (!o.pushed || rank[dd.Status] > rank[o.Status]):
+			o.DeliveryDetail, o.pushed = dd, true
+		case !pushed && !o.pushed:
+			o.DeliveryDetail = dd // the newest reason it was skipped
+		}
+	}
+	if err := rows.Err(); err != nil {
+		return err
+	}
+	for _, id := range order {
+		o := by[id]
+		md.Counts[o.Status]++
+		if o.Status != DeliveryReceived {
+			md.NotReceived = append(md.NotReceived, o.DeliveryDetail)
+		}
+	}
+	return nil
+}

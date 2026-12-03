@@ -27,17 +27,21 @@ type fixture struct {
 	refusals []Refusal
 	// requests is what the requests check reads (requests_test.go).
 	requests RequestRefusals
+	// path is the database's file, for what no store method writes
+	// (deliveries_groups_test.go).
+	path string
 }
 
 func newFixture(t *testing.T) *fixture {
 	t.Helper()
-	st, err := store.OpenSQLite(context.Background(), filepath.Join(t.TempDir(), "skirl.db"))
+	path := filepath.Join(t.TempDir(), "skirl.db")
+	st, err := store.OpenSQLite(context.Background(), path)
 	if err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = st.Close() })
 	ws, _ := st.DefaultWorkspace(context.Background())
-	return &fixture{st: st, ws: ws.ID, now: time.Unix(1_795_600_000, 0), down: map[string]error{}}
+	return &fixture{st: st, ws: ws.ID, now: time.Unix(1_795_600_000, 0), down: map[string]error{}, path: path}
 }
 
 func (f *fixture) runner() *Runner {

@@ -2,7 +2,7 @@
 
 import { useRecentDeliveries } from '../api/setup.ts'
 import { formatTime } from '../lib/time.ts'
-import { deliverySentence } from '../setup/sentences.ts'
+import { recentSentence } from './deliveryGroups.ts'
 
 function Time({ unix }: { unix: number }) {
   const t = formatTime(unix)
@@ -28,7 +28,7 @@ export function RecentDeliveries() {
           <li key={d.id} className="recent-item">
             <Time unix={d.time} />
             <span className="mono small recent-topic">{d.topic}</span>
-            <span>{deliverySentence(d)}</span>
+            <span>{recentSentence(d)}</span>
           </li>
         ))}
       </ul>

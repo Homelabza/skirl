@@ -94,6 +94,11 @@ export type RecentDelivery = {
   counts: Record<string, number>
   total: number
   not_received: { user: string; device: string; platform: string; status: string; reason: string }[]
+  /** RC7 (builder P): a repeats group, summed up by device; counts, total and not_received are then per device. */
+  group?: { seq: number; count: number; first: number; last: number }
+  /** Repeats grouped with a device's notification (not pushed), and quiet updates pushed. */
+  grouped?: number
+  updates?: number
 }
 
 export type User = {
@@ -242,6 +247,10 @@ export type Delivery = {
   received_at?: number
   /** The service worker's report of a step that failed. */
   handler?: HandlerReport
+  /** RC7 (builder P): a repeat on a device already alerted for its group: skipped as grouped, or pushed as a quiet update. */
+  grouped?: boolean
+  /** When the device said the person closed this notification (Unix seconds). */
+  closed_at?: number
 }
 
 /** An ntfy action button (docs.ntfy.sh/publish/#action-buttons). */
@@ -399,6 +408,9 @@ export type LogRow = {
   received_at: number
   /** The service worker's report of a step that failed. */
   handler?: HandlerReport
+  /** RC7 (builder P): as Delivery's. */
+  grouped?: boolean
+  closed_at?: number
 }
 
 export type LogPage = { rows: LogRow[]; next: string }

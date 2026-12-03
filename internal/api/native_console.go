@@ -123,6 +123,9 @@ type logRowJSON struct {
 	// Handler: the newest step of the device's push handler that failed
 	// for this delivery, when one was reported (docs/specs/T5.md).
 	Handler *diagnostics.HandlerError `json:"handler,omitempty"`
+	// Grouped and ClosedAt as deliveryJSON's (RC7). Builder P.
+	Grouped  bool  `json:"grouped,omitempty"`
+	ClosedAt int64 `json:"closed_at,omitempty"`
 }
 
 type logPageJSON struct {
@@ -202,7 +205,7 @@ func (h *Handler) deliveryLog(w http.ResponseWriter, r *http.Request, _ caller) 
 		out.Rows = append(out.Rows, logRowJSON{ID: d.ID, Test: d.MessageSeq == 0, MessageID: d.MessageID, MessageTitle: d.MessageTitle, MessageText: string(text),
 			Topic: d.Topic, User: d.Username, DeviceID: d.DeviceID, Device: d.DeviceLabel, Status: d.Status, Reason: d.Reason, Answer: d.Answer,
 			Attempts: d.Attempts, CreatedAt: d.CreatedAt, SentAt: d.SentAt, ReceivedAt: d.ReceivedAt,
-			Handler: diagnostics.HandlerErrorOf(d.Handler)})
+			Handler: diagnostics.HandlerErrorOf(d.Handler), Grouped: d.Grouped, ClosedAt: d.ClosedAt})
 	}
 	if len(rows) == f.Limit {
 		out.Next = strconv.FormatInt(rows[len(rows)-1].ID, 10)
