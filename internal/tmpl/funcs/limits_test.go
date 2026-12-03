@@ -383,12 +383,15 @@ func TestPushNeverChangesAList(t *testing.T) {
 }
 
 // Charge counts copies: a text equal to an argument but not the argument's
-// memory, a list copied from another.
+// memory, a list copied from another. A list costs its elements' size on
+// the build that runs: an interface is two words, 16 bytes on 64 bits and 8
+// on 32 (linux/arm/v7, and the GOARCH=386 run in CI).
 func TestChargeCountsCopies(t *testing.T) {
 	m := NewMeter(context.Background(), 64<<20)
 	big := strings.Repeat("x", 100_000)
 	arg := []reflect.Value{reflect.ValueOf(big)}
 	copied := strings.Clone(big)
+	list := 1000 * int64(reflect.TypeFor[any]().Size())
 	for _, c := range []struct {
 		name   string
 		result any
@@ -399,7 +402,7 @@ func TestChargeCountsCopies(t *testing.T) {
 		{"the argument itself", big, arg, 0, 0},
 		{"part of the argument", big[10:500], arg, 0, 0},
 		{"a copy equal to it", copied, arg, 100_000, 100_100},
-		{"a list copied", make([]any, 1000), []reflect.Value{reflect.ValueOf(make([]any, 1000))}, 16_000, 16_100},
+		{"a list copied", make([]any, 1000), []reflect.Value{reflect.ValueOf(make([]any, 1000))}, list, list + 100},
 		{"a dict", map[string]any{"a": 1, "b": 2}, nil, 128, 300},
 		{"an accessor", big, nil, 16, 16},
 	} {
