@@ -7,6 +7,12 @@ import (
 	"testing"
 )
 
+// upsertDeliveryGroup writes a delivery's delivery_groups row as the push
+// side does (its CreateDeliveries may already have written it from
+// Delivery.Grouped: then this keeps it).
+const upsertDeliveryGroup = `INSERT INTO delivery_groups (delivery_id, grouped) VALUES ($1, $2)
+	ON CONFLICT (delivery_id) DO UPDATE SET grouped = excluded.grouped`
+
 // What grouping saved (RC7, grouping_24h): repeats are the messages that
 // joined a group in the window; saved, their deliveries made in the
 // window that did not alert (delivery_groups.grouped = 1, written by the
@@ -33,11 +39,11 @@ func TestGroupingSavedCountsTheLastDay(t *testing.T) {
 
 	grouped := func(m *Message, dev *Device, created int64, g int) {
 		t.Helper()
-		d := &Delivery{MessageSeq: m.Seq, DeviceID: dev.ID, Status: DeliverySkipped, Reason: "grouped", CreatedAt: created}
+		d := &Delivery{MessageSeq: m.Seq, DeviceID: dev.ID, Status: DeliverySkipped, Reason: "grouped", CreatedAt: created, Grouped: g == 1}
 		if err := f.s.CreateDeliveries(ctx, []*Delivery{d}); err != nil {
 			t.Fatal(err)
 		}
-		if _, err := f.s.writer.Exec(`INSERT INTO delivery_groups (delivery_id, grouped) VALUES ($1, $2)`, d.ID, g); err != nil {
+		if _, err := f.s.writer.Exec(upsertDeliveryGroup, d.ID, g); err != nil {
 			t.Fatal(err)
 		}
 	}

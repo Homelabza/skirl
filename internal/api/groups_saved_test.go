@@ -44,11 +44,11 @@ func TestGroupingSavedIsShownToWhoMayKnow(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			del := &store.Delivery{MessageSeq: m.Seq, DeviceID: d.ID, Status: store.DeliverySkipped, Reason: "grouped", CreatedAt: testNow.Unix()}
+			del := &store.Delivery{MessageSeq: m.Seq, DeviceID: d.ID, Status: store.DeliverySkipped, Reason: "grouped", CreatedAt: testNow.Unix(), Grouped: i > 0}
 			if err := hs.store.CreateDeliveries(ctx, []*store.Delivery{del}); err != nil {
 				t.Fatal(err)
 			}
-			if _, err := db.Exec(`INSERT INTO delivery_groups (delivery_id, grouped) VALUES ($1, $2)`, del.ID, min(i, 1)); err != nil {
+			if _, err := db.Exec(`INSERT INTO delivery_groups (delivery_id, grouped) VALUES ($1, $2) ON CONFLICT (delivery_id) DO UPDATE SET grouped = excluded.grouped`, del.ID, min(i, 1)); err != nil {
 				t.Fatal(err)
 			}
 		}

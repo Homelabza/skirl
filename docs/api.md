@@ -94,9 +94,9 @@ stays open after its last message (5 to 60 minutes). `PATCH
 /api/v1/topics/{name}` takes it, either field alone, with the rights of
 `retention_days`; a quiet time outside 5 to 60 is 400 (40099). `GET
 /api/v1/topics/{name}` adds `grouping_24h`: `{"repeats": 374, "saved":
-1496}`, the messages of the last 24 hours that joined a group and the
-alerts that spared devices; on every device for those who run the topic,
-on your own for anyone else. `GET /api/v1/admin/overview` has the same for
+1496}`: how many messages of the last 24 hours joined a group, and how
+many alerts on devices that spared, counted on every device for those who
+run the topic and on your own for anyone else. `GET /api/v1/admin/overview` has the same for
 the whole server, and the defaults of `/api/v1/admin/settings` a
 `grouping` for new topics.
 
