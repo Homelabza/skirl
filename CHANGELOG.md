@@ -15,6 +15,63 @@ file, and sets itself up from the browser.
 
 How to install it is at the end of these notes: [Installing](#installing).
 
+### Upgrading from 1.0.0-rc.6
+
+1.0.0-rc.7 adds one feature: the same notification arriving again and
+again is one notification with a counter. Senders and ntfy clients see no
+difference: every message is accepted, answered and stored as before, each
+with its own id, and the ntfy routes (`/json`, `/sse`, `/ws`, `/raw`,
+`poll`, `since`) deliver every one of them, one by one. Upgrade as usual
+([Upgrading](docs/help/upgrading.md)); nothing needs doing. Skirl adds
+three tables to the database at its first start, after making a copy of
+it. Once it runs, reload Skirl where it is open. What you will notice:
+
+- **On your phone, the first time something repeats** (in one topic, the
+  same title, or the same text when there is no title, at the same
+  priority, from the same sender): the first one alerts as before, with
+  its sound and banner. The repeats do not alert again.
+  - **Chrome and Edge**, on a computer or on Android: the notification
+    there changes in place, silently. Its title starts with the count,
+    "×12 Integrity checksum changed.", and it shows the newest text: at
+    most every 15 seconds, always ending with the last count.
+  - **Firefox**: the same at most once a minute; Firefox shows its banner
+    again for each, without a sound.
+  - **iPhone, iPad and Safari on a Mac**: the first notification stays as
+    it was, and the count is in Skirl. These show every notification as a
+    new one, with a banner that lights the screen, even one meant to
+    replace another, so Skirl sends them nothing for repeats.
+  - Closing the notification (swiping it away, or tapping it) stops it on
+    that device until the repeats stop. After 15 minutes without one, or
+    4 hours after the first, the next one alerts again and counts from 1
+    ([Phones and browsers](docs/help/phones.md#when-something-repeats)).
+- **In the app**: the inbox and the topic show the repeats as one row,
+  marked ×375, with when they were first and last seen and the newest
+  text. Opening it lists every one of them, each opened, copied and
+  deleted on its own, and marks all of them read; the row counts once as
+  unread, and search still finds each message. Messages stored before the
+  upgrade show as they did
+  ([A group of repeats](docs/help/inbox.md#a-group-of-repeats)).
+- **Where the switch is**: each topic's **Settings** tab has **Group
+  repeats**, on for every topic (those from before the upgrade too), and
+  **Quiet time**, 15 minutes (5 to 60). **Admin → Settings → New topics
+  and people** sets both for topics made from then on. Turn it off where
+  every message must ring. A problem that comes back within the quiet time
+  after it recovered joins its first alert's group and does not ring
+  again: on such a topic, shorten the quiet time
+  ([Grouping repeats](docs/help/topics.md#grouping-repeats)).
+- **Only the same sender's repeats group**: the same person, or the same
+  token. Someone else sending the same title cannot keep your alerts from
+  ringing.
+- **Delivery lines**: a repeat's line says it was grouped with the
+  notification already on that device and not alerted separately; an
+  update's, that it was sent quietly as an update. Neither makes a device
+  look as if it were not receiving. Diagnostics' Recent deliveries shows a
+  group once, and **Admin → Overview** and a topic's page say what
+  grouping saved in the last 24 hours
+  ([Repeats](docs/help/delivery.md#repeats)).
+- **Fewer pushes**: 375 repeats in two minutes to two Chrome devices, a
+  Firefox and an iPhone were 1,500 pushes; they are now 22.
+
 ### Upgrading from 1.0.0-rc.5
 
 1.0.0-rc.6 has no new features, and nothing a sender or a subscriber
@@ -193,6 +250,9 @@ integration; nothing else needs doing. What you will notice:
   the laptop to the phone, and search.
 - **Proof of delivery**: which of your devices got each message and when,
   or why not, and **Check this device** to find the step that fails.
+- **Repeats are one notification**: the same alert arriving again and
+  again alerts once, and the notification and the inbox count the rest
+  (×375), while every message is still kept, and delivered to ntfy clients.
 - **Notifications on an iPhone or iPad without an app from a store**, from
   Skirl on the Home Screen; Android and computers need only the browser.
 - **Connect a system**: ready-made setups, each tested in CI, for scripts,
@@ -310,6 +370,14 @@ integration; nothing else needs doing. What you will notice:
   does not count as not receiving. Each device's last confirmations,
   failures and build changes are under **History**.
 - Quiet hours, muting, and "notify me from priority" per topic.
+- Repeats (in one topic, the same title, or text, at the same priority,
+  from the same sender) alert each device once. Chrome and Edge then
+  update the notification in place, silently, with the count ("×12 …") and
+  the newest text; Firefox at most once a minute; an iPhone, an iPad and
+  Safari keep the first, as they cannot replace one silently. The inbox
+  and the topic show them as one row, ×N, opened to every message. A
+  pause of 15 minutes (5 to 60, or off, per topic) or 4 hours ends a
+  group, and the next one alerts.
 - Every page updates by itself: a change made in one browser shows in the
   others within seconds, admin pages included.
 - Attachments, scheduled messages, buttons (open a link, copy, call a URL),
@@ -757,6 +825,15 @@ What 1.0 does not do, or does only in part, each with where it is explained.
   Reading a message does not take its notification away on your other
   devices; a delete or a clear does
   ([A notification already showing](docs/help/message-features.md#a-notification-already-showing)).
+- **Repeats are told apart by their title** (or text) and priority only,
+  from one sender: a sender cannot yet name what makes two messages
+  repeats, so a title that changes every time (a count, a time) never
+  groups, and a problem that comes back within the quiet time after it
+  recovered does not ring again. On an iPhone, an iPad and Safari on a Mac
+  the notification keeps the first message, without the count; Firefox
+  shows its banner again for each update, without a sound; Firefox on
+  Android brings a swiped-away one back, quietly, with the next count
+  ([When something repeats](docs/help/phones.md#when-something-repeats)).
 - **Tapping a notification opens the message in Skirl**, not its `Click`
   address as ntfy's apps do
   ([Links and Click](docs/help/message-features.md#links-and-click)).
