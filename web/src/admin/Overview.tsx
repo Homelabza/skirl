@@ -42,7 +42,7 @@ export function Overview() {
       ? [
           {
             label: 'Grouping',
-            title: `${plural(d.grouping_24h.saved, 'fewer alert', 'fewer alerts')} today`,
+            title: `${plural(d.grouping_24h.saved, 'fewer alert', 'fewer alerts')} in the last 24 hours`,
             sub: `${plural(d.grouping_24h.repeats, 'repeat', 'repeats')} grouped with the notification already showing`,
           },
         ]

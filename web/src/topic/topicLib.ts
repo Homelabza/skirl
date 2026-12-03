@@ -78,8 +78,8 @@ export const groupingOf = (v: GroupingValues, saved: Grouping): Grouping => ({ r
 
 /**
  * What grouping did in the last 24 hours, at a glance (Admin → Overview,
- * a topic's page): "374 repeats grouped today, 1496 fewer alerts".
+ * a topic's page): "374 repeats grouped in the last 24 hours, 1496 fewer alerts".
  */
 export function groupingDayText(d: GroupingDay): string {
-  return `${d.repeats} ${d.repeats === 1 ? 'repeat' : 'repeats'} grouped today, ${d.saved} fewer ${d.saved === 1 ? 'alert' : 'alerts'}`
+  return `${d.repeats} ${d.repeats === 1 ? 'repeat' : 'repeats'} grouped in the last 24 hours, ${d.saved} fewer ${d.saved === 1 ? 'alert' : 'alerts'}`
 }

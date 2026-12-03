@@ -85,7 +85,7 @@ For example, one Wazuh rule firing 375 times in 42 minutes, each "Integrity chec
 - A problem that comes back within the quiet time after it recovered joins its first alert's group and does not ring again: a monitor that is down, up and down again five minutes later has its second "Down" counted with its first, ×2, and not alerted. On such a topic, shorten **Quiet time** or turn **Group repeats** off.
 - A message sent with a sequence ID replaces the one before it instead, and is never grouped ([Replacing a message](message-features.md#replacing-a-message)).
 
-Every topic groups repeats, with 15 minutes, unless someone changed it on its **Settings** tab; an admin sets what new topics get in **Admin → Settings → New topics and people** ([Admin settings](admin-settings.md#group-repeats)). The topic's header says what grouping did in the last 24 hours: "374 repeats grouped today, 1496 fewer alerts", counting every device for whoever runs the topic, and only your own devices for anyone else.
+Every topic groups repeats, with 15 minutes, unless someone changed it on its **Settings** tab; an admin sets what new topics get in **Admin → Settings → New topics and people** ([Admin settings](admin-settings.md#group-repeats)). The topic's header says what grouping did in the last 24 hours: "374 repeats grouped in the last 24 hours, 1496 fewer alerts", counting every device for whoever runs the topic, and only your own devices for anyone else.
 
 ## Subscribing
 

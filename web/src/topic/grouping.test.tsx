@@ -134,13 +134,13 @@ describe('what grouping saved in the last day', () => {
   it('is a figure on Admin → Overview: the alerts not made, and the repeats grouped', () => {
     const root = parse(html(<OverviewPage />, [[manageKeys.overview, overview]]))
     const card = all(root, (e) => (e.attrs.class ?? '').split(' ').includes('diag-card')).find((c) => text(c).startsWith('Grouping'))
-    expect(all(card!, (e) => e.tag === 'span').map((e) => text(e))).toEqual(['Grouping', '1496 fewer alerts today', '374 repeats grouped with the notification already showing'])
+    expect(all(card!, (e) => e.tag === 'span').map((e) => text(e))).toEqual(['Grouping', '1496 fewer alerts in the last 24 hours', '374 repeats grouped with the notification already showing'])
     const one = parse(html(<OverviewPage />, [[manageKeys.overview, { ...overview, grouping_24h: { repeats: 1, saved: 1 } }]]))
-    expect(text(one)).toContain('1 fewer alert today1 repeat grouped with the notification already showing')
+    expect(text(one)).toContain('1 fewer alert in the last 24 hours1 repeat grouped with the notification already showing')
   })
 
   it("is in a topic's header, when it grouped something", () => {
-    expect(groupingDayText({ repeats: 374, saved: 1496 })).toBe('374 repeats grouped today, 1496 fewer alerts')
-    expect(groupingDayText({ repeats: 1, saved: 1 })).toBe('1 repeat grouped today, 1 fewer alert')
+    expect(groupingDayText({ repeats: 374, saved: 1496 })).toBe('374 repeats grouped in the last 24 hours, 1496 fewer alerts')
+    expect(groupingDayText({ repeats: 1, saved: 1 })).toBe('1 repeat grouped in the last 24 hours, 1 fewer alert')
   })
 })

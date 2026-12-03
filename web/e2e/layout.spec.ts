@@ -521,10 +521,10 @@ for (const theme of THEMES) {
         await expect(page.getByRole('button', { name: 'Save' })).toBeDisabled()
       }
       await open(page, '/topics/alerts-uptime')
-      await expect(page.getByRole('list', { name: 'About this topic' })).toContainText('374 repeats grouped today, 1496 fewer alerts')
+      await expect(page.getByRole('list', { name: 'About this topic' })).toContainText('374 repeats grouped in the last 24 hours, 1496 fewer alerts')
       await checked('/topics/alerts-uptime, what grouping saved')
       await open(page, '/admin/overview')
-      await expect(page.locator('.diag-card', { hasText: 'Grouping' })).toContainText('1496 fewer alerts today')
+      await expect(page.locator('.diag-card', { hasText: 'Grouping' })).toContainText('1496 fewer alerts in the last 24 hours')
       await checked('/admin/overview, what grouping saved')
       all.push(...problems)
       await ctx.close()
