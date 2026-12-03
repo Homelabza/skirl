@@ -22,7 +22,7 @@ import { VISIBILITY } from '../lib/topics.ts'
 import { useNow } from '../lib/useNow.ts'
 import { AccessTab } from '../topic/AccessTab.tsx'
 import { SettingsTab } from '../topic/SettingsTab.tsx'
-import { panelId, type TabId, tabId } from '../topic/topicLib.ts'
+import { groupingDayText, panelId, type TabId, tabId } from '../topic/topicLib.ts'
 import { TopicTabs } from '../topic/TopicTabs.tsx'
 import { PHONE, useMediaQuery } from '../lib/useMediaQuery.ts'
 
@@ -107,6 +107,8 @@ function TopicView({ topic: t, linked }: { topic: Topic; linked?: Message }) {
                 </li>
               )}
               <li>Keeps messages {t.retention_days} {t.retention_days === 1 ? 'day' : 'days'}</li>
+              {/* What grouping repeats saved here in the last day (RC7). */}
+              {t.grouping_24h && t.grouping_24h.repeats > 0 && <li>{groupingDayText(t.grouping_24h)}</li>}
               {!t.can_read && <li>Send only</li>}
               {t.run_by && <li>Run by {t.run_by}</li>}
             </ul>

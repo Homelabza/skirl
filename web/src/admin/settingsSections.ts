@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import type { ConsoleSettings } from '../api/types.ts'
-import { DAY_MS, formatDuration, HOUR_MS } from '../lib/duration.ts'
+import { DAY_MS, formatDuration, HOUR_MS, MINUTE_MS } from '../lib/duration.ts'
 import { VISIBILITY } from '../lib/topics.ts'
 import { lockText } from '../session/labels.ts'
 
@@ -20,13 +20,17 @@ export const SETTINGS_SECTIONS: SettingsSection[] = [
   {
     id: 'topics-and-people',
     title: 'New topics and people',
-    what: 'How long new topics keep messages, who may read them signed out, and whether new people may create topics.',
+    what: 'How long new topics keep messages, who may read them signed out, whether they group repeats, and whether new people may create topics.',
     now: (s) =>
       [
         `Keep ${formatDuration(s.defaults.retention_days * DAY_MS)}`,
         VISIBILITY[s.defaults.visibility],
+        // RC7, where the server has it.
+        s.defaults.grouping && (s.defaults.grouping.repeats ? `repeats grouped, quiet time ${formatDuration(s.defaults.grouping.quiet_minutes * MINUTE_MS)}` : 'repeats not grouped'),
         s.defaults.can_create_topics ? 'people may create topics' : 'people may not create topics',
-      ].join(' · '),
+      ]
+        .filter(Boolean)
+        .join(' · '),
   },
   {
     id: 'attachments',
