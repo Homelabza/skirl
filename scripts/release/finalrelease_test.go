@@ -19,11 +19,11 @@ import (
 	"testing"
 )
 
-// The releases GitHub lists on the day: rc.1's draft, the four candidates
+// The releases GitHub lists on the day: rc.1's draft, the five candidates
 // published as pre-releases, and 1.0.0 once its draft is published.
-var theDay = []string{"v1.0.0-rc.1 draft pre-release", "v1.0.0-rc.2 pre-release", "v1.0.0-rc.3 pre-release", "v1.0.0-rc.4 pre-release", "v1.0.0-rc.5 pre-release"}
+var theDay = []string{"v1.0.0-rc.1 draft pre-release", "v1.0.0-rc.2 pre-release", "v1.0.0-rc.3 pre-release", "v1.0.0-rc.4 pre-release", "v1.0.0-rc.5 pre-release", "v1.0.0-rc.6 pre-release"}
 
-// release.yml for the tag v1.0.0, with published.json listing the four
+// release.yml for the tag v1.0.0, with published.json listing the five
 // candidates as GitHub has them: the plan goes ahead and says it is not a
 // pre-release, and the draft is created without --prerelease and without
 // --latest (gh then sends no make_latest), so publishing it by hand marks it
@@ -37,8 +37,8 @@ func TestTheFirstReleaseIsDraftedAsARelease(t *testing.T) {
 		flags               []string // between --verify-tag and --title
 		before              []string // published before it, as GitHub and published.json have them
 	}{
-		{"1.0.0-rc.5", "true", []string{"--prerelease"}, []string{"1.0.0-rc.2", "1.0.0-rc.3", "1.0.0-rc.4"}},
-		{"1.0.0", "false", nil, []string{"1.0.0-rc.2", "1.0.0-rc.3", "1.0.0-rc.4", "1.0.0-rc.5"}},
+		{"1.0.0-rc.6", "true", []string{"--prerelease"}, []string{"1.0.0-rc.2", "1.0.0-rc.3", "1.0.0-rc.4", "1.0.0-rc.5"}},
+		{"1.0.0", "false", nil, []string{"1.0.0-rc.2", "1.0.0-rc.3", "1.0.0-rc.4", "1.0.0-rc.5", "1.0.0-rc.6"}},
 	} {
 		tr := newStepTree(t, c.version)
 		releases := []gitHubRelease{{Tag: "v1.0.0-rc.1", Draft: true}}
@@ -83,7 +83,7 @@ func TestPromoteMovesTagsWhenTheReleaseIsPublished(t *testing.T) {
 		tags          string
 	}{
 		{"1.0.0, the day", "1.0.0", append(slices.Clone(theDay), "v1.0.0"), "1.0 1 latest "},
-		{"1.0.0-rc.5, published as a candidate", "1.0.0-rc.5", slices.Clone(theDay), ""},
+		{"1.0.0-rc.6, published as a candidate", "1.0.0-rc.6", slices.Clone(theDay), ""},
 		{"1.0.1", "1.0.1", append(slices.Clone(theDay), "v1.0.0", "v1.1.0-rc.1 pre-release", "v1.0.1"), "1.0 1 latest "},
 		{"1.0.5 after 1.1.0", "1.0.5", append(slices.Clone(theDay), "v1.0.0", "v1.1.0", "v1.0.5"), "1.0 "},
 		{"1.0.5, with 1.1.0 still a draft", "1.0.5", append(slices.Clone(theDay), "v1.0.0", "v1.1.0 draft", "v1.0.5"), "1.0 1 latest "},
