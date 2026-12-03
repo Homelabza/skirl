@@ -15,10 +15,14 @@
 //
 // BURST_REPORT=1 prints the measurements (requests per tab per minute, the
 // allowance every 10 s, how old each list got).
+//
+// RC7: the same with grouping on, the owner's case (one Wazuh rule, one
+// title, every message a repeat of the first), and what a repeat costs.
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Pages } from './cache.ts'
 import { BURST, BurstServer, openTab, type PageName, type Tab, tabModules } from '../test/burstModel.ts'
+import type { Topic } from './types.ts'
 import { SPACING } from './spacing.ts'
 
 type AsOf = { messages: number; deliveries: number }
@@ -68,8 +72,9 @@ function ages(server: BurstServer, tab: Tab, now: number): Record<string, number
     if (q.getObserversCount() === 0) continue
     const key = (q.queryKey as unknown[]).filter((k) => typeof k === 'string').join(',')
     if (key === 'messages') {
+      // What the server's list shows: a repeats group as its newest (RC7).
       const shown = new Set(((q.state.data as Pages | undefined)?.pages ?? []).flatMap((p) => p.messages.map((m) => m.seq)))
-      const missing = server.messages.find((m) => !shown.has(m.seq))
+      const missing = server.rows().find((m) => !shown.has(m.seq))
       out[key] = missing && shown.size > 0 ? now - server.changes.messages[missing.seq - 1] : 0
       continue
     }
@@ -83,8 +88,16 @@ function ages(server: BurstServer, tab: Tab, now: number): Record<string, number
   return out
 }
 
-/** Opens the three tabs, publishes count messages every gap ms, and measures; drain: someone else of the person's takes the whole allowance when the fourth tab opens. */
-async function burst(count: number, gap: number, drain = false): Promise<Run> {
+/** The owner's case (RC7): one Wazuh rule, every message with its title. */
+const REPEAT = 'Integrity checksum changed.'
+
+/**
+ * Opens the three tabs, publishes count messages every gap ms, and
+ * measures; drain: someone else of the person's takes the whole allowance
+ * when the fourth tab opens; repeats: every message has one title, so all
+ * are one group (RC7).
+ */
+async function burst(count: number, gap: number, drain = false, repeats = false): Promise<Run & { tabs: Tab[] }> {
   const server = new BurstServer()
   const stopLevels = server.sampleLevels()
   const tabs: Tab[] = []
@@ -108,7 +121,7 @@ async function burst(count: number, gap: number, drain = false): Promise<Run> {
   let fourth: Tab | null = null
   const openAt = Math.floor(count / 2)
   for (let i = 0; i < count; i++) {
-    server.publish(`file ${i} changed`)
+    server.publish(`file ${i} changed`, repeats ? REPEAT : undefined)
     if (i === openAt) {
       // A fourth tab opens the topic mid-burst.
       if (drain) server.drain()
@@ -161,7 +174,7 @@ async function burst(count: number, gap: number, drain = false): Promise<Run> {
   }
   for (const t of [...tabs, ...(fourth ? [fourth] : [])]) t.close()
   const levels = server.levels.filter((l) => l.t >= start).map((l) => l.level)
-  return { perTabPerMinute, refused, byPath, levels, lowest: Math.min(...levels), oldest, opened, settled, waited }
+  return { perTabPerMinute, refused, byPath, levels, lowest: Math.min(...levels), oldest, opened, settled, waited, tabs: fourth ? [...tabs, fourth] : tabs }
 }
 
 /** The environment (the app's types know no Node). */
@@ -240,5 +253,78 @@ describe('a burst of messages, three tabs of one admin', () => {
     expect(r.opened).toBeLessThanOrEqual(8000)
     // For a minute after a 429 a list is refetched every 15 s at most (the page says so).
     for (const [tab] of PAGES) expect(r.settled[tab], tab).toBeLessThanOrEqual(SPACING.short + 1000)
+  }, 120_000)
+})
+
+// RC7: a repeat is one more message of a group, applied as it arrives
+// (queries.ts ingestMessage): its row takes the newest's place, the counts
+// count the group once, and nothing is asked for it. The RC6 bounds above
+// hold with grouping on, and 375 repeats cost no request beyond what one
+// message costs. On rc.6 the topic showed 375 rows and 375 unread.
+describe('a burst of repeats, three tabs of one admin (RC7)', () => {
+  it('375 in two minutes: the RC6 bounds hold, one row ×375, one unread', async () => {
+    const r = await burst(375, 120_000 / 375, false, true)
+    report('375 repeats in 2 minutes', r)
+    expect(r.refused).toEqual({})
+    for (const [tab, n] of Object.entries(r.perTabPerMinute)) expect(n, tab).toBeLessThanOrEqual(70)
+    expect(all(r)).toBeLessThanOrEqual(150)
+    expect(oldestShown(r)).toBeLessThanOrEqual(SPACING.shown.cap + 200)
+    for (const [tab] of PAGES) expect(r.settled[tab], tab).toBeLessThanOrEqual(5000)
+    // The topic's tab, and the one opened mid-burst: one row, the newest, with the count.
+    for (const t of r.tabs.filter((x) => x.page === 'topic')) {
+      const rows = t.qc.getQueryData<Pages>(['messages', { topic: 'wazuh' }])?.pages.flatMap((p) => p.messages) ?? []
+      expect(rows.map((m) => [m.id, m.group?.count]), t.name).toEqual([['m375', 375]])
+      expect(t.qc.getQueryData<Topic[]>(['topics'])?.[0].unread, t.name).toBe(1)
+    }
+  }, 120_000)
+
+  it('at ten a second for a minute, as RC6 measured it', async () => {
+    const r = await burst(600, 100, false, true)
+    report('600 repeats, 10 a second', r)
+    expect(r.refused).toEqual({})
+    expect(r.lowest).toBeGreaterThanOrEqual(500)
+    for (const [tab, n] of Object.entries(r.perTabPerMinute)) expect(n, tab).toBeLessThanOrEqual(70)
+    expect(all(r)).toBeLessThanOrEqual(150)
+    for (const [tab] of PAGES) expect(r.settled[tab], tab).toBeLessThanOrEqual(5000)
+  }, 120_000)
+
+  /** The requests every tab made in the 30 s after `act` began, with the server's change events off: what the messages themselves cost. */
+  async function cost(act: (server: BurstServer) => Promise<void>, before = 0): Promise<Record<string, number>> {
+    const server = new BurstServer(100, false)
+    for (let i = 0; i < before; i++) server.publish(`file ${i} changed`, REPEAT)
+    const tabs: Tab[] = []
+    for (const [name, page] of PAGES) tabs.push(await openTab(server, name, page, await tabModules(() => vi.resetModules())))
+    await vi.advanceTimersByTimeAsync(10_000)
+    const from = server.log.length
+    await act(server)
+    await vi.advanceTimersByTimeAsync(30_000)
+    for (const t of tabs) t.close()
+    const out: Record<string, number> = Object.fromEntries(PAGES.map(([name]) => [name, 0]))
+    for (const e of server.log.slice(from)) out[e.tab] += 1
+    return out
+  }
+
+  it('375 repeats cost no request beyond what one message costs', async () => {
+    const one = await cost(async (server) => server.publish('the only one', 'Disk 3: reallocated sectors rising'))
+    const many = await cost(async (server) => {
+      for (let i = 0; i < 375; i++) {
+        server.publish(`file ${i} changed`, REPEAT)
+        await vi.advanceTimersByTimeAsync(320)
+      }
+    })
+    report('requests: one message, 375 repeats', { one, many } as never)
+    expect(many).toEqual(one)
+    expect(Object.values(one).every((n) => n === 0)).toBe(true)
+  }, 120_000)
+
+  it('nor when the group began before the tabs were opened', async () => {
+    const one = await cost(async (server) => server.publish('the only one', 'Disk 3: reallocated sectors rising'), 10)
+    const many = await cost(async (server) => {
+      for (let i = 10; i < 375; i++) {
+        server.publish(`file ${i} changed`, REPEAT)
+        await vi.advanceTimersByTimeAsync(320)
+      }
+    }, 10)
+    expect(many).toEqual(one)
   }, 120_000)
 })

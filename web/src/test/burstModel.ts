@@ -22,6 +22,11 @@
 // - The message itself on every stream of the person (they are subscribed),
 //   after it is stored: an answer computed before it was stored lacks it.
 //
+// - Repeats groups (RC7; internal/store/groups.go): a message with a title
+//   joins the open group of its title (the quiet time 15 minutes, the
+//   longest life 4 hours) and carries it; a list shows a group as one row,
+//   its newest, and the topic's unread counts a group once.
+//
 // Assumed, where the server's timing is not fixed: every answer takes
 // `latency` (100 ms: a server behind a tunnel); the four pushes are sent
 // 20 to 50 ms after the message and confirmed 300 to 900 ms after it (a
@@ -115,10 +120,33 @@ export class BurstServer {
   private pending = new Map<string, boolean>()
   private seq = 0
   readonly latency: number
+  /** Whether a message makes the change events it makes on the server; off, only the message itself reaches the streams. */
+  readonly changeEvents: boolean
 
-  constructor(latency = 100) {
+  constructor(latency = 100, changeEvents = true) {
     this.latency = latency
+    this.changeEvents = changeEvents
     this.bucket = new Bucket(Date.now())
+  }
+
+  /** What a list shows (RC7): a group as one row, its newest; newest first. */
+  rows(): Message[] {
+    const out: Message[] = []
+    const seen = new Set<number>()
+    for (let i = this.messages.length - 1; i >= 0; i--) {
+      const m = this.messages[i]
+      const g = m.group?.seq
+      if (g !== undefined && seen.has(g)) continue
+      if (g !== undefined) seen.add(g)
+      out.push(g !== undefined ? { ...m, group: this.groupOf(g) } : m)
+    }
+    return out
+  }
+
+  /** A group as it is now. */
+  private groupOf(seq: number): NonNullable<Message['group']> {
+    const ms = this.messages.filter((m) => m.group?.seq === seq)
+    return { seq, count: ms.length, first: ms[0].time, last: ms[ms.length - 1].time }
   }
 
   /** Records a request and takes it from the bucket; returns the Retry-After (s) of a refusal, else 0. */
@@ -172,7 +200,8 @@ export class BurstServer {
     const d = this.changes.deliveries.length
     const asOf = { messages: m, deliveries: d }
     const [route, query = ''] = path.split('?')
-    const topic = { name: 'wazuh', display_name: '', visibility: 'private', retention_days: 7, created_at: 0, can_read: true, can_publish: true, subscribed: true, unread: m, unread_urgent: 0, last_message_time: 0, muted_until: 0, min_priority: 1, can_manage: true, devices: 4, asOf }
+    // Nothing is read here: every row is unread, and a group counts once.
+    const topic = { name: 'wazuh', display_name: '', visibility: 'private', retention_days: 7, created_at: 0, can_read: true, can_publish: true, subscribed: true, unread: this.rows().length, unread_urgent: 0, last_message_time: 0, muted_until: 0, min_priority: 1, can_manage: true, devices: 4, asOf }
     switch (route) {
       case '/setup/state':
         return { needs_admin: false, completed: true, step: 3, settings: { base_url: { value: 'https://skirl.example' }, completed_at: 1 } }
@@ -184,7 +213,7 @@ export class BurstServer {
         return topic
       case '/messages': {
         const limit = Number(new URLSearchParams(query).get('limit') ?? 50)
-        return { messages: this.messages.slice(-limit).reverse(), next: '', asOf }
+        return { messages: this.rows().slice(0, limit), next: '', asOf }
       }
       case '/devices':
         return [1, 2, 3, 4].map((id) => ({ id, label: `Phone ${id}`, state: 'receiving', endpoint_hash: `h${id}`, asOf }))
@@ -222,13 +251,22 @@ export class BurstServer {
     this.notify('admins:deliveries', 'deliveries')
   }
 
-  /** One message to the topic with four devices, all confirming. */
-  publish(text: string) {
+  /** One message to the topic with four devices, all confirming; with a title, it joins its title's open group (RC7). */
+  publish(text: string, title?: string) {
     const seq = ++this.seq
-    const m: Message = { id: `m${seq}`, sequence_id: `m${seq}`, seq, time: Math.floor(Date.now() / 1000), event: 'message', topic: 'wazuh', message: text, read: false }
+    const time = Math.floor(Date.now() / 1000)
+    const m: Message = { id: `m${seq}`, sequence_id: `m${seq}`, seq, time, event: 'message', topic: 'wazuh', message: text, read: false }
+    if (title) {
+      m.title = title
+      const newest = [...this.messages].reverse().find((x) => x.title === title && x.group)
+      const open = newest?.group && time - newest.time < 15 * 60 && time - this.groupOf(newest.group.seq).first < 4 * 3600
+      m.group = { seq: open ? newest.group!.seq : seq, count: 1, first: time, last: time }
+    }
     this.messages.push(m)
+    if (m.group) m.group = this.groupOf(m.group.seq)
     this.changes.messages.push(Date.now())
     for (const s of this.streams) s.emit('message', m)
+    if (!this.changeEvents) return
     this.notify('admins:messages', 'messages')
     setTimeout(() => this.deliveriesChanged(), 5)
     for (let i = 0; i < 4; i++) {

@@ -1,25 +1,23 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import { Menu } from '@base-ui/react/menu'
 import { lazy, Suspense, useEffect, useId, useState } from 'react'
 import { Link } from 'react-router'
-import { useCanDelete, useMarkRead } from '../api/queries.ts'
+import { readOnOpen, useGroup, useMarkGroupRead } from '../api/groupQueries.ts'
+import { openOn, repeated } from '../api/groups.ts'
+import { useMarkRead } from '../api/queries.ts'
 import type { Message } from '../api/types.ts'
 import { linkProps, safeUrl } from '../lib/links.ts'
 import { effectivePriority, statusText } from '../lib/priority.ts'
 import { formatTime } from '../lib/time.ts'
 import { ownFile } from '../lib/attachments.ts'
-import { copy } from '../lib/clipboard.ts'
 import { emojiText } from '../lib/emojiText.ts'
 import { externalPicture, useExternalImages } from '../lib/externalImages.ts'
-import { AttachmentView } from './AttachmentView.tsx'
-import { DeleteMessage } from './DeleteMessage.tsx'
-import { MessageActions } from './MessageActions.tsx'
+import { GroupCount, GroupSeen, OneOfGroup } from './GroupParts.tsx'
+import { GroupMessages, GroupToggle } from './GroupMessages.tsx'
+import { MessageDetails } from './MessageDetails.tsx'
 import { Picture } from './Picture.tsx'
-import { DeliveryLines } from './DeliveryLines.tsx'
 import { PrioritySquare } from './PrioritySquare.tsx'
 import { RichText } from './RichText.tsx'
-import { Versions } from './Versions.tsx'
 
 // The Markdown renderer is its own chunk, loaded the first time a Markdown
 // message is opened: most messages never need it.
@@ -34,21 +32,43 @@ type Props = {
   /** Search words to emphasise. */
   words?: string[]
   now: Date
+  /**
+   * The row is this one message even when it is one of a repeats group
+   * (RC7): a search result, a linked message. Otherwise a message of a
+   * group of two or more is its group's row: the newest, with the count.
+   */
+  oneMessage?: boolean
 }
 
 /**
- * One message. The whole row is one button (stretched under the content)
- * that opens it, marking it read; links and buttons inside sit above it.
+ * One message, or one repeats group (RC7) as its newest message with
+ * "×N", when it was first and last seen, and opened, the group's other
+ * messages under it. The whole row is one button (stretched under the
+ * content) that opens it, marking it read (a group: all of it); links and
+ * buttons inside sit above it.
  */
-export function MessageRow({ message: m, expanded, onToggle, showTopic = true, words, now }: Props) {
+export function MessageRow({ message: row, expanded, onToggle, showTopic = true, words, now, oneMessage = false }: Props) {
   const id = useId()
   const markRead = useMarkRead()
+  const markGroup = useMarkGroupRead()
+  const g = oneMessage ? undefined : repeated(row)
+  // An open group's row stays on the message it was opened on, as the
+  // group's own list has it now, while repeats arrive: they go to the top
+  // of that list and move the count, and the open message, its delivery
+  // lines and its menu stay put (nothing is asked for a repeat). Closed, the
+  // row is the newest again.
+  const [pin, setPin] = useState<string | null>(null)
+  if (expanded && g && pin === null) setPin(row.id)
+  if (!expanded && pin !== null) setPin(null)
+  const list = useGroup(row, expanded && g !== undefined)
+  const m = openOn(row, pin, list.data)
   const p = effectivePriority(m.priority)
   const t = formatTime(m.time, now)
   const status = statusText(m)
   const text = m.message ?? ''
   const heading = m.title || text
   const click = safeUrl(m.click)
+  const member = oneMessage ? repeated(m) : undefined
   // Tags that are emoji short codes show as emoji in front of the heading,
   // as in ntfy's clients; the others stay labels.
   const emoji = m.emoji ?? []
@@ -63,26 +83,32 @@ export function MessageRow({ message: m, expanded, onToggle, showTopic = true, w
   // ntfy). Without a title the rendered text takes the heading's place,
   // which stays for assistive technology.
   const markdown = expanded && m.content_type === 'text/markdown' && text !== ''
+  // A group is opened whole: every message of it read (POST …/group/read),
+  // not only the newest, whose read state is the group's.
+  const { mutate } = markRead
+  const { mutate: mutateGroup } = markGroup
   const open = () => {
-    if (!m.read) markRead.mutate({ message: m, read: true })
+    const what = readOnOpen(m, oneMessage)
+    if (what === 'group') mutateGroup({ message: m, read: true })
+    else if (what === 'message') mutate({ message: m, read: true })
   }
   // Opening marks it read, whichever way it opened: a click on the row, or
   // arriving open from its link (/m/{id}, where a notification goes). Only
-  // the opening: More → Mark unread on an open message keeps it unread.
-  const { mutate } = markRead
+  // the opening: More → Mark unread on an open message keeps it unread, and
+  // a repeat arriving while its group is open asks nothing.
   useEffect(() => {
-    if (expanded && !m.read) mutate({ message: m, read: true })
+    if (expanded) open()
     // eslint-disable-next-line react-hooks/exhaustive-deps -- on opening only
   }, [expanded])
-  const classes = ['row', m.read ? 'is-read' : 'is-unread', expanded ? 'is-expanded' : '', p === 5 ? 'is-urgent' : '']
+  const classes = ['row', m.read ? 'is-read' : 'is-unread', expanded ? 'is-expanded' : '', p === 5 ? 'is-urgent' : '', g ? 'is-group' : '']
   return (
-    <article className={classes.join(' ')} aria-labelledby={`${id}-h`} data-message={m.id}>
+    <article className={classes.join(' ')} aria-labelledby={`${id}-h`} data-message={m.id} data-group={m.group?.seq}>
       <button
         type="button"
         className="row-hit"
         aria-expanded={expanded}
         aria-controls={`${id}-d`}
-        aria-label={`${chars ? `${chars} ` : ''}${heading || 'Message'}${m.read ? '' : ', unread'}`}
+        aria-label={`${g ? `${g.count} times: ` : ''}${chars ? `${chars} ` : ''}${heading || 'Message'}${m.read ? '' : ', unread'}`}
         onClick={onToggle}
       />
       <time className="row-time" dateTime={t.iso} title={t.full}>
@@ -102,6 +128,7 @@ export function MessageRow({ message: m, expanded, onToggle, showTopic = true, w
           </div>
         )}
         <h3 className={markdown && !m.title ? 'row-title visually-hidden' : 'row-title'} id={`${id}-h`}>
+          {g && <GroupCount group={g} />}
           {chars && <span className="row-emoji">{chars} </span>}
           {click && m.title ? (
             <a {...linkProps(click)} className="row-title-link" onClick={open}>
@@ -125,6 +152,8 @@ export function MessageRow({ message: m, expanded, onToggle, showTopic = true, w
             </p>
           )
         )}
+        {g && <GroupSeen group={g} now={now} />}
+        {member && <OneOfGroup group={member} />}
         {labels.length > 0 && (
           <ul className="tags" aria-label="Tags">
             {labels.map((tag, i) => (
@@ -134,56 +163,21 @@ export function MessageRow({ message: m, expanded, onToggle, showTopic = true, w
             ))}
           </ul>
         )}
-        {expanded && <Details message={m} click={m.title ? null : click} full={t.full} onOpen={open} now={now} iconShown={icon !== null} />}
+        {expanded && (
+          <MessageDetails
+            message={m}
+            click={m.title ? null : click}
+            full={t.full}
+            onOpen={open}
+            now={now}
+            iconShown={icon !== null}
+            onRead={g ? (read) => markGroup.mutate({ message: m, read }) : undefined}
+          >
+            {g && <GroupMessages message={m} now={now} />}
+            {member && <GroupToggle message={m} now={now} />}
+          </MessageDetails>
+        )}
       </div>
     </article>
-  )
-}
-
-type DetailsProps = { message: Message; click: string | null; full: string; onOpen: () => void; now: Date; iconShown: boolean }
-
-function Details({ message: m, click, full, onOpen, now, iconShown }: DetailsProps) {
-  const markRead = useMarkRead()
-  const canDelete = useCanDelete(m)
-  const [deleting, setDeleting] = useState(false)
-  const iconLink = iconShown ? null : safeUrl(m.icon)
-  return (
-    <div className="row-details">
-      {m.attachment && <AttachmentView attachment={m.attachment} now={now} />}
-      <MessageActions message={m} click={click} onOpen={onOpen} />
-      <Versions message={m} now={now} />
-      <DeliveryLines messageId={m.id} now={now} />
-      <div className="row-footer">
-        <span className="row-full-time">{full}</span>
-        {iconLink && (
-          <a className="row-icon-link" {...linkProps(iconLink)}>
-            Publisher icon
-          </a>
-        )}
-        <Menu.Root>
-          <Menu.Trigger className="btn btn-ghost btn-small row-menu-trigger" aria-label="More actions">
-            More
-          </Menu.Trigger>
-          <Menu.Portal>
-            <Menu.Positioner className="menu-positioner" side="bottom" align="end" sideOffset={4}>
-              <Menu.Popup className="menu">
-                <Menu.Item className="menu-item" onClick={() => markRead.mutate({ message: m, read: !m.read })}>
-                  {m.read ? 'Mark unread' : 'Mark read'}
-                </Menu.Item>
-                <Menu.Item className="menu-item" onClick={() => void copy(`${location.origin}/m/${m.id}`)}>
-                  Copy link to message
-                </Menu.Item>
-                {canDelete && (
-                  <Menu.Item className="menu-item" onClick={() => setDeleting(true)}>
-                    Delete
-                  </Menu.Item>
-                )}
-              </Menu.Popup>
-            </Menu.Positioner>
-          </Menu.Portal>
-        </Menu.Root>
-        {canDelete && <DeleteMessage message={m} open={deleting} onOpenChange={setDeleting} />}
-      </div>
-    </div>
   )
 }

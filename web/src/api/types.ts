@@ -175,7 +175,20 @@ export type Topic = {
   messages?: number
   /** The templates that post to it, the most recent first; for people signed in who may send to it. */
   senders?: TopicSender[]
+  /** How it groups repeats (RC7); absent from a server before 1.0.0-rc.7. */
+  grouping?: Grouping
+  /** What grouping did in the last 24 hours (one topic's answer only): for those who run it every device, for anyone else their own. */
+  grouping_24h?: GroupingDay
 }
+
+/** A topic's grouping of repeats (RC7): on or off, and the quiet time that ends a group, 5 to 60 minutes. */
+export type Grouping = { repeats: boolean; quiet_minutes: number }
+
+/** The quiet time's bounds and default (store.MinGroupQuiet, MaxGroupQuiet, DefaultGroupQuiet). */
+export const GROUP_QUIET = { min: 5, max: 60, default: 15 } as const
+
+/** What grouping did in the last 24 hours: messages that joined a group, and alerts a device did not make for them. */
+export type GroupingDay = { repeats: number; saved: number }
 
 /** A template that posts to a topic: when first and last, and the revision its sender's files say they are (upgrades.ts). */
 export type TopicSender = { template: string; files_revision?: number; first_at: number; last_at: number }
@@ -296,7 +309,16 @@ export type Message = {
    * admins. Absent in lists and on the stream.
    */
   can_delete?: boolean
+  /** The repeats group it is in (RC7); absent: in none. In a list a group is one row, its newest message. */
+  group?: Group
 }
+
+/**
+ * A repeats group (RC7): seq names it (its first message's seq, kept after
+ * that one is gone); count is how many of its messages are stored, this one
+ * included; first and last are the oldest and newest of their times.
+ */
+export type Group = { seq: number; count: number; first: number; last: number }
 
 /** The data of a message_delete or message_clear event. */
 export type SequenceEvent = { topic: string; sequence_id: string }
@@ -308,8 +330,11 @@ export type MessagePage = {
   cut_short?: boolean
 }
 
-/** The data of a "read" event: one message, or a mark-all. */
-export type ReadEvent = { id: string; read: boolean; topic?: undefined; through?: undefined } | { id?: undefined; topic?: string; through: number }
+/** The data of a "read" event: one message, a mark-all, or every message of a group (RC7). */
+export type ReadEvent =
+  | { id: string; read: boolean; topic?: undefined; through?: undefined; group?: undefined }
+  | { id?: undefined; topic?: string; through: number; group?: undefined }
+  | { group: number; read: boolean; id?: undefined; topic?: undefined; through?: undefined }
 
 // The admin console and topic management (docs/specs/M6a.md, section 2).
 
@@ -376,6 +401,8 @@ export type Overview = {
   busiest: { name: string; messages: number }[]
   /** Active people with a browser session, and those sessions. */
   signed_in: { people: number; sessions: number }
+  /** What grouping did in the last 24 hours, every topic (RC7). */
+  grouping_24h?: GroupingDay
 }
 
 export type LogRow = {
@@ -405,7 +432,8 @@ export type LogPage = { rows: LogRow[]; next: string }
 
 export type LogFilter = { status?: string; user?: string; topic?: string; device?: string }
 
-export type Defaults = { retention_days: number; visibility: Visibility; can_create_topics: boolean }
+/** grouping: the grouping new topics get (RC7); absent from a server before 1.0.0-rc.7. */
+export type Defaults = { retention_days: number; visibility: Visibility; can_create_topics: boolean; grouping?: Grouping }
 
 /** Message features (M6b): sizes in bytes, times in hours. */
 export type MessageSettings = {

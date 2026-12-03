@@ -5,6 +5,7 @@
 // query client so they can be tested on their own.
 
 import { effectivePriority, URGENT_FROM } from '../lib/priority.ts'
+import { groupRow, refreshGroup } from './groups.ts'
 import type { Message, MessagePage, ReadEvent, Topic } from './types.ts'
 
 /** What a message list shows. Topic names compare case-insensitively. */
@@ -77,16 +78,20 @@ export function otherVersion(data: Pages | undefined, m: Message): Message | und
  * Adds m to the first page, newest first, unless it is there already. A
  * list shows one message per sequence (docs/specs/M6b.md, section 3): a
  * newer version takes the place of the one shown, counting it as an
- * update; an older one is not shown.
+ * update; an older one is not shown. It shows one row per repeats group
+ * too (RC7): a newer message of the group takes its row's place, with the
+ * group's count, last time and its own text and read state.
  */
 export function insertMessage(data: Pages | undefined, m: Message): Pages | undefined {
-  if (!data || data.pages.length === 0 || hasMessage(data, m.id)) return data
-  const prev = otherVersion(data, m)
-  if (prev && prev.seq > m.seq) return data
+  if (!data || data.pages.length === 0) return data
+  if (hasMessage(data, m.id)) return m.group ? refreshGroup(data, m.group) : data
+  const version = otherVersion(data, m)
+  const prev = version ?? groupRow(data, m)
+  if (prev && prev.seq > m.seq) return m.group ? refreshGroup(data, m.group) : data
   let pages = data.pages
   let next = m
   if (prev) {
-    next = { ...m, updates: Math.max(m.updates ?? 0, (prev.updates ?? 0) + 1) }
+    if (version) next = { ...m, updates: Math.max(m.updates ?? 0, (prev.updates ?? 0) + 1) }
     pages = pages.map((p) => ({ ...p, messages: p.messages.filter((x) => x.id !== prev.id) }))
   }
   const [first, ...rest] = pages
@@ -109,6 +114,8 @@ export function removeSequence(data: Pages | undefined, topic: string, sid: stri
 
 /** The message as a read event leaves it (the same object if untouched). */
 export function applyRead(m: Message, ev: ReadEvent): Message {
+  // Every message of a group (RC7).
+  if (ev.group !== undefined) return m.group?.seq === ev.group && m.read !== ev.read ? { ...m, read: ev.read } : m
   if (ev.id !== undefined) {
     return m.id === ev.id && m.read !== ev.read ? { ...m, read: ev.read } : m
   }

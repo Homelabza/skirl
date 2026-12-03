@@ -3,6 +3,7 @@
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react'
 import type { MessageFilter } from '../api/cache.ts'
 import { ApiError } from '../api/client.ts'
+import { rowKey } from '../api/groups.ts'
 import { useMessages } from '../api/queries.ts'
 import type { Message } from '../api/types.ts'
 import { dayGroup } from '../lib/time.ts'
@@ -18,18 +19,18 @@ type Props = {
   words?: string[]
   /** Shown when the list is empty. */
   empty: ReactNode
-  /** A message to open on arrival (from a /m/{id} link). */
+  /** A row to open on arrival (from a /m/{id} link): a message's id, or its row's key (api/groups.ts rowKey). */
   initiallyExpanded?: string
   /** Not fetched until true (search waits for a query). */
   enabled?: boolean
-  /** Rendered before the first group (a linked message from further back). */
-  before?: (expanded: string | null, toggle: (id: string) => void, now: Date) => ReactNode
+  /** Rendered before the first day (a linked message from further back); expanded and toggle take row keys. */
+  before?: (expanded: string | null, toggle: (key: string) => void, now: Date) => ReactNode
 }
 
-type Group = { key: string; label: string; messages: Message[] }
+type Day = { key: string; label: string; messages: Message[] }
 
-function groupByDay(ms: Message[], now: Date): Group[] {
-  const out: Group[] = []
+function groupByDay(ms: Message[], now: Date): Day[] {
+  const out: Day[] = []
   for (const m of ms) {
     const g = dayGroup(m.time, now)
     const last = out[out.length - 1]
@@ -45,9 +46,18 @@ function groupByDay(ms: Message[], now: Date): Group[] {
  */
 export function MessageList({ filter, showTopic = true, words, empty, initiallyExpanded, enabled = true, before }: Props) {
   const q = useMessages(filter, enabled)
+  // Search shows every message as its own row; the other lists a repeats
+  // group as one (RC7).
+  const oneMessage = !!filter.q
   const [expanded, setExpanded] = useState<string | null>(initiallyExpanded ?? null)
-  const toggle = (id: string) => setExpanded((e) => (e === id ? null : id))
+  const toggle = (key: string) => setExpanded((e) => (e === key ? null : key))
   const messages = useMemo(() => q.data?.pages.flatMap((p) => p.messages) ?? [], [q.data])
+  // A link opens a message by its id; once its row is here, the row stays
+  // open by its key, so a repeat that becomes the group's row keeps it open.
+  const linkedRow = expanded === null ? undefined : messages.find((m) => m.id === expanded)
+  const linkedKey = linkedRow ? rowKey(linkedRow, oneMessage) : null
+  // Adjusting state while rendering, as React's docs show (lib/useSynced.ts).
+  if (linkedKey !== null && linkedKey !== expanded) setExpanded(linkedKey)
   // A search the server cut short at its bounds (the newest 10,000 matches,
   // 2 seconds) says so: older matches may be missing.
   const cutShort = q.data?.pages[q.data.pages.length - 1]?.cut_short === true
@@ -113,17 +123,21 @@ export function MessageList({ filter, showTopic = true, words, empty, initiallyE
           <h2 className="day-heading" id={`day-${g.key}`}>
             {g.label}
           </h2>
-          {g.messages.map((m) => (
-            <MessageRow
-              key={m.id}
-              message={m}
-              expanded={expanded === m.id}
-              onToggle={() => toggle(m.id)}
-              showTopic={showTopic}
-              words={words}
-              now={now}
-            />
-          ))}
+          {g.messages.map((m) => {
+            const key = rowKey(m, oneMessage)
+            return (
+              <MessageRow
+                key={key}
+                message={m}
+                expanded={expanded === key || expanded === m.id}
+                onToggle={() => toggle(key)}
+                showTopic={showTopic}
+                words={words}
+                now={now}
+                oneMessage={oneMessage}
+              />
+            )
+          })}
         </section>
       ))}
       {cutShort && (

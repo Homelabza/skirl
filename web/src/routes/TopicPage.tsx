@@ -6,7 +6,9 @@ import { hasMessage } from '../api/cache.ts'
 import { ApiError } from '../api/client.ts'
 import { useMarkAllRead, useMessage, useMessages, useSubscription, useTopic } from '../api/queries.ts'
 import type { Message, Topic, User } from '../api/types.ts'
+import { repeated } from '../api/groups.ts'
 import { Composer } from '../components/Composer.tsx'
+import { GroupCount } from '../components/GroupParts.tsx'
 import { Filters } from '../components/Filters.tsx'
 import { toFilter, useFilter } from '../lib/filters.ts'
 import { MessageList } from '../components/MessageList.tsx'
@@ -168,6 +170,9 @@ function MessagesTab({ topic: t, linked }: { topic: Topic; linked?: Message }) {
   // deleted), not as the link found it.
   const linkedNow = useMessage(linked?.id ?? '', !!linked)
   const shown = linkedNow.isError ? undefined : (linkedNow.data ?? linked)
+  // A message of a repeats group (RC7) that is no longer its group's
+  // newest is not a row of the list: it shows here as one message, with
+  // its group a press away.
   const linkedElsewhere = shown && !hasMessage(list.data, shown.id) ? shown : undefined
   return (
     <div className="topic-layout">
@@ -195,7 +200,7 @@ function MessagesTab({ topic: t, linked }: { topic: Topic; linked?: Message }) {
             linkedElsewhere && (
               <section className="day" aria-label="Linked message">
                 <h2 className="day-heading">Linked message</h2>
-                <MessageRow message={linkedElsewhere} expanded={expanded === linkedElsewhere.id} onToggle={() => toggle(linkedElsewhere.id)} showTopic={false} now={now} />
+                <MessageRow message={linkedElsewhere} expanded={expanded === linkedElsewhere.id} onToggle={() => toggle(linkedElsewhere.id)} showTopic={false} now={now} oneMessage />
               </section>
             )
           }
@@ -225,13 +230,17 @@ function LatestHere({ topic, onAll }: { topic: Topic; onAll: () => void }) {
       {latest.length === 0 && <p className="muted small">{list.isPending ? 'Loading…' : 'Nothing yet. Send a test message.'}</p>}
       {latest.map((m) => {
         const time = formatTime(m.time, now)
+        const g = repeated(m)
         return (
           <article key={m.id} className="latest-item">
             <time className="mono small dim" dateTime={time.iso} title={time.full}>
               {time.label}
             </time>
             <div>
-              <h3 className="latest-title">{m.title || m.message}</h3>
+              <h3 className="latest-title">
+                {g && <GroupCount group={g} />}
+                {m.title || m.message}
+              </h3>
               {m.title && <p className="muted small">{m.message}</p>}
             </div>
           </article>
