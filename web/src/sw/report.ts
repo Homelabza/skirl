@@ -99,6 +99,16 @@ export function reporter(net: Net, token: string): Reporter {
 }
 
 /**
+ * That the person closed a notification of a repeats group (group.ts):
+ * the server sends nothing more of the group to this device until it
+ * ends. Throws when it cannot be sent.
+ */
+export async function sendClosed(net: Net, token: string): Promise<void> {
+  if (!token) return
+  await post(net, `${route(token)}/closed`, JSON.stringify({ build: net.build }))
+}
+
+/**
  * The receipt: that this push arrived, and this worker's build. Resolves
  * either way; a failure is reported (step receipt), best effort, since a
  * receipt that cannot go usually means the beacon cannot either.

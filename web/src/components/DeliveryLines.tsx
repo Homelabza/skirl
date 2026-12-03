@@ -5,6 +5,7 @@ import type { Delivery } from '../api/types.ts'
 import { statusHelp } from '../help/entries.ts'
 import { formatTime } from '../lib/time.ts'
 import { handlerText } from '../push/handler.ts'
+import { closedNote, groupedLine, lineReason } from './deliveryGroups.ts'
 import { HelpEntry } from './HelpEntry.tsx'
 import { LearnMore } from './LearnMore.tsx'
 import { StatusIcon } from './StatusIcon.tsx'
@@ -51,8 +52,10 @@ export function DeliveryLines({ messageId, now }: { messageId: string; now: Date
   return (
     <ul className="delivery-lines" aria-label="Delivery to your devices">
       {q.data.map((d) => {
-        const l = line(d, now)
-        const help = statusHelp(d.status, d.reason)
+        // A repeat on a device already alerted says so (deliveryGroups.ts).
+        const l = groupedLine(d, now) ?? line(d, now)
+        const help = statusHelp(d.status, lineReason(d))
+        const closed = closedNote(d, now)
         return (
           <li key={d.id} className={`delivery-line status-${d.status}`}>
             <StatusIcon kind={l.icon} />
@@ -60,6 +63,8 @@ export function DeliveryLines({ messageId, now }: { messageId: string; now: Date
             <span>{l.text}</span> <HelpEntry to={help} />
             <AnswerLine d={d} />
             <HandlerLine d={d} />
+            {/* laid out as the answer under it (styles/check-device.css) */}
+            {closed && <span className="delivery-answer delivery-closed">{closed}</span>}
           </li>
         )
       })}

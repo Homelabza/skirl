@@ -69,30 +69,42 @@ func (s *SQLite) DeviceInWorkspace(ctx context.Context, workspaceID, id int64) (
 		WHERE d.workspace_id = $1 AND d.id = $2`, workspaceID, id))
 }
 
-// RecentDeliveries sums up the newest messages with deliveries.
+// RecentDeliveries sums up the newest messages with deliveries. A repeats
+// group is one item (RC7), its newest message that has deliveries, summed
+// up over the whole group (fillGroupDeliveries).
 func (s *SQLite) RecentDeliveries(ctx context.Context, workspaceID int64, limit int) ([]MessageDeliveries, error) {
-	rows, err := s.reader.QueryContext(ctx, `SELECT m.seq, m.id, t.name, m.time FROM messages m
-		JOIN topics t ON t.id = m.topic_id
+	rows, err := s.reader.QueryContext(ctx, `SELECT m.seq, m.id, t.name, m.time, COALESCE(g.group_seq, 0) FROM messages m
+		JOIN topics t ON t.id = m.topic_id LEFT JOIN message_groups g ON g.seq = m.seq
 		WHERE m.workspace_id = $1 AND EXISTS (SELECT 1 FROM deliveries x WHERE x.message_seq = m.seq)
+		AND NOT EXISTS (SELECT 1 FROM message_groups n WHERE g.group_seq IS NOT NULL AND n.group_seq = g.group_seq AND n.seq > m.seq
+			AND EXISTS (SELECT 1 FROM deliveries nx WHERE nx.message_seq = n.seq))
 		ORDER BY m.seq DESC LIMIT $2`, workspaceID, limit)
 	if err != nil {
 		return nil, err
 	}
 	var out []MessageDeliveries
+	var groups []int64
 	for rows.Next() {
 		md := MessageDeliveries{Counts: map[string]int{}}
-		if err := rows.Scan(&md.Seq, &md.ID, &md.Topic, &md.Time); err != nil {
+		var group int64
+		if err := rows.Scan(&md.Seq, &md.ID, &md.Topic, &md.Time, &group); err != nil {
 			_ = rows.Close()
 			return nil, err
 		}
 		out = append(out, md)
+		groups = append(groups, group)
 	}
 	_ = rows.Close()
 	if err := rows.Err(); err != nil {
 		return nil, err
 	}
 	for i := range out {
-		if err := s.fillDeliveries(ctx, &out[i]); err != nil {
+		if groups[i] != 0 {
+			err = s.fillGroupDeliveries(ctx, &out[i], groups[i])
+		} else {
+			err = s.fillDeliveries(ctx, &out[i])
+		}
+		if err != nil {
 			return nil, err
 		}
 	}

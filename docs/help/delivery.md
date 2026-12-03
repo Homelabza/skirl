@@ -1,6 +1,6 @@
 # Delivery and the delivery log
 
-Open a message to see what happened to it on each of your devices: under it, one line per device says **received**, **sent, not confirmed yet**, **sending**, **skipped** or **failed**, with the reason. Admins see every person's lines in **Admin → Delivery log**. This page says what each one means and what to do about it.
+Open a message to see what happened to it on each of your devices: under it, one line per device says **received**, **sent, not confirmed yet**, **sending**, **skipped** or **failed**, with the reason, or, for a repeat of a notification already on the device, that it was grouped with it or sent quietly as an update ([Repeats](#repeats)). Admins see every person's lines in **Admin → Delivery log**. This page says what each one means and what to do about it.
 
 ## Who gets a notification
 
@@ -50,7 +50,7 @@ If Skirl is restarted meanwhile, it sends what was queued less than an hour befo
 
 ## Skipped
 
-The line says **skipped:** and the reason; the log says **Not sent**. Skirl chose not to send it to that device. Nothing is sent later: the message waits in the inbox. When more than one reason applies, the first in this list is the one shown.
+The line says **skipped:** and the reason; the log says **Not sent**. Skirl chose not to send it to that device. Nothing is sent later: the message waits in the inbox. When more than one reason applies, the first in this list is the one shown. A repeat that was not sent because the notification already on the device stands for it is not a skip: [Repeats](#repeats).
 
 ### user disabled
 
@@ -73,6 +73,17 @@ The message came during the person's quiet hours, below the priority that still 
 The device's push registration is gone, so Skirl no longer sends to it. It happens after a push service answered 404 or 410 (see [push service refused](#push-service-refused)): the device then shows **Not receiving**, with "The browser's push registration is gone." in **Settings → Devices** and on Diagnostics. It happens too when the device's registration was made with a push key this server does not have ([made with a push key this server no longer has](#made-with-a-push-key-this-server-no-longer-has)).
 
 On that device, turn notifications on again (**Settings → Notifications**): it registers again and gets notifications from the next message. Or remove it in **Settings → Devices** if it is gone for good. Until then it stays **Not receiving**, even when a notification sent before the refusal is confirmed afterwards: that confirmation is older news than the refusal.
+
+## Repeats
+
+When the same notification keeps arriving (the same topic, the same priority and the same title, or the same text when there is no title), each device is alerted once, by the first of them it gets. The others are added to the notification already there, which shows how many there were and the newest text ([When something repeats](phones.md#when-something-repeats)). Every message is still in the inbox, with a line for each device. A repeat's line says one of these:
+
+- **grouped with the notification already on this device, not alerted separately** (the log: **Grouped**, "Not alerted separately: added to the notification already on this device."). Nothing was sent to that device for this message: the notification there stands for it, and its count includes it. With nothing sent, there is nothing to confirm, so the line is never **sent** or **failed**, and the device is not waiting for it.
+- **sent quietly as an update of the notification already there**, then **updated the notification already there quietly, received** and the time (the log: **Sent** or **Received**, "A quiet update of the notification already on this device."). Skirl sent this one to replace the notification on the device with the newest text and the count, without a sound and, where the device can, without showing it again. **received** means the device showed the update. Skirl sends one at most every 15 seconds to a device, one a minute to Firefox, and none to an iPhone, an iPad or Safari on a Mac; while repeats keep coming the rest are grouped, and the newest always follows within that time, so the count ends right. An update not confirmed is not a failure: a later update, or the notification already there, stands for it.
+
+What the device confirmed is on two lines: the line of the message that alerted it (usually the first of the repeats) turns **received** when the notification arrived, and each update's line when the device showed that update. A device whose first one was skipped (muted, quiet hours, a new device) is alerted by the first repeat it gets after that, so that repeat's line is an ordinary one.
+
+A line that also says **Closed on the device** and when: the person closed that notification there, by swiping it away or tapping it, and the device said so. Nothing more of these repeats is sent to that device until they stop; the next time it happens after a quiet spell is a new notification. Not every device can say so: [When something repeats](phones.md#when-something-repeats).
 
 ## Failed
 
@@ -177,4 +188,4 @@ The filters are part of the page's address, so a filtered view can be bookmarked
 
 A line is kept as long as its message (the topic's **Keep messages**), a test notification's for 7 days, and goes when its device is removed. **Open the failed deliveries** on Diagnostics opens the log with **Status** set to **Failed** ([Notifications are getting through](diagnostics.md#notifications-are-getting-through)).
 
-**Admin → Diagnostics → Recent deliveries** sums up the last messages in a sentence each, such as "Reached 2 of 4 devices. sam's iPhone skipped (muted), priya's Firefox waiting.": [Diagnostics](diagnostics.md#recent-deliveries). **Admin → Overview** counts the day's deliveries.
+**Admin → Diagnostics → Recent deliveries** sums up the last messages in a sentence each, such as "Reached 2 of 4 devices. sam's iPhone skipped (muted), priya's Firefox waiting.", and repeats once for all of them: [Diagnostics](diagnostics.md#recent-deliveries). **Admin → Overview** counts the day's deliveries.

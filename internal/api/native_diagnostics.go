@@ -144,6 +144,19 @@ type recentDeliveryJSON struct {
 	Counts      map[string]int    `json:"counts"`
 	Total       int               `json:"total"`
 	NotReceived []notReceivedJSON `json:"not_received"`
+	// A repeats group (RC7), summed up by device: how many messages it
+	// holds, the repeats grouped with a device's notification (not pushed)
+	// and the quiet updates pushed. Builder P.
+	Group   *recentGroupJSON `json:"group,omitempty"`
+	Grouped int              `json:"grouped,omitempty"`
+	Updates int              `json:"updates,omitempty"`
+}
+
+type recentGroupJSON struct {
+	Seq   int64 `json:"seq"`
+	Count int   `json:"count"`
+	First int64 `json:"first"`
+	Last  int64 `json:"last"`
 }
 
 // recentDeliveries sums up the delivery log of the newest messages.
@@ -155,7 +168,11 @@ func (h *Handler) recentDeliveries(w http.ResponseWriter, r *http.Request, _ cal
 	}
 	out := make([]recentDeliveryJSON, 0, len(list))
 	for _, md := range list {
-		j := recentDeliveryJSON{ID: md.ID, Topic: md.Topic, Time: md.Time, Counts: md.Counts, NotReceived: []notReceivedJSON{}}
+		j := recentDeliveryJSON{ID: md.ID, Topic: md.Topic, Time: md.Time, Counts: md.Counts, NotReceived: []notReceivedJSON{},
+			Grouped: md.Grouped, Updates: md.Updates}
+		if g := md.Group; g != nil {
+			j.Group = &recentGroupJSON{Seq: g.Seq, Count: g.Count, First: g.First, Last: g.Last}
+		}
 		for _, n := range md.Counts {
 			j.Total += n
 		}

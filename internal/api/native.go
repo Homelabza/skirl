@@ -170,6 +170,7 @@ func (h *Handler) registerNative(mux *http.ServeMux) {
 	}
 	selfLimited("POST /api/v1/receipts/{token}", h.receipt)
 	selfLimited("POST /api/v1/receipts/{token}/failure", h.handlerFailure)
+	selfLimited("POST /api/v1/receipts/{token}/closed", h.closedReport) // RC7, builder P (native_receipts.go)
 	// Moving a device to a replaced push key's successor: the same proof
 	// (native_push_keys.go, SEC3 DEV3).
 	route("POST /api/v1/receipts/{token}/key", public, h.moveKey)

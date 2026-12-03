@@ -133,11 +133,17 @@ type deliveryJSON struct {
 	// Handler is the newest step of the device's push handler that failed
 	// for this delivery, when one was reported.
 	Handler *diagnostics.HandlerError `json:"handler,omitempty"`
+	// Grouped: a repeat on a device already alerted for its group (RC7):
+	// skipped as grouped, or pushed quietly as an update. ClosedAt: when
+	// the device said the person closed its notification. Builder P.
+	Grouped  bool  `json:"grouped,omitempty"`
+	ClosedAt int64 `json:"closed_at,omitempty"`
 }
 
 func toDeliveryJSON(d store.Delivery) deliveryJSON {
 	return deliveryJSON{ID: d.ID, DeviceID: d.DeviceID, Status: d.Status, Reason: d.Reason, Answer: d.Answer, Attempts: d.Attempts,
-		CreatedAt: d.CreatedAt, SentAt: d.SentAt, ReceivedAt: d.ReceivedAt, Handler: diagnostics.HandlerErrorOf(d.Handler)}
+		CreatedAt: d.CreatedAt, SentAt: d.SentAt, ReceivedAt: d.ReceivedAt, Handler: diagnostics.HandlerErrorOf(d.Handler),
+		Grouped: d.Grouped, ClosedAt: d.ClosedAt}
 }
 
 // NotifyTopics tells a user's open tabs to refresh (the push service calls

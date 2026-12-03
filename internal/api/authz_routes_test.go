@@ -267,6 +267,8 @@ func azRoutes() []azRoute {
 		azR("POST /api/v1/topics/{name}/capture/preview", "/api/v1/topics/{T}/capture/preview", `{"message":"hi","body":{}}`, azNative, azTopics3, exManage),
 		azR("POST /api/v1/receipts/{token}", receipt, "", azNativePublic, nil, exAll),
 		azR("POST /api/v1/receipts/{token}/failure", receipt+"/failure", `{"step":"show","error":"x"}`, azNativePublic, nil, exAll),
+		// RC7: a repeats group's notification closed; the same answer for any token.
+		azR("POST /api/v1/receipts/{token}/closed", receipt+"/closed", "", azNativePublic, nil, exAll),
 		// SEC3 DEV3: only the token of a push to a device that has to move
 		// moves it; this one is no such token, for anyone.
 		azR("POST /api/v1/receipts/{token}/key", receipt+"/key", "", azNativePublic, nil, exNone),

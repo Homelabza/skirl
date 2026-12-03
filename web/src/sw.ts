@@ -17,6 +17,9 @@
 // - notificationclick (sw/click.ts): open the action's URL, run its http
 //   action if the reader allowed that address for the topic on this device
 //   (else open the message in the app, which asks), or open the message.
+// - notificationclose, and a click (sw/group.ts): the person closed a
+//   repeats group's notification; the server sends no more of the group
+//   here until it ends.
 // - http actions (docs/specs/M6b.md, section 5): this worker is served with
 //   connect-src https: http: (the page's own policy stays 'self'), so it
 //   makes the request for a page's button and for a notification's. It
@@ -35,6 +38,7 @@
 import { ALLOWED_CACHE, ALLOWED_URL, confirmOf, isRunRequest } from './sw/actions.ts'
 import { onClick, run } from './sw/click.ts'
 import type { AllowStore, Clients, Env, Fetch } from './sw/env.ts'
+import { onClose } from './sw/group.ts'
 import { onPush } from './sw/handle.ts'
 import { fromBase64url, move, moveOf, type PushManagerLike } from './sw/move.ts'
 import { receiptOf } from './sw/payload.ts'
@@ -206,6 +210,13 @@ async function remember(key: string, endpoint: string) {
 
 self.addEventListener('notificationclick', (event) => {
   event.waitUntil(onClick(event.notification, event.action, env()))
+})
+
+// Fired only when the person closed it (not when a tag replaced it, nor
+// when code closed it): not on iPhone and iPad, nor on Firefox for Android
+// (docs/help/phones.md).
+self.addEventListener('notificationclose', (event) => {
+  event.waitUntil(onClose(event.notification, env()))
 })
 
 // The push service replaced the subscription: subscribe again with the

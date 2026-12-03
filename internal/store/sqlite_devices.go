@@ -227,6 +227,7 @@ func (s *SQLite) CreateDeliveries(ctx context.Context, ds []*Delivery) error {
 		return err
 	}
 	defer func() { _ = tx.Rollback() }()
+	inGroup := map[int64]bool{}
 	for _, d := range ds {
 		// Deleted between being published and being planned (a sender that
 		// deletes at once): nothing to deliver, which is no error. A device
@@ -252,6 +253,10 @@ func (s *SQLite) CreateDeliveries(ctx context.Context, ds []*Delivery) error {
 			VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id`,
 			nullInt(d.MessageSeq), d.DeviceID, d.Status, d.Reason, d.Attempts, nullString(d.ReceiptHash), d.CreatedAt,
 		).Scan(&d.ID); err != nil {
+			return err
+		}
+		// A delivery of a message in a repeats group (RC7).
+		if err := groupRow(ctx, tx, d, inGroup); err != nil {
 			return err
 		}
 	}
@@ -316,13 +321,14 @@ func (s *SQLite) DeliveryAttempted(ctx context.Context, id int64, attempts int) 
 }
 
 // deliveryCols are read from deliveries l joined with what the device's
-// worker reported of it (handlerJoin, sqlite_workers.go).
+// worker reported of it and its repeats group row (handlerJoin,
+// sqlite_workers.go).
 const deliveryCols = `l.id, COALESCE(l.message_seq, 0), l.device_id, l.status, l.reason, l.attempts,
-	COALESCE(l.receipt_hash, ''), l.created_at, l.sent_at, l.received_at, COALESCE(da.answer, ''), ` + handlerCols
+	COALESCE(l.receipt_hash, ''), l.created_at, l.sent_at, l.received_at, COALESCE(da.answer, ''), ` + handlerCols + `, ` + groupCols
 
 func deliveryDest(d *Delivery) []any {
-	return append([]any{&d.ID, &d.MessageSeq, &d.DeviceID, &d.Status, &d.Reason, &d.Attempts, &d.ReceiptHash,
-		&d.CreatedAt, &d.SentAt, &d.ReceivedAt, &d.Answer}, handlerDest(&d.Handler)...)
+	return append(append([]any{&d.ID, &d.MessageSeq, &d.DeviceID, &d.Status, &d.Reason, &d.Attempts, &d.ReceiptHash,
+		&d.CreatedAt, &d.SentAt, &d.ReceivedAt, &d.Answer}, handlerDest(&d.Handler)...), groupDest(d)...)
 }
 
 // DeliveryByID returns one delivery.

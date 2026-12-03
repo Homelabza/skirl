@@ -258,6 +258,7 @@ and the admin figures (internal/api/compress.go says why no others).
 | POST | `/api/v1/topics/{name}/capture/preview` | session | A template rendered against a body, for the topic's managers |
 | POST | `/api/v1/receipts/{token}` | anyone | A device confirms a push arrived (the one-time token comes inside the push); the body may name its service worker's build |
 | POST | `/api/v1/receipts/{token}/failure` | anyone | A device's service worker reports a step of its push handler that failed: the step, the error's name and a short message |
+| POST | `/api/v1/receipts/{token}/closed` | anyone | A device's service worker reports that the person closed a repeats group's notification: no more of the group goes to that device until it ends |
 | POST | `/api/v1/receipts/{token}/key` | anyone | After the push keys were replaced, a device's service worker asks for the new public key, with the token of a push that asked it to move |
 | POST | `/api/v1/receipts/{token}/move` | anyone | A device's service worker sends its new subscription, made with the new push key, with the same token: the same device, its history kept |
 | POST | `/api/v1/admin/push/rotate-key` | admin session | Replace the push key pair (after a leak of the database or a backup); devices move to the new one with their next notification |

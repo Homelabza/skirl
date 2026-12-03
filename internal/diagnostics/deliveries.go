@@ -35,6 +35,12 @@ import (
 // Skirl stopped sending because the person lost access to the topic is
 // not a failure at all and is left out; one given up because Skirl was
 // stopped too long is counted and said, but does not warn on its own.
+//
+// Repeats (RC7): a repeat on a device already alerted for its group is
+// skipped as grouped, or pushed quietly as an update of the notification
+// there. A grouped one is said as such, never counted with the skips a
+// person chose, and is no problem; an update is a notification sent, said
+// apart.
 
 // window is how far back the check looks.
 const window = 24 * time.Hour
@@ -61,8 +67,18 @@ func (r *Runner) deliveries(ctx context.Context) Check {
 		c.Status, c.Found = Fail, "The delivery log could not be read."
 		return c
 	}
+	grouped, err := r.cfg.Store.GroupedSince(ctx, r.cfg.WorkspaceID, since)
+	if err != nil {
+		c.Status, c.Found = Fail, "The delivery log could not be read."
+		return c
+	}
 	queued, sent, received := counts[store.DeliveryQueued], counts[store.DeliverySent], counts[store.DeliveryReceived]
 	skipped, failed := counts[store.DeliverySkipped], counts[store.DeliveryFailed]
+	// Repeats grouped with a device's notification are not skips anyone
+	// chose; the updates pushed are notifications like the others.
+	repeats := grouped[store.DeliverySkipped]
+	skipped -= repeats
+	updates := grouped[store.DeliveryQueued] + grouped[store.DeliverySent] + grouped[store.DeliveryReceived] + grouped[store.DeliveryFailed]
 	var devices []store.FailedDevice
 	kinds := map[string]int{}
 	said := ""
@@ -82,15 +98,17 @@ func (r *Runner) deliveries(ctx context.Context) Check {
 	c.Counts = map[string]int{store.DeliveryQueued: queued, store.DeliverySent: sent, store.DeliveryReceived: received,
 		store.DeliverySkipped: skipped, store.DeliveryFailed: failed, "messages": messages, "stopped": stopped, "tests": tests,
 		push.FailRefused: kinds[push.FailRefused], push.FailBusy: kinds[push.FailBusy], push.FailNetwork: kinds[push.FailNetwork],
-		push.FailRestarted: kinds[push.FailRestarted]}
+		push.FailRestarted: kinds[push.FailRestarted], "grouped": repeats, "updates": updates}
 	tried := queued + sent + received + failed
 	c.Status = Pass
 	switch {
-	case tried == 0 && skipped == 0 && messages == 0:
+	case tried == 0 && skipped == 0 && repeats == 0 && messages == 0:
 		c.Found = "Nothing was published in the last 24 hours, so there was nothing to send. Nothing to do."
 	case tried == 0 && skipped > 0:
 		c.Found = fmt.Sprintf("No notification went out in the last 24 hours: %s skipped (muted, quiet hours, below a topic's minimum, "+
 			"or a device that is failing). Nothing failed.", plural(skipped, "was", "were"))
+	case tried == 0 && repeats > 0:
+		c.Found = "No notification went out in the last 24 hours: every message was a repeat of one already on its devices. Nothing failed."
 	case tried == 0:
 		their := "their topics"
 		if messages == 1 {
@@ -130,7 +148,26 @@ func (r *Runner) deliveries(ctx context.Context) Check {
 	if stopped > 0 {
 		c.Found += fmt.Sprintf(" %s stopped because the person may no longer read the topic.", capitalise(plural(stopped, "notification was", "notifications were")))
 	}
+	c.Found += groupedText(repeats, updates)
 	return c
+}
+
+// groupedText says what repeats came to (RC7): the updates among the
+// notifications sent, and the repeats added to a notification already on
+// their device. "" when there were none.
+func groupedText(repeats, updates int) string {
+	s := ""
+	switch {
+	case updates == 1:
+		s += " One of them was a quiet update: the count of a repeated message, on the notification already on the device."
+	case updates > 1:
+		s += fmt.Sprintf(" %d of them were quiet updates: the count of a repeated message, on the notification already on the device.", updates)
+	}
+	if repeats > 0 {
+		s += fmt.Sprintf(" %s grouped with the notification already on their device instead of alerting again: as it should be.",
+			capitalise(plural(repeats, "repeat was", "repeats were")))
+	}
+	return s
 }
 
 // sharedAnswer is what the push service said, when every failure (those

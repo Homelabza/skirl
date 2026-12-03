@@ -88,6 +88,7 @@ var routeSummaries = map[string]string{
 	"POST /api/v1/devices/{id}/test":                 "Send a test notification to a device",
 	"POST /api/v1/receipts/{token}":                  "A device confirms a push arrived (the one-time token comes inside the push); the body may name its service worker's build",
 	"POST /api/v1/receipts/{token}/failure":          "A device's service worker reports a step of its push handler that failed: the step, the error's name and a short message",
+	"POST /api/v1/receipts/{token}/closed":           "A device's service worker reports that the person closed a repeats group's notification: no more of the group goes to that device until it ends",
 	"POST /api/v1/receipts/{token}/key":              "After the push keys were replaced, a device's service worker asks for the new public key, with the token of a push that asked it to move",
 	"POST /api/v1/receipts/{token}/move":             "A device's service worker sends its new subscription, made with the new push key, with the same token: the same device, its history kept",
 	"POST /api/v1/admin/push/rotate-key":             "Replace the push key pair (after a leak of the database or a backup); devices move to the new one with their next notification",

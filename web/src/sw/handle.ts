@@ -14,13 +14,19 @@
 //   T5 research), and replacing what it shows gains nothing.
 // - A classic push (event.data) always gets a notification: with
 //   everything, else plainly, else its title alone. A push that shows
-//   nothing costs the site (Chromium's budget, Safari's strikes).
+//   nothing costs the site (Chromium's budget, Safari's strikes). An
+//   update of a repeats group replaces the group's notification in place,
+//   without a sound or a banner where the browser can (group.ts); one
+//   whose notification the person closed tells the server, and shows
+//   nothing only where that costs nothing or next to nothing.
+
 // - Every step catches its own failure and reports it (report.ts); none
 //   stops another, and the promise this returns never rejects.
 
 import { type Env, type Registration, safely, windows } from './env.ts'
+import { updatePlan } from './group.ts'
 import { parseDeclared, parsePush, type PushView, receiptOf } from './payload.ts'
-import { type Reporter, reporter, sendReceipt } from './report.ts'
+import { type Reporter, reporter, sendClosed, sendReceipt } from './report.ts'
 import { closedBy, engineOf, noteOf, parseWithdrawal, planWithdrawal, type Withdrawn, withdrawnLine } from './withdraw.ts'
 
 export const ICON = '/icons/icon-192.png'
@@ -135,21 +141,35 @@ async function show(p: PushView | null, token: string, env: Env, report: Reporte
     if (r.errors.length > 0) report.fail('show', r.errors[0])
     return
   }
+  const update = p.group?.update === true && p.tag !== ''
+  if (update) {
+    const plan = await updatePlan(p.tag, env)
+    // Closed by the person: the server stops the group's updates here.
+    if (plan !== 'replace') await sendClosed(env, token).catch(() => undefined)
+    if (plan === 'none') return
+  }
   let actions: PushView['actions'] = []
   try {
     actions = p.actions.slice(0, maxActions(env.Notification))
   } catch (err) {
     report.fail('actions', err)
   }
-  // The receipt token rides along for the click's beacon (click.ts).
+  // The receipt token rides along for the click's beacon (click.ts), and
+  // for the close report of a group's notification (group.ts).
   const data = {
     id: p.id,
     url: p.url,
     time: p.time,
     receipt: token,
     actions: actions.map((a, i) => ({ action: `a${i}`, label: a.label, url: a.url, run: a.run })),
+    ...(p.group ? { group: p.group } : {}),
   }
+  // An update: in place, no banner (renotify, Chromium; it needs a tag),
+  // no sound (silent: Chromium, Firefox 132 and later). renotify is not in
+  // every TypeScript lib.
+  const quiet = update ? ({ silent: true, renotify: false } as object) : {}
   const full = {
+    ...quiet,
     body: p.body,
     tag: p.tag,
     icon: ICON,
@@ -161,7 +181,7 @@ async function show(p: PushView | null, token: string, env: Env, report: Reporte
   }
   const r = await first(reg, [
     [p.title, full],
-    [p.title, { body: p.body, tag: p.tag, data }],
+    [p.title, { ...quiet, body: p.body, tag: p.tag, data }],
     [p.title, undefined],
   ])
   if (r.errors.length === 0) return

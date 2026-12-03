@@ -4,6 +4,7 @@
 // a worker. The worker bundle imports nothing from the app (it must be one
 // file), so the link allow-list below repeats web/src/lib/links.ts.
 
+import { type Group, readGroup } from './group.ts'
 import { readWithdrawn, type Withdrawn } from './withdraw.ts'
 
 /** What the worker shows for one push. */
@@ -27,6 +28,8 @@ export type PushView = {
   time: number
   /** Sequences deleted or cleared lately: their notifications close as this one shows. */
   withdrawn: Withdrawn[]
+  /** The repeats group of the message, null for none: an update replaces its notification quietly (group.ts). */
+  group: Group | null
 }
 
 const SCHEMES = new Set(['http:', 'https:', 'mailto:', 'tel:', 'geo:'])
@@ -128,6 +131,7 @@ function view(n: Fields, skirl: Fields | null, origin: string): PushView {
     image,
     time,
     withdrawn: readWithdrawn(s.withdrawn),
+    group: readGroup(s.group),
   }
 }
 
