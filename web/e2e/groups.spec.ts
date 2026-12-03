@@ -16,7 +16,8 @@
 // - the real worker shows one notification for the group, "×375 …", with
 //   the newest text, replaced quietly;
 // - the page shows one row marked ×375 with the newest text within 5 s;
-// - every message is there: by id, and in the group's own list;
+// - every message is there: by id, in the group's route, and in the app,
+//   the group's row opened and its list paged to the end;
 // - a /json subscriber got all 375, one by one, without a group;
 // - no 429 for the person in the server's log.
 // Then 16 minutes of quiet (the e2e build's message clock, moved with the
@@ -27,7 +28,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs'
 import type { Page } from '@playwright/test'
 import { allowances, findings, level, PERSON, TOPIC } from './burst.ts'
-import { deliveryOf, type Engine, groupOf, groupPages, inTurn, isAlert, isUpdate, publish, type Push, startGroupsRun, subscribeJSON } from './groups.ts'
+import { deliveryOf, type Engine, groupInApp, groupOf, groupPages, inTurn, isAlert, isUpdate, publish, type Push, startGroupsRun, subscribeJSON } from './groups.ts'
 import { expect, row, test } from './helpers.ts'
 
 const PORT = Number(process.env.SKIRL_E2E_GROUPS_PORT ?? 18612)
@@ -204,6 +205,18 @@ test('375 repeats in two minutes: one alert per device and a few quiet updates, 
     if (listed.length !== COUNT || listed[0]?.id !== newest.id || listed.some((m, i) => i > 0 && m.seq >= listed[i - 1].seq)) fail(`the group's list holds ${listed.length}, newest ${listed[0]?.id}`)
     if ([...new Set(listed.map((m) => m.id))].sort().join() !== sent.map((s) => s.id).sort().join()) fail(`the group's list is not the ${COUNT} sent`)
     numbers.groupList = { messages: listed.length, pages: statuses.length }
+    // In the app: the row opened, its list paged to the end: the other 374, each with its own text.
+    try {
+      const inApp = await groupInApp(rows.first(), TITLE)
+      const textOf = new Map(sent.map((s, i) => [s.id, text(i)]))
+      const ids = [newest.id, ...inApp.map((m) => m.id)]
+      if (new Set(ids).size !== COUNT || ids.some((id) => !textOf.has(id))) fail(`the app's group shows ${inApp.length} others, not the ${COUNT - 1} sent before the newest`)
+      const misread = inApp.filter((m) => m.text !== textOf.get(m.id))
+      if (misread.length > 0) fail(`the app's group shows ${misread.length} messages with another text, as ${JSON.stringify(misread[0])}`)
+      numbers.groupInApp = inApp.length
+    } catch (err) {
+      fail(`the app's group: ${String(err).split('\n')[0]}`)
+    }
 
     // An ntfy client got all 375, one by one, as without grouping.
     const wire = json.lines.filter((l) => l.event === 'message')

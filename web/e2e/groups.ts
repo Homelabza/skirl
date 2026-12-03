@@ -21,7 +21,7 @@
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { type APIRequestContext, type Browser, type BrowserContext, expect, type Page, request as apiRequest } from '@playwright/test'
+import { type APIRequestContext, type Browser, type BrowserContext, expect, type Locator, type Page, request as apiRequest } from '@playwright/test'
 import { receiptOf } from '../src/sw/payload.ts'
 import { reporter, sendReceipt } from '../src/sw/report.ts'
 import { ADMIN, type Client, Requests, type Run, TOPIC } from './burst.ts'
@@ -315,6 +315,27 @@ export async function groupPages(page: Page, id: string) {
     next = p.next
   }
   return { messages, statuses }
+}
+
+/**
+ * The group's list in the app: opens the group's row (r, its heading's
+ * button named by title) and pages its list of the other messages
+ * ("Load more of this group") to the end. Each message it shows, by id,
+ * with the text it shows; the row's own message is not among them.
+ */
+export async function groupInApp(r: Locator, title: string): Promise<{ id: string; text: string }[]> {
+  await r.getByRole('button', { name: title }).first().click()
+  const list = r.locator('.group-list')
+  await expect(list, "the group's list opens under its row").toBeVisible()
+  const items = list.locator('li[data-message]')
+  await expect(items.first()).toBeVisible({ timeout: 10_000 })
+  const more = list.getByRole('button', { name: 'Load more of this group' })
+  for (let i = 0; i < 50 && (await more.isVisible()); i++) {
+    const n = await items.count()
+    await more.click()
+    await expect.poll(() => items.count(), { message: 'the next page of the group', timeout: 10_000 }).toBeGreaterThan(n)
+  }
+  return items.evaluateAll((els) => els.map((e) => ({ id: (e as HTMLElement).dataset.message ?? '', text: e.querySelector('.group-item-text')?.textContent ?? '' })))
 }
 
 /** The delivery of message id to device, as its lines show it. */
