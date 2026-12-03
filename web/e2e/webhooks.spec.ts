@@ -88,7 +88,7 @@ function fieldsOf(r: Rendered): Record<string, string> {
   return Object.fromEntries(fields.map((f) => [f.label, f.value]))
 }
 
-type Row = { id: string; title?: string; message?: string; priority?: number; tags?: string[]; sequence_id: string; updates?: number }
+type Row = { id: string; title?: string; message?: string; priority?: number; tags?: string[]; sequence_id: string; updates?: number; group?: { count: number } }
 
 /** The topic's inbox rows, newest first: one per sequence. */
 async function rows(topic: string): Promise<Row[]> {
@@ -107,6 +107,9 @@ async function rowsUntil(topic: string, what: string, ok: (r: Row[]) => boolean,
 }
 
 const titles = (r: Row[]) => r.map((x) => x.title)
+
+/** Each message's title: a row of repeats stands for its group's count of them (docs/specs/RC7.md). */
+const everyTitle = (r: Row[]) => r.flatMap((x) => Array<string | undefined>(x.group?.count ?? 1).fill(x.title))
 
 /** One of builtin_cases.json's rows for a recorded request. */
 type Case = { name: string; request?: string; want: { dropped?: boolean; title?: string } }
@@ -398,7 +401,8 @@ const RUNNERS: Record<WebhookId, (s: WebhookSnippet) => Promise<void>> = {
       expect(out.status, redact(`${f}: ${out.stderr}`)).toBe(0)
     }
     const want = samples.filter((f) => !snaps[f]?.dropped).map((f) => snaps[f].title)
-    expect(titles(await rows('wazuh')).sort()).toEqual(want.sort())
+    // Every alert arrived; the same rule's alerts are one row, ×N.
+    expect(everyTitle(await rows('wazuh')).sort()).toEqual(want.sort())
     const logOf = () => readFileSync(join(home, 'logs', 'integrations.log'), 'utf8').trim().split('\n')
     // Nowhere to send: exit 1, one line in the log, no token in it.
     const one = join(dir, `alert-${samples[0]}`)

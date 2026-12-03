@@ -226,11 +226,25 @@ test('375 repeats in two minutes: one alert per device and a few quiet updates, 
     // 16 minutes of quiet, and the same title once more.
     const jumpAt = run.rec.now()
     await run.pass(JUMP_S, run.desk.ctx)
+    // The group's notification as the next message comes. In CI (headless
+    // Chromium on Linux) it was once gone from getNotifications by the time
+    // the new alert had shown and 20 seconds passed, with no close reported
+    // to the server; on macOS it stays. So what the new alert must leave
+    // alone is what shows just before it, looked at again as soon as the
+    // new one shows: oldBefore says which case a run was.
+    const oldBefore = await shown(page, tag)
     const again = await publish(run, TITLE, text(COUNT))
     expect(again.status, 'the next message accepted').toBe(200)
     // Each device's new alert, then long enough for an update that should not come.
     const unalerted = () => run.devices.filter((d) => !run.pushes.some((p) => p.device === d.name && p.at >= jumpAt && isAlert(p)))
     for (let waited = 0; waited < 15_000 && unalerted().length > 0; waited += 500) await sleep(500)
+    // The worker: the new alert is a notification of its own, beside the old one, as soon as it shows.
+    const newTag = run.pushes.find((p) => p.at >= jumpAt && p.device === 'desk')?.note.tag ?? ''
+    for (let waited = 0; waited < 5000 && (await shown(page, newTag)).length === 0; waited += 100) await sleep(100)
+    const deskAfter = { oldBefore, old: await shown(page, tag), new: await shown(page, newTag) }
+    numbers.deskNotificationsAfter = deskAfter
+    if (oldBefore.length === 1 && deskAfter.old.length !== 1) fail(`the new alert took the group's notification away: ${JSON.stringify(deskAfter)}`)
+    if (deskAfter.new.length !== 1 || deskAfter.new[0].title !== TITLE || deskAfter.new[0].body !== text(COUNT)) fail(`the worker shows ${JSON.stringify(deskAfter)}`)
     await sleep(EVERY.chromium + 5000)
     const fresh = (await (await page.request.get(`/api/v1/messages/${again.id}`)).json()) as { time: number; group?: { seq: number; count: number; first: number; last: number } }
     if (!fresh.group || fresh.group.seq === G || fresh.group.count !== 1 || fresh.group.first !== fresh.time || fresh.group.last !== fresh.time) fail(`the next message's group: ${JSON.stringify(fresh.group)}`)
@@ -245,10 +259,6 @@ test('375 repeats in two minutes: one alert per device and a few quiet updates, 
       // Received, stamped by the push service's clock: moved with the message's.
       if (got?.status !== 'received' || (got.received_at ?? 0) < again.time) fail(`${d.name}: the next message's delivery is ${JSON.stringify(got)}`)
     }
-    const newTag = run.pushes.find((p) => p.at >= jumpAt && p.device === 'desk')?.note.tag ?? ''
-    const deskAfter = { old: await shown(page, tag), new: await shown(page, newTag) }
-    numbers.deskNotificationsAfter = deskAfter
-    if (deskAfter.old.length !== 1 || deskAfter.new.length !== 1 || deskAfter.new[0].title !== TITLE || deskAfter.new[0].body !== text(COUNT)) fail(`the worker shows ${JSON.stringify(deskAfter)}`)
     // The page: a new row on top, a group of one, no counter; the old one still ×375.
     try {
       await expect(rows).toHaveCount(2, { timeout: 5000 })
