@@ -144,6 +144,8 @@ type TopicChange struct {
 	DisplayName   *string
 	Visibility    *string
 	RetentionDays *int
+	// Grouping is the whole setting (RC7), checked by the API first.
+	Grouping *Grouping
 }
 
 // UserStore keeps accounts.

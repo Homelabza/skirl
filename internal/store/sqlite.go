@@ -156,7 +156,8 @@ func (s *SQLite) DefaultWorkspace(ctx context.Context) (Workspace, error) {
 	return w, err
 }
 
-// InsertMessage stores m and sets m.Seq.
+// InsertMessage stores m and sets m.Seq, and puts it in its repeats group
+// (sets m.Group) in the same transaction.
 func (s *SQLite) InsertMessage(ctx context.Context, m *Message) error {
 	tags, err := json.Marshal(nonNil(m.Tags))
 	if err != nil {
@@ -174,18 +175,30 @@ func (s *SQLite) InsertMessage(ctx context.Context, m *Message) error {
 	if err != nil {
 		return err
 	}
-	return insertMessage(ctx, s.writer, m, priority, string(tags), string(actions), attachment)
+	tx, err := s.writer.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = tx.Rollback() }()
+	if err := insertMessage(ctx, tx, m, priority, string(tags), string(actions), attachment); err != nil {
+		return err
+	}
+	return tx.Commit()
 }
 
+// insertMessage stores m through q, a transaction, and groups it there.
 func insertMessage(ctx context.Context, q queryer, m *Message, priority any, tags, actions, attachment string) error {
-	return q.QueryRowContext(ctx, `
+	if err := q.QueryRowContext(ctx, `
 		INSERT INTO messages (id, workspace_id, topic_id, time, expires, sequence_id, title, body,
 		                      priority, tags, click, icon, actions, markdown, sender_ip, size, attachment, scheduled, event)
 		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19)
 		RETURNING seq`,
 		m.ID, m.WorkspaceID, m.TopicID, m.Time, m.Expires, m.SequenceID, m.Title, m.Body,
 		priority, tags, m.Click, m.Icon, actions, m.Markdown, m.SenderIP, m.Size, attachment, m.Scheduled, m.EventName(),
-	).Scan(&m.Seq)
+	).Scan(&m.Seq); err != nil {
+		return err
+	}
+	return groupMessage(ctx, q, m)
 }
 
 func encodeAttachment(a *Attachment) (string, error) {

@@ -55,7 +55,7 @@ func TestSearchCutShortAtItsBounds(t *testing.T) {
 	ctx := context.Background()
 	var newest int64
 	for i := range 250 {
-		m := f.add(t, f.t1, fmt.Sprintf("cutmsg%05d", i), "deploy", fmt.Sprintf("deploy %d", i), 3)
+		m := f.add(t, f.t1, fmt.Sprintf("cutmsg%05d", i), fmt.Sprintf("deploy %d", i), "deploy", 3) // each its own subject: no group
 		newest = m.Seq
 		if i == 0 {
 			continue // the oldest stays unread

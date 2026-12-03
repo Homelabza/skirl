@@ -6,7 +6,6 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/base32"
-	"strconv"
 	"strings"
 
 	"github.com/homelabza/skirl/internal/store"
@@ -114,14 +113,10 @@ func mayAdd(c caller, o store.SequenceOwner, t store.Topic) bool {
 	return managesSequences(c, t) || sentBy(c, o) || o.Kind == store.OwnerAnonymous && c.id.User == nil
 }
 
+// senderKey is c as a sender: its separate sequences and its repeats
+// (store.SenderKey) are its own.
 func senderKey(c caller) string {
-	switch o := senderOf(c); o.Kind {
-	case store.OwnerToken:
-		return "t" + strconv.FormatInt(o.TokenID, 10)
-	case store.OwnerUser:
-		return "u" + strconv.FormatInt(o.UserID, 10)
-	}
-	return "a"
+	return store.SenderKey(senderOf(c))
 }
 
 var sequenceTag = base32.StdEncoding.WithPadding(base32.NoPadding)

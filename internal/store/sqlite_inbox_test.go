@@ -98,7 +98,7 @@ func TestReadStateTruthTable(t *testing.T) {
 	ctx := context.Background()
 	var ms []*Message
 	for i := 1; i <= 6; i++ {
-		ms = append(ms, f.add(t, f.t1, fmt.Sprintf("m%d", i), "", "text", 0))
+		ms = append(ms, f.add(t, f.t1, fmt.Sprintf("m%d", i), "", fmt.Sprintf("text %d", i), 0)) // not repeats
 	}
 	if _, err := f.s.Subscribe(ctx, f.u.ID, f.t1.ID, true, 1); err != nil {
 		t.Fatal(err)

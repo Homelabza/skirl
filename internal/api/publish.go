@@ -443,6 +443,9 @@ func (h *Handler) accept(r *http.Request, pr *publishRequest, topic store.Topic,
 		Icon:        pr.icon,
 		Markdown:    pr.markdown,
 		SenderIP:    c.addr.String(),
+		// Repeats are a sender's own (RC7): the person, a narrowed
+		// token, or anyone without credentials.
+		GroupSender: senderKey(c),
 	}
 	if !pr.due.IsZero() {
 		// As in ntfy, a scheduled message's time is when it comes due.

@@ -140,6 +140,10 @@
         "deliveries_24h": {},
         "deliveries_7d": {},
         "devices": {},
+        "grouping_24h": {
+          "repeats": 0,
+          "saved": 0
+        },
         "messages_24h": 0,
         "messages_7d": 0,
         "signed_in": {
@@ -355,6 +359,10 @@
         },
         "devices": {
           "receiving": 1
+        },
+        "grouping_24h": {
+          "repeats": 4,
+          "saved": 0
         },
         "messages_24h": 5,
         "messages_7d": 5,
@@ -617,6 +625,10 @@
         },
         "devices": {
           "receiving": 1
+        },
+        "grouping_24h": {
+          "repeats": 8,
+          "saved": 0
         },
         "messages_24h": 9,
         "messages_7d": 9,
@@ -941,6 +953,10 @@
           "receiving": 1,
           "waiting": 1
         },
+        "grouping_24h": {
+          "repeats": 0,
+          "saved": 0
+        },
         "messages_24h": 1,
         "messages_7d": 1,
         "signed_in": {
@@ -1156,6 +1172,10 @@
         "devices": {
           "failing": 1,
           "receiving": 1
+        },
+        "grouping_24h": {
+          "repeats": 0,
+          "saved": 0
         },
         "messages_24h": 1,
         "messages_7d": 1,
@@ -1413,6 +1433,10 @@
         },
         "devices": {
           "receiving": 2
+        },
+        "grouping_24h": {
+          "repeats": 0,
+          "saved": 0
         },
         "messages_24h": 3,
         "messages_7d": 3,
@@ -1704,6 +1728,10 @@
         "devices": {
           "receiving": 3
         },
+        "grouping_24h": {
+          "repeats": 0,
+          "saved": 0
+        },
         "messages_24h": 1,
         "messages_7d": 3,
         "signed_in": {
@@ -1918,6 +1946,10 @@
         },
         "devices": {
           "receiving": 3
+        },
+        "grouping_24h": {
+          "repeats": 1,
+          "saved": 0
         },
         "messages_24h": 2,
         "messages_7d": 3,
@@ -2152,6 +2184,10 @@
         },
         "devices": {
           "receiving": 2
+        },
+        "grouping_24h": {
+          "repeats": 1,
+          "saved": 0
         },
         "messages_24h": 2,
         "messages_7d": 2,
@@ -2429,6 +2465,10 @@
         "devices": {
           "receiving": 2
         },
+        "grouping_24h": {
+          "repeats": 3,
+          "saved": 0
+        },
         "messages_24h": 4,
         "messages_7d": 5,
         "signed_in": {
@@ -2635,6 +2675,10 @@
         "devices": {
           "receiving": 1
         },
+        "grouping_24h": {
+          "repeats": 0,
+          "saved": 0
+        },
         "messages_24h": 1,
         "messages_7d": 2,
         "signed_in": {
@@ -2813,6 +2857,10 @@
         },
         "devices": {
           "receiving": 1
+        },
+        "grouping_24h": {
+          "repeats": 0,
+          "saved": 0
         },
         "messages_24h": 0,
         "messages_7d": 1,

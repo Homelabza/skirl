@@ -18,12 +18,16 @@ type queryer interface {
 }
 
 const (
+	// The grouping of a topic without a row is DefaultGrouping (on, 15
+	// minutes): every topic made before 1.0.0-rc.7.
 	topicCols = `t.id, t.workspace_id, t.name, t.display_name, t.visibility, t.retention_days,
 	t.created_at, COALESCE(t.created_by, 0), COALESCE(cu.username, ''),
 	CASE WHEN tk.topic_id IS NULL THEN COALESCE(t.created_by, 0) ELSE 0 END,
-	tk.topic_id IS NULL AND COALESCE(cu.role, '') = 'admin'`
+	tk.topic_id IS NULL AND COALESCE(cu.role, '') = 'admin',
+	COALESCE(tg.repeats, 1), COALESCE(tg.quiet_minutes, 15)`
 	topicFrom = ` FROM topics t LEFT JOIN users cu ON cu.id = t.created_by
-	LEFT JOIN topics_taken_over tk ON tk.topic_id = t.id`
+	LEFT JOIN topics_taken_over tk ON tk.topic_id = t.id
+	LEFT JOIN topic_grouping tg ON tg.topic_id = t.id`
 	topicSelect = `SELECT ` + topicCols + topicFrom
 	// topicGrantSelect adds the grant of the user bound to $2.
 	topicGrantSelect = `SELECT ` + topicCols + `, a.can_read, a.can_publish` + topicFrom + `
@@ -33,7 +37,8 @@ const (
 func scanTopic(row interface{ Scan(...any) error }, extra ...any) (Topic, error) {
 	var t Topic
 	dest := append([]any{&t.ID, &t.WorkspaceID, &t.Name, &t.DisplayName, &t.Visibility,
-		&t.RetentionDays, &t.CreatedAt, &t.CreatedBy, &t.CreatedByName, &t.RunBy, &t.RunByAdmin}, extra...)
+		&t.RetentionDays, &t.CreatedAt, &t.CreatedBy, &t.CreatedByName, &t.RunBy, &t.RunByAdmin,
+		&t.Grouping.Repeats, &t.Grouping.QuietMinutes}, extra...)
 	err := row.Scan(dest...)
 	if errors.Is(err, sql.ErrNoRows) {
 		return Topic{}, ErrNotFound
@@ -63,8 +68,10 @@ func (s *SQLite) TopicForUser(ctx context.Context, workspaceID int64, name strin
 	return t, g, nil
 }
 
-// CreateTopic inserts the topic (private unless t says otherwise) and the
-// creator's grant in one transaction.
+// CreateTopic inserts the topic (private unless t says otherwise), its
+// grouping (t.Grouping, or DefaultGrouping when it is not set) and the
+// creator's grant in one transaction. The grouping row is written whatever
+// it says, so a later change of the admin's default never changes it.
 func (s *SQLite) CreateTopic(ctx context.Context, t Topic, creatorID int64) (Topic, bool, error) {
 	if t.RetentionDays <= 0 {
 		t.RetentionDays = 30
@@ -90,6 +97,13 @@ func (s *SQLite) CreateTopic(ctx context.Context, t Topic, creatorID int64) (Top
 	}
 	if err != nil {
 		return Topic{}, false, fmt.Errorf("create topic %q: %w", t.Name, err)
+	}
+	g := t.Grouping
+	if g.QuietMinutes == 0 {
+		g = DefaultGrouping
+	}
+	if err := setGrouping(ctx, tx, id, g); err != nil {
+		return Topic{}, false, err
 	}
 	if creatorID != 0 {
 		if _, err := tx.ExecContext(ctx,
@@ -150,7 +164,8 @@ func (s *SQLite) ListTopicsForUser(ctx context.Context, workspaceID, userID int6
 	return topics, grants, rows.Err()
 }
 
-// UpdateTopic applies c and returns the topic as stored.
+// UpdateTopic applies c and returns the topic as stored. A new grouping
+// applies to messages published from then on.
 func (s *SQLite) UpdateTopic(ctx context.Context, workspaceID, id int64, c TopicChange) (Topic, error) {
 	var a args
 	var sets []string
@@ -162,6 +177,11 @@ func (s *SQLite) UpdateTopic(ctx context.Context, workspaceID, id int64, c Topic
 	}
 	if c.RetentionDays != nil {
 		sets = append(sets, `retention_days = `+a.add(*c.RetentionDays))
+	}
+	if c.Grouping != nil {
+		if err := s.setTopicGrouping(ctx, workspaceID, id, *c.Grouping); err != nil {
+			return Topic{}, err
+		}
 	}
 	if len(sets) > 0 {
 		//nolint:gosec // G202: only fixed column names and $N placeholders are concatenated
@@ -286,4 +306,25 @@ func nullInt(v int64) any {
 		return nil
 	}
 	return v
+}
+
+// setGrouping stores a topic's grouping (topic_grouping).
+func setGrouping(ctx context.Context, q queryer, topicID int64, g Grouping) error {
+	_, err := q.ExecContext(ctx, `INSERT INTO topic_grouping (topic_id, repeats, quiet_minutes) VALUES ($1, $2, $3)
+		ON CONFLICT (topic_id) DO UPDATE SET repeats = excluded.repeats, quiet_minutes = excluded.quiet_minutes`,
+		topicID, g.Repeats, g.QuietMinutes)
+	return err
+}
+
+// setTopicGrouping stores the grouping of a topic of the workspace;
+// ErrNotFound if it has no such topic.
+func (s *SQLite) setTopicGrouping(ctx context.Context, workspaceID, id int64, g Grouping) error {
+	var n int
+	if err := s.writer.QueryRowContext(ctx, `SELECT count(*) FROM topics WHERE workspace_id = $1 AND id = $2`, workspaceID, id).Scan(&n); err != nil {
+		return err
+	}
+	if n == 0 {
+		return ErrNotFound
+	}
+	return setGrouping(ctx, s.writer, id, g)
 }

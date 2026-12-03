@@ -238,6 +238,9 @@ func azRoutes() []azRoute {
 		azR("GET /api/v1/messages/{id}/versions", "/api/v1/messages/{MSG}/versions", "", azNative, azTopics3, exSRead),
 		azR("POST /api/v1/messages/{id}/read", "/api/v1/messages/{MSG}/read", "", azNative, azTopics3, exSRead),
 		azR("POST /api/v1/messages/{id}/unread", "/api/v1/messages/{MSG}/unread", "", azNative, azTopics3, exSRead),
+		azR("GET /api/v1/messages/{id}/group", "/api/v1/messages/{MSG}/group", "", azNative, azTopics3, exSRead),
+		azR("POST /api/v1/messages/{id}/group/read", "/api/v1/messages/{MSG}/group/read", "", azNative, azTopics3, exSRead),
+		azR("POST /api/v1/messages/{id}/group/unread", "/api/v1/messages/{MSG}/group/unread", "", azNative, azTopics3, exSRead),
 		azR("DELETE /api/v1/messages/{id}", "/api/v1/messages/{MSG}", "", azNative, azTopics3, exSDelete),
 		// Allowed here means the id came back: it is only for those who may read.
 		azR("POST /api/v1/messages/existing", "/api/v1/messages/existing", `{"ids":["{MSG}"]}`, azNative, azTopics3, exSRead).

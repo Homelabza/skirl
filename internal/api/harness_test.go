@@ -193,6 +193,7 @@ func buildHarness(t *testing.T, withAdmin bool, opts ...option) *harness {
 	ac := auth.Config{Store: cfg.Store, WorkspaceID: cfg.WorkspaceID, Params: params, Limits: cfg.Limits, Now: cfg.Now}
 	if live := cfg.Settings; live != nil { // as internal/server wires it
 		ac.TopicDefaults = func() (int, string) { d := live.Get().Defaults; return d.RetentionDays, d.Visibility }
+		ac.TopicGrouping = func() store.Grouping { return live.Get().Grouping }
 		ac.LockAfter = func() time.Duration { return live.Get().SignIn.LockAfter }
 	}
 	cfg.Auth = auth.NewService(ac)

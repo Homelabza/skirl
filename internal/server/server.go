@@ -159,6 +159,7 @@ func New(cfg Config, webFS fs.FS, log *slog.Logger) (*Server, error) {
 	}
 	authSvc := auth.NewService(auth.Config{Store: st, WorkspaceID: ws.ID, Limits: limits, Log: log, Now: sessionClock(),
 		TopicDefaults: func() (int, string) { d := live.Get().Defaults; return d.RetentionDays, d.Visibility },
+		TopicGrouping: func() store.Grouping { return live.Get().Grouping },
 		LockAfter:     func() time.Duration { return live.Get().SignIn.LockAfter }})
 	keys, err := push.LoadKeys(ctx, st, ws.ID)
 	if err != nil {
