@@ -86,6 +86,7 @@ type Handler struct {
 	fileLinks    *fileSigner   // notification pictures' links (file_access.go)
 	nameLookups  *nameLookups  // the Access tab's user names (access_names.go)
 	refusals     *feedRefusals // an admin's scripts refused on others' topics (feeds.go)
+	receipts     receiptClaims // receipt tokens being answered as owed (native_receipts.go)
 	store        store.Store
 	hub          *hub.Hub
 	auth         *auth.Service
@@ -151,6 +152,7 @@ func New(cfg Config) *Handler {
 		h.streamsDone = make(chan struct{})
 	}
 	h.live = &liveNotifier{pending: map[liveKey]bool{}, deliver: h.deliverChange, after: afterFunc}
+	h.receipts.m = map[string]struct{}{}
 	h.fileLinks, h.nameLookups, h.refusals = newFileSigner(), newNameLookups(), &feedRefusals{m: map[[2]string]*diagnostics.Refusal{}}
 	h.searches = newSearchGate(searchSlots)
 	if cfg.Access != nil {

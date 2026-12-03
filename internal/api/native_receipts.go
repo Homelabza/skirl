@@ -7,6 +7,7 @@ import (
 	"io"
 	"net/http"
 	"strconv"
+	"sync"
 
 	"github.com/homelabza/skirl/internal/push"
 	"github.com/homelabza/skirl/internal/store"
@@ -17,9 +18,10 @@ import (
 // build, and its report of a step of its push handler that failed. Neither
 // has a cookie: the receipt token (128 random bits, only ever inside the
 // encrypted push) is the proof, and every token, unknown or malformed,
-// gets the same 204. Both have the request limit of every /api/v1 route
-// (native), and the server's log shows neither the token (LogPath) nor
-// what the report says.
+// gets the same 204. Both have the request limit of every /api/v1 route,
+// against the device's address, except for what Skirl waits to hear
+// (owed), and the server's log shows neither the token (LogPath) nor what
+// the report says.
 
 const (
 	// maxReceiptBody caps a receipt's body, {"build":"…"}.
@@ -30,8 +32,14 @@ const (
 
 // receipt is the service worker's beacon that a notification arrived. A
 // body that is missing, empty, too big or not JSON still counts as the
-// receipt; only the build it would have named is not recorded.
-func (h *Handler) receipt(w http.ResponseWriter, r *http.Request, _ caller) {
+// receipt; only the build it would have named is not recorded. A receipt
+// Skirl waits for is not counted against the request limit (owed).
+func (h *Handler) receipt(w http.ResponseWriter, r *http.Request, c caller) {
+	release, owed := h.owed(r, false)
+	defer release()
+	if !owed && !h.allowRequest(w, r, c) {
+		return
+	}
 	in, _ := readReport[struct {
 		Build string `json:"build"`
 	}](w, r, maxReceiptBody)
@@ -52,15 +60,85 @@ type failureRequest struct {
 // handlerFailure is the worker's report that a step of its push handler
 // failed. A report that is too big or not JSON is dropped without a word,
 // as push.Service.HandlerFailed drops one that names no step of the
-// handler: the answer is always the receipt's.
-func (h *Handler) handlerFailure(w http.ResponseWriter, r *http.Request, _ caller) {
-	if in, ok := readReport[failureRequest](w, r, maxFailureBody); ok {
+// handler: the answer is always the receipt's. The first report on a
+// delivery, naming a step of the handler, is not counted against the
+// request limit (owed); any other is, before its body is read unless its
+// token awaits a report.
+func (h *Handler) handlerFailure(w http.ResponseWriter, r *http.Request, c caller) {
+	release, owed := h.owed(r, true)
+	defer release()
+	if !owed && !h.allowRequest(w, r, c) {
+		return
+	}
+	in, ok := readReport[failureRequest](w, r, maxFailureBody)
+	if owed && !(ok && push.HandlerStep(in.Step)) && !h.allowRequest(w, r, c) {
+		return // a report that would keep nothing is no first report
+	}
+	if ok {
 		if err := h.push.HandlerFailed(r.Context(), r.PathValue("token"), push.Failure(in)); err != nil {
 			h.fail(w, r, err)
 			return
 		}
 	}
 	w.WriteHeader(http.StatusNoContent)
+}
+
+// owed says whether this request is one Skirl waits to hear (RC6): the
+// receipt of a delivery it sent that is not confirmed yet, or (report)
+// the first report of a failed step on one. Such a request is not counted
+// against the request limit: a burst of pushes Skirl itself sent, four
+// phones behind one address at nine a minute or one at ten a second, must
+// not have its receipts refused, nor use up that address's allowance for
+// everyone else there. It gets round nothing:
+//
+//   - Only a delivery's own token is owed, and it is 128 random bits that
+//     only ever travel inside the encrypted push; made-up, malformed and
+//     repeated tokens are counted as before. Past the limit an owed token
+//     is answered 204 and any other 429, so the answer tells whether a
+//     token is owed, but only to someone who already holds it.
+//   - Each delivery is owed once: the receipt marks it received and a
+//     report keeps a step on it, after which neither is owed again. A
+//     report naming no step of the handler keeps nothing, so it is counted
+//     (handlerFailure).
+//   - While a request with a token is being answered, another with the
+//     same token is not owed (claim): sending it many times at once gains
+//     nothing (SEC2, AUTH1).
+//   - Deliveries are made only by sending to a topic, within the sender's
+//     own limits, to at most push.MaxDevices devices of each reader.
+//
+// release must be called when the request is answered.
+func (h *Handler) owed(r *http.Request, report bool) (release func(), owed bool) {
+	key := r.PathValue("token")
+	if report {
+		key += "/failure"
+	}
+	release, claimed := h.receipts.claim(key)
+	if !claimed {
+		return release, false
+	}
+	return release, h.push.Awaited(r.Context(), r.PathValue("token"), report)
+}
+
+// receiptClaims are the receipt tokens being answered as owed right now.
+type receiptClaims struct {
+	mu sync.Mutex
+	m  map[string]struct{}
+}
+
+// claim takes key if nobody holds it; release gives it back (a no-op if
+// it was not taken).
+func (c *receiptClaims) claim(key string) (release func(), ok bool) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if _, held := c.m[key]; held {
+		return func() {}, false
+	}
+	c.m[key] = struct{}{}
+	return func() {
+		c.mu.Lock()
+		defer c.mu.Unlock()
+		delete(c.m, key)
+	}, true
 }
 
 // readReport reads a worker's JSON body of at most limit bytes, and says

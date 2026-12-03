@@ -31,6 +31,9 @@ type burstRun struct {
 	confirm []time.Duration
 	streams int // the admin's open tabs
 	limits  ratelimit.Config
+	// tick is the clock's step (burstTick if 0); a test that counts only
+	// totals, with devices that confirm at once, may take r.every.
+	tick time.Duration
 }
 
 type burstResult struct {
@@ -93,6 +96,10 @@ func runBurst(t *testing.T, r burstRun, opts ...option) burstResult {
 		hearAll(t, hs, &round, res.streams...)
 	}
 	settle()
+	tick := r.tick
+	if tick == 0 {
+		tick = burstTick
+	}
 	start := clock.Now()
 	end := start.Add(time.Duration(r.messages)*r.every + 10*time.Second) // the last receipts and windows
 	sent := 0
@@ -102,7 +109,7 @@ func runBurst(t *testing.T, r burstRun, opts ...option) burstResult {
 			sent++
 		}
 		settle()
-		clock.advance(burstTick)
+		clock.advance(tick)
 	}
 	settle()
 	return res
@@ -153,6 +160,9 @@ func TestBurstMeasure(t *testing.T) {
 		{"9 a minute for 10 minutes, confirmed over 5 seconds", burstRun{every: time.Minute / 9, messages: 90, confirm: phonesOverSeconds, streams: 1, limits: noLimits()}},
 		{"10 a second for 60 seconds, confirmed at once", burstRun{every: 100 * time.Millisecond, messages: 600, confirm: phonesAtOnce, streams: 1, limits: noLimits()}},
 		{"10 a second for 60 seconds, confirmed over 5 seconds", burstRun{every: 100 * time.Millisecond, messages: 600, confirm: phonesOverSeconds, streams: 1, limits: noLimits()}},
+		// The receipts under the default limits: four phones behind one address.
+		{"limits on, 9 a minute for 10 minutes", burstRun{every: time.Minute / 9, messages: 90, confirm: phonesOverSeconds, streams: 1, limits: ratelimit.DefaultConfig()}},
+		{"limits on, 10 a second for 60 seconds", burstRun{every: 100 * time.Millisecond, messages: 600, confirm: phonesOverSeconds, streams: 1, limits: ratelimit.DefaultConfig()}},
 	} {
 		t.Run(r.name, func(t *testing.T) {
 			began := time.Now()

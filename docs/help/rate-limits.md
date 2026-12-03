@@ -21,6 +21,8 @@ Behind a reverse proxy that Skirl does not trust (proxy mode off, which it is un
 
 Every request counts once: sending a message, reading a topic, opening a stream, and everything Skirl's own pages do in a browser. The health check and downloading a file do not ([downloads have a daily allowance](admin-settings.md#downloads-per-reader-per-day)). A request with a wrong password or token counts against its address, as a signed-out one does, so wrong credentials are no way round this limit.
 
+When a notification arrives, the phone or browser tells Skirl so, signed out, from its own address ([Received](delivery.md#received)). That confirmation is not counted when it is for a notification Skirl sent and has not heard about yet, nor is the first report of a step that failed on one: four phones behind one router, or one phone during a burst of ten messages a second, never have their confirmations refused, and they leave the address's allowance to everyone else there. Each notification carries its own one-time code, so this gives nobody else anything: a confirmation sent again, or with a made-up code, counts as any signed-out request.
+
 A sender has a burst: that many requests may come at once. After that, one more comes back every so often. Say the burst is 60 and one comes back every 5 seconds:
 
 - a script that sends 60 messages in a loop gets them all through at once;

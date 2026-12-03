@@ -162,9 +162,14 @@ func (h *Handler) registerNative(mux *http.ServeMux) {
 	route("DELETE /api/v1/topics/{name}/capture", sessionOnly, h.announce("capture", toTopic, h.forgetCapture))
 	route("POST /api/v1/topics/{name}/capture/preview", sessionOnly, h.previewCapture)
 	// The service worker's receipt, and its report of a step that failed:
-	// no cookie, the token is the proof (native_receipts.go).
-	route("POST /api/v1/receipts/{token}", public, h.receipt)
-	route("POST /api/v1/receipts/{token}/failure", public, h.handlerFailure)
+	// no cookie, the token is the proof (native_receipts.go). Each applies
+	// the request limit itself: not to what Skirl waits to hear.
+	selfLimited := func(pattern string, fn nativeFunc) {
+		mux.Handle(pattern, cop.Handler(h.nativeWith(public, false, fn)))
+		h.nativeRoutes = append(h.nativeRoutes, nativeRoute{pattern: pattern, need: public})
+	}
+	selfLimited("POST /api/v1/receipts/{token}", h.receipt)
+	selfLimited("POST /api/v1/receipts/{token}/failure", h.handlerFailure)
 	// Moving a device to a replaced push key's successor: the same proof
 	// (native_push_keys.go, SEC3 DEV3).
 	route("POST /api/v1/receipts/{token}/key", public, h.moveKey)

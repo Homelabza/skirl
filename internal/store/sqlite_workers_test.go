@@ -186,3 +186,47 @@ func checkWorkerReports(t *testing.T, s *SQLite, d *upgradeData) {
 		t.Errorf("the delivery's report: %+v %v", vs, err)
 	}
 }
+
+// RC6: what Skirl still waits to hear on a delivery, by its receipt hash:
+// its receipt until it is received, a first report until one is kept.
+func TestAwaitedReceipt(t *testing.T) {
+	f := newInboxFixture(t)
+	ctx := context.Background()
+	d := f.device(t, f.u, "e1")
+	rows := []*Delivery{
+		{DeviceID: d.ID, Status: DeliveryQueued, ReceiptHash: "queued", CreatedAt: 100},
+		{DeviceID: d.ID, Status: DeliverySent, ReceiptHash: "sent", CreatedAt: 100},
+		{DeviceID: d.ID, Status: DeliveryFailed, ReceiptHash: "failed", CreatedAt: 100},
+	}
+	if err := f.s.CreateDeliveries(ctx, rows); err != nil {
+		t.Fatal(err)
+	}
+	awaited := func(hash string) [2]bool {
+		t.Helper()
+		receipt, report, err := f.s.AwaitedReceipt(ctx, hash)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return [2]bool{receipt, report}
+	}
+	for _, h := range []string{"queued", "sent", "failed"} {
+		if got := awaited(h); got != [2]bool{true, true} {
+			t.Fatalf("%s: receipt and report awaited %v, want both", h, got)
+		}
+	}
+	if got := awaited("nobody's"); got != [2]bool{false, false} {
+		t.Fatalf("an unknown hash: %v", got)
+	}
+	if _, err := f.s.ReceiveDelivery(ctx, "sent", 110, ""); err != nil {
+		t.Fatal(err)
+	}
+	if got := awaited("sent"); got != [2]bool{false, true} {
+		t.Fatalf("received: %v, want only a report awaited", got)
+	}
+	if _, err := f.s.HandlerFailed(ctx, "queued", WorkerError{Step: "show", Error: "TypeError", At: 120}, ""); err != nil {
+		t.Fatal(err)
+	}
+	if got := awaited("queued"); got != [2]bool{true, false} {
+		t.Fatalf("reported: %v, want only the receipt awaited", got)
+	}
+}
