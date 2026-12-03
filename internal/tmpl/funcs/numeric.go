@@ -4,8 +4,9 @@
 // inline in functions.go. Changed for Skirl: the number conversions are
 // written with the standard library instead of spf13/cast (strings parse as
 // base-10 integers or as floats, anything unknown is 0, a number beyond the
-// type wanted is held to its range rather than wrapped), untilStep is bounded
-// and returns nil when empty, seq inherits that bound; toDecimal counts the
+// type wanted is held to its range rather than wrapped), untilStep is bounded,
+// stops at the end of int's range and returns nil when empty, seq inherits
+// that bound; toDecimal counts the
 // text it prints against the render's Meter (meter.go).
 //
 // Copyright (C) 2013-2020 Masterminds
@@ -182,7 +183,11 @@ func until(count int) []int {
 
 // untilStep counts from start towards stop (exclusive) by step. More than
 // 10,000 steps from start to stop fail the call, even in a direction step does
-// not go.
+// not go. It stops at the largest or smallest int: the step past it wrapped
+// to the other end and counted on without end (untilStep 0
+// 9223372036854775807 4611686018427387904; on 32 bits any stop beyond
+// 2^31, which an int argument is held to), a list growing by gigabytes in
+// one call, which the deadline and the budget do not see.
 func untilStep(start, stop, step int) []int {
 	var out []int
 	if step == 0 {
@@ -198,6 +203,9 @@ func untilStep(start, stop, step int) []int {
 		}
 		for i := start; i > stop; i += step {
 			out = append(out, i)
+			if i < math.MinInt-step { // the next would pass the smallest int
+				break
+			}
 		}
 		return out
 	}
@@ -206,6 +214,9 @@ func untilStep(start, stop, step int) []int {
 	}
 	for i := start; i < stop; i += step {
 		out = append(out, i)
+		if i > math.MaxInt-step { // the next would pass the largest int
+			break
+		}
 	}
 	return out
 }

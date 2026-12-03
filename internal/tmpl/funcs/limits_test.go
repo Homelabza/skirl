@@ -6,10 +6,12 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"math"
 	"math/rand/v2"
 	"reflect"
 	"regexp"
+	"runtime/metrics"
 	"strings"
 	"testing"
 	"time"
@@ -452,5 +454,42 @@ func TestPrintfIsBounded(t *testing.T) {
 	}
 	if out, err := m.guardedPrintf("%999d", 1); err != nil || len(out) != 999 {
 		t.Errorf("one width of 999: %d %v", len(out), err)
+	}
+}
+
+// untilStep, and seq, which counts with it, stop at the end of int's range:
+// the step past the largest int wrapped to the smallest and counted on
+// without end, gigabytes in one call that the deadline and the budget do not
+// see. Each call here did; each is watched, so that one that runs away again
+// ends the test binary at 64 MB, not at the machine's memory.
+func TestUntilStepStopsAtTheEndOfInt(t *testing.T) {
+	half := math.MaxInt/2 + 1 // 2^62; 2^30 on 32 bits
+	for _, c := range []struct {
+		name string
+		call func() any
+		want any
+	}{
+		{"up to the largest int", func() any { return untilStep(0, math.MaxInt, half) }, []int{0, half}},
+		{"down to the smallest", func() any { return untilStep(0, math.MinInt+1, -half-1) }, []int{0, -half - 1}},
+		{"seq up to the largest", func() any { return seq(0, half, math.MaxInt-1) }, fmt.Sprint(0, " ", half)},
+	} {
+		done := make(chan any, 1)
+		go func() { done <- c.call() }()
+		heap := []metrics.Sample{{Name: "/memory/classes/heap/objects:bytes"}}
+		metrics.Read(heap)
+		base := heap[0].Value.Uint64()
+		for wait := true; wait; {
+			select {
+			case got := <-done:
+				if fmt.Sprint(got) != fmt.Sprint(c.want) {
+					t.Errorf("%s: %v, want %v", c.name, got, c.want)
+				}
+				wait = false
+			case <-time.After(time.Millisecond):
+				if metrics.Read(heap); heap[0].Value.Uint64() > base+64<<20 {
+					panic(c.name + ": untilStep counts on without end")
+				}
+			}
+		}
 	}
 }
