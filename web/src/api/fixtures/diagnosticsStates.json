@@ -301,47 +301,16 @@
             "received": 1
           },
           "total": 1,
-          "not_received": []
-        },
-        {
-          "id": "msg000000010",
-          "topic": "alerts",
-          "time": 1794999880,
-          "counts": {
-            "received": 1
+          "not_received": [],
+          "group": {
+            "seq": 1,
+            "count": 5,
+            "first": 1794999700,
+            "last": 1794999940
           },
-          "total": 1,
-          "not_received": []
-        },
-        {
-          "id": "msg000000008",
-          "topic": "alerts",
-          "time": 1794999820,
-          "counts": {
-            "received": 1
-          },
-          "total": 1,
-          "not_received": []
-        },
-        {
-          "id": "msg000000006",
-          "topic": "alerts",
-          "time": 1794999760,
-          "counts": {
-            "received": 1
-          },
-          "total": 1,
-          "not_received": []
-        },
-        {
-          "id": "msg000000004",
-          "topic": "alerts",
-          "time": 1794999700,
-          "counts": {
-            "received": 1
-          },
-          "total": 1,
-          "not_received": []
+          "deliveries": {
+            "received": 5
+          }
         }
       ],
       "overview": {
@@ -527,87 +496,16 @@
             "received": 1
           },
           "total": 1,
-          "not_received": []
-        },
-        {
-          "id": "msg000000016",
-          "topic": "alerts",
-          "time": 1794999820,
-          "counts": {
-            "received": 1
+          "not_received": [],
+          "group": {
+            "seq": 1,
+            "count": 9,
+            "first": 1794999400,
+            "last": 1794999880
           },
-          "total": 1,
-          "not_received": []
-        },
-        {
-          "id": "msg000000014",
-          "topic": "alerts",
-          "time": 1794999760,
-          "counts": {
-            "received": 1
-          },
-          "total": 1,
-          "not_received": []
-        },
-        {
-          "id": "msg000000012",
-          "topic": "alerts",
-          "time": 1794999700,
-          "counts": {
-            "received": 1
-          },
-          "total": 1,
-          "not_received": []
-        },
-        {
-          "id": "msg000000010",
-          "topic": "alerts",
-          "time": 1794999640,
-          "counts": {
-            "received": 1
-          },
-          "total": 1,
-          "not_received": []
-        },
-        {
-          "id": "msg000000008",
-          "topic": "alerts",
-          "time": 1794999580,
-          "counts": {
-            "received": 1
-          },
-          "total": 1,
-          "not_received": []
-        },
-        {
-          "id": "msg000000006",
-          "topic": "alerts",
-          "time": 1794999520,
-          "counts": {
-            "received": 1
-          },
-          "total": 1,
-          "not_received": []
-        },
-        {
-          "id": "msg000000004",
-          "topic": "alerts",
-          "time": 1794999460,
-          "counts": {
-            "received": 1
-          },
-          "total": 1,
-          "not_received": []
-        },
-        {
-          "id": "msg000000002",
-          "topic": "alerts",
-          "time": 1794999400,
-          "counts": {
-            "received": 1
-          },
-          "total": 1,
-          "not_received": []
+          "deliveries": {
+            "received": 9
+          }
         }
       ],
       "overview": {
@@ -2143,28 +2041,20 @@
           "topic": "alerts",
           "time": 1794999200,
           "counts": {
-            "failed": 1
-          },
-          "total": 1,
-          "not_received": [
-            {
-              "user": "ann",
-              "device": "Pixel 8",
-              "platform": "Android",
-              "status": "failed",
-              "reason": "no access to the topic"
-            }
-          ]
-        },
-        {
-          "id": "msg000000003",
-          "topic": "alerts",
-          "time": 1794999100,
-          "counts": {
             "received": 2
           },
           "total": 2,
-          "not_received": []
+          "not_received": [],
+          "group": {
+            "seq": 1,
+            "count": 2,
+            "first": 1794999100,
+            "last": 1794999200
+          },
+          "deliveries": {
+            "received": 2,
+            "stopped": 1
+          }
         }
       ],
       "overview": {
@@ -2364,24 +2254,6 @@
           "topic": "alerts",
           "time": 1794999970,
           "counts": {
-            "queued": 1
-          },
-          "total": 1,
-          "not_received": [
-            {
-              "user": "admin",
-              "device": "Chrome on macOS",
-              "platform": "macOS",
-              "status": "queued",
-              "reason": ""
-            }
-          ]
-        },
-        {
-          "id": "msg000000011",
-          "topic": "alerts",
-          "time": 1794999400,
-          "counts": {
             "received": 1,
             "sent": 1
           },
@@ -2394,45 +2266,18 @@
               "status": "sent",
               "reason": ""
             }
-          ]
-        },
-        {
-          "id": "msg000000008",
-          "topic": "alerts",
-          "time": 1794998800,
-          "counts": {
-            "received": 1,
-            "sent": 1
+          ],
+          "group": {
+            "seq": 2,
+            "count": 4,
+            "first": 1794998200,
+            "last": 1794999970
           },
-          "total": 2,
-          "not_received": [
-            {
-              "user": "admin",
-              "device": "Firefox on Linux",
-              "platform": "Linux",
-              "status": "sent",
-              "reason": ""
-            }
-          ]
-        },
-        {
-          "id": "msg000000005",
-          "topic": "alerts",
-          "time": 1794998200,
-          "counts": {
-            "received": 1,
-            "sent": 1
-          },
-          "total": 2,
-          "not_received": [
-            {
-              "user": "admin",
-              "device": "Firefox on Linux",
-              "platform": "Linux",
-              "status": "sent",
-              "reason": ""
-            }
-          ]
+          "deliveries": {
+            "queued": 1,
+            "received": 3,
+            "sent": 3
+          }
         },
         {
           "id": "msg000000003",

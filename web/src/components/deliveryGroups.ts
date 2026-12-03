@@ -59,16 +59,32 @@ export function lineReason(d: Pick<Delivery, 'grouped' | 'reason'>): string | un
 
 const many = (n: number, one: string, more: string) => `${n} ${n === 1 ? one : more}`
 
+/** What a group's deliveries came to, in the words of the delivery lines, in this order. */
+const SAID: [status: string, word: string][] = [
+  ['received', 'received'],
+  ['sent', 'waiting'],
+  ['queued', 'queued'],
+  ['failed', 'failed'],
+  ['skipped', 'skipped'],
+  ['stopped', 'stopped'],
+]
+
 /**
- * Recent deliveries' sentence for a repeats group, summed up by device:
- * "Repeated ×375. Reached 3 of 4 devices. sam's iPhone waiting. 1120
- * repeats were added to the notification already on a device instead of
- * alerting again; 16 quiet updates carried the count." Any other item: as
- * before.
+ * Recent deliveries' sentence for a repeats group: how many notifications
+ * it took, by what became of them (as the Deliveries card counts them),
+ * then what each device got: "Repeated ×375: 36 notifications to 4
+ * devices, 35 received, 1 waiting. Reached 3 of 4 devices. sam's iPhone
+ * waiting. 1120 repeats were added to the notification already on a device
+ * instead of alerting again; 32 quiet updates carried the count." Any
+ * other item, and a group of one: as before.
  */
 export function recentSentence(d: RecentDelivery): string {
-  if (!d.group) return deliverySentence(d)
-  const parts = [`Repeated ×${d.group.count}.`, deliverySentence(d)]
+  if (!d.group || d.group.count < 2) return deliverySentence(d)
+  const del = d.deliveries ?? {}
+  const n = (s: string) => del[s] ?? 0
+  const went = n('queued') + n('sent') + n('received') + n('failed')
+  const what = SAID.filter(([s]) => n(s) > 0).map(([s, word]) => `, ${n(s)} ${word}`)
+  const parts = [`Repeated ×${d.group.count}: ${many(went, 'notification', 'notifications')} to ${many(d.total, 'device', 'devices')}${what.join('')}.`, deliverySentence(d)]
   const tail: string[] = []
   if (d.grouped) tail.push(`${many(d.grouped, 'repeat was', 'repeats were')} added to the notification already on a device instead of alerting again`)
   if (d.updates) tail.push(`${many(d.updates, 'quiet update', 'quiet updates')} carried the count`)

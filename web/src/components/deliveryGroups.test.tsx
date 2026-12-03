@@ -77,15 +77,16 @@ describe('Recent deliveries', () => {
   const group: RecentDelivery = {
     id: 'm375', topic: 'wazuh', time: T, total: 4, counts: { received: 3, sent: 1 },
     not_received: [{ user: 'sam', device: 'Safari', platform: 'iOS', status: 'sent', reason: '' }],
-    group: { seq: 11, count: 375, first: T - 120, last: T }, grouped: 1480, updates: 16,
+    group: { seq: 11, count: 375, first: T - 120, last: T }, deliveries: { received: 19, sent: 1, stopped: 1 }, grouped: 1480, updates: 16,
   }
-  it('sum up a group once, by device', () => {
+  it('sum up a group once: the notifications it took, as the Deliveries card counts them, then by device', () => {
     expect(recentSentence(group)).toBe(
-      "Repeated ×375. Reached 3 of 4 devices. sam's iPhone waiting. 1480 repeats were added to the notification already on a device instead of alerting again; 16 quiet updates carried the count.",
+      "Repeated ×375: 20 notifications to 4 devices, 19 received, 1 waiting, 1 stopped. Reached 3 of 4 devices. sam's iPhone waiting. 1480 repeats were added to the notification already on a device instead of alerting again; 16 quiet updates carried the count.",
     )
   })
-  it('any other message as before', () => {
-    const { group: _g, grouped: _r, updates: _u, ...plain } = group
+  it('any other message, and a group of one, as before', () => {
+    const { group: _g, grouped: _r, updates: _u, deliveries: _d, ...plain } = group
     expect(recentSentence(plain)).toBe("Reached 3 of 4 devices. sam's iPhone waiting.")
+    expect(recentSentence({ ...plain, group: { seq: 12, count: 1, first: T, last: T } })).toBe("Reached 3 of 4 devices. sam's iPhone waiting.")
   })
 })
