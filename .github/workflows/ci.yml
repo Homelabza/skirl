@@ -388,8 +388,9 @@ jobs:
   # a counter, end to end: 375 repeats in two minutes to six devices (one a
   # real Chromium service worker) with real web push to the test push
   # service and the real rate limits on, then 16 minutes of quiet in a jump
-  # (the e2e build's message clock). About five minutes in real time, so a
-  # job of its own and the e2e job, the longest already, does not grow.
+  # (the e2e build's message clock). About three minutes in real time (2.8
+  # measured), so a job of its own and the e2e job, the longest already,
+  # does not grow.
   # The same setup as the e2e job.
   groups:
     name: Repeats are one notification with a counter, 375 in two minutes to six devices (Playwright, Chromium, the e2epush build)
