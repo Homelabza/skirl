@@ -141,6 +141,11 @@ func (h *Handler) registerNative(mux *http.ServeMux) {
 	// A message's file, for the app: the session must still be able to
 	// read its topic (SEC3 AUTHZ7, file_access.go).
 	route("GET /api/v1/files/{file}", sessionOnly, h.nativeFile)
+	// A group of repeats (RC7, native_groups.go): its messages, and
+	// marking all of them read or unread.
+	route("GET /api/v1/messages/{id}/group", sessionOnly, h.groupMessages)
+	route("POST /api/v1/messages/{id}/group/read", sessionOnly, h.setGroupRead(true))
+	route("POST /api/v1/messages/{id}/group/unread", sessionOnly, h.setGroupRead(false))
 
 	route("GET /api/v1/events", sessionOnly, h.events)
 

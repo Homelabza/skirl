@@ -240,6 +240,9 @@ and the admin figures (internal/api/compress.go says why no others).
 | DELETE | `/api/v1/messages/{id}` | session | Delete a message, every version, for everyone: as DELETE /{topic}/{sequence id}, for its sender, the topic's managers and admins |
 | POST | `/api/v1/messages/existing` | session | Which of the given message ids (at most 100) are still there for you: the app closes the notifications of the others |
 | GET | `/api/v1/files/{file}` | session | A message's file, if you may read its topic now |
+| GET | `/api/v1/messages/{id}/group` | session | Every message of a message's group of repeats, newest first, with a cursor (the message alone if it is in none) |
+| POST | `/api/v1/messages/{id}/group/read` | session | Mark every message of a message's group of repeats read |
+| POST | `/api/v1/messages/{id}/group/unread` | session | Mark every message of a message's group of repeats unread |
 | GET | `/api/v1/events` | session | A server-sent event stream of your inbox: new messages, read state, updates and deletions |
 | GET | `/api/v1/push/key` | session | The server's web push (VAPID) public key |
 | GET | `/api/v1/push/quiet-hours` | session | Your quiet hours |

@@ -26,6 +26,18 @@ func member(n, now string) string {
 		AND rv.event = 'message' AND rv.scheduled = 0)`
 }
 
+// groupHead holds for a message m that a list shows and counts: m is in
+// no group, or no later message is still one of its group at now (a
+// placeholder). A list shows a group as one row, its newest message, and
+// counts it once (RC7). CROSS JOIN keeps the order: m's own row by its
+// key, the later rows of its group by (group_seq, seq), their messages by
+// seq, so each step is one index lookup and a message in no group costs
+// one.
+func groupHead(now string) string {
+	return `NOT EXISTS (SELECT 1 FROM message_groups gh CROSS JOIN message_groups gl ON gl.group_seq = gh.group_seq AND gl.seq > gh.seq
+		CROSS JOIN messages gn ON gn.seq = gl.seq WHERE gh.seq = m.seq AND ` + member("gn", now) + `)`
+}
+
 // topicGrouping is the topic's setting: its row, or DefaultGrouping.
 func topicGrouping(ctx context.Context, q queryer, topicID int64) (Grouping, error) {
 	g := DefaultGrouping
@@ -44,6 +56,11 @@ func topicGrouping(ctx context.Context, q queryer, topicID int64) (Grouping, err
 func groupable(m *Message) bool {
 	return m.EventName() == EventMessage && !m.Scheduled && m.SequenceID == "" && m.Expires > 0
 }
+
+// newestOfKind is N: the newest message of key $1 below seq $2 still one
+// of its group at $3 (through message_groups_key, newest first).
+var newestOfKind = `SELECT n.time, l.group_seq, l.began FROM message_groups l CROSS JOIN messages n ON n.seq = l.seq
+	WHERE l.key = $1 AND l.seq < $2 AND ` + member("n", "$3") + ` ORDER BY l.seq DESC LIMIT 1`
 
 // groupMessage puts m, just inserted through q (in the insert's
 // transaction), in its group: the open group of its kind, or a new one,
@@ -64,9 +81,7 @@ func groupMessage(ctx context.Context, q queryer, m *Message) error {
 	key := GroupKey(m.TopicID, m.Priority, GroupSubject(m.Title, m.Body), m.GroupSender)
 	groupSeq, began := m.Seq, m.Time
 	var last, nGroup, nBegan int64
-	err = q.QueryRowContext(ctx, `SELECT n.time, l.group_seq, l.began FROM message_groups l CROSS JOIN messages n ON n.seq = l.seq
-		WHERE l.key = $1 AND l.seq < $2 AND `+member("n", "$3")+` ORDER BY l.seq DESC LIMIT 1`, key, m.Seq, m.Time).
-		Scan(&last, &nGroup, &nBegan)
+	err = q.QueryRowContext(ctx, newestOfKind, key, m.Seq, m.Time).Scan(&last, &nGroup, &nBegan)
 	switch {
 	case errors.Is(err, sql.ErrNoRows):
 	case err != nil:
@@ -88,6 +103,13 @@ func groupMessage(ctx context.Context, q queryer, m *Message) error {
 	return nil
 }
 
+// groupStatsQuery counts the messages still in the groups in (a list of
+// placeholders) at now, by group (message_groups_group).
+func groupStatsQuery(in, now string) string {
+	return `SELECT l.group_seq, count(*), min(n.time), max(n.time) FROM message_groups l CROSS JOIN messages n ON n.seq = l.seq
+		WHERE l.group_seq IN (` + in + `) AND ` + member("n", now) + ` GROUP BY l.group_seq`
+}
+
 // groupStats reads each group's messages still in it at now: how many,
 // and the times of the oldest and the newest.
 func groupStats(ctx context.Context, q queryer, groupSeqs []int64, now int64) (map[int64]Group, error) {
@@ -97,9 +119,7 @@ func groupStats(ctx context.Context, q queryer, groupSeqs []int64, now int64) (m
 	}
 	var a args
 	n := a.add(now)
-	rows, err := q.QueryContext(ctx, `SELECT l.group_seq, count(*), min(n.time), max(n.time)
-		FROM message_groups l CROSS JOIN messages n ON n.seq = l.seq
-		WHERE l.group_seq IN (`+topicList(groupSeqs, &a)+`) AND `+member("n", n)+` GROUP BY l.group_seq`, a...)
+	rows, err := q.QueryContext(ctx, groupStatsQuery(topicList(groupSeqs, &a), n), a...)
 	if err != nil {
 		return nil, err
 	}
@@ -114,6 +134,13 @@ func groupStats(ctx context.Context, q queryer, groupSeqs []int64, now int64) (m
 	return out, rows.Err()
 }
 
+// groupsOfQuery finds which of the messages in (a list of placeholders)
+// are still one of a group at now, and which (by their keys).
+func groupsOfQuery(in, now string) string {
+	return `SELECT l.seq, l.group_seq FROM message_groups l CROSS JOIN messages n ON n.seq = l.seq
+		WHERE l.seq IN (` + in + `) AND ` + member("n", now)
+}
+
 // fillGroups sets Group on each of ms that is still one of a group at now.
 func fillGroups(ctx context.Context, q queryer, ms []*Message, now int64) error {
 	if len(ms) == 0 {
@@ -125,8 +152,7 @@ func fillGroups(ctx context.Context, q queryer, ms []*Message, now int64) error 
 	}
 	var a args
 	n := a.add(now)
-	rows, err := q.QueryContext(ctx, `SELECT l.seq, l.group_seq FROM message_groups l CROSS JOIN messages n ON n.seq = l.seq
-		WHERE l.seq IN (`+topicList(seqs, &a)+`) AND `+member("n", n), a...)
+	rows, err := q.QueryContext(ctx, groupsOfQuery(topicList(seqs, &a), n), a...)
 	if err != nil {
 		return err
 	}
@@ -172,3 +198,57 @@ func sequenceSender(ctx context.Context, q queryer, topicID int64, sid string) (
 	}
 	return SenderKey(o), nil
 }
+
+// groupSeqs lists the messages of group q.Group in q's topic still in it,
+// newest first, below q.Before: the group's own page (GroupPage).
+func (s *SQLite) groupSeqs(ctx context.Context, q InboxQuery) ([]int64, error) {
+	var a args
+	ids := make([]int64, len(q.Topics))
+	for i, t := range q.Topics {
+		ids[i] = t.ID
+	}
+	w := `l.group_seq = ` + a.add(q.Group) + ` AND m.topic_id IN (` + topicList(ids, &a) + `) AND ` + member("m", a.add(q.Now))
+	if q.Before > 0 {
+		w += ` AND l.seq < ` + a.add(q.Before)
+	}
+	return s.seqs(ctx, groupPageQuery(w, a.add(q.Limit)), a)
+}
+
+// groupPageQuery is a group's messages where w, newest first, at most
+// limit (message_groups_group, newest first: no sort).
+func groupPageQuery(w, limit string) string {
+	return `SELECT l.seq FROM message_groups l CROSS JOIN messages m ON m.seq = l.seq WHERE ` + w + `
+		ORDER BY l.seq DESC LIMIT ` + limit
+}
+
+// SetGroupRead marks every message still in group groupSeq of topicID
+// read or unread for the user, as SetRead does one: a mark only where it
+// differs from what the high-water mark says.
+func (s *SQLite) SetGroupRead(ctx context.Context, userID, topicID, groupSeq int64, read bool, now int64) error {
+	tx, err := s.writer.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = tx.Rollback() }()
+	through := NotSubscribed
+	err = tx.QueryRowContext(ctx, `SELECT read_through_seq FROM subscriptions WHERE user_id = $1 AND topic_id = $2`, userID, topicID).Scan(&through)
+	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+		return err
+	}
+	members := `SELECT l.seq FROM message_groups l CROSS JOIN messages n ON n.seq = l.seq
+		WHERE l.group_seq = $2 AND n.topic_id = $3 AND ` + member("n", "$4")
+	// Where the high-water mark already says so, no mark; elsewhere one.
+	//nolint:gosec // G202: only fixed SQL and $N placeholders are concatenated; every value is bound
+	if _, err := tx.ExecContext(ctx, `DELETE FROM read_marks WHERE user_id = $1 AND message_seq IN (`+members+`)
+		AND (message_seq <= $5) = $6`, userID, groupSeq, topicID, now, through, read); err != nil {
+		return err
+	}
+	//nolint:gosec // G202: only fixed SQL and $N placeholders are concatenated; every value is bound
+	if _, err := tx.ExecContext(ctx, `INSERT INTO read_marks (user_id, message_seq, read)
+		SELECT $1, seq, $6 FROM (`+members+`) WHERE (seq <= $5) != $6
+		ON CONFLICT (user_id, message_seq) DO UPDATE SET read = excluded.read`, userID, groupSeq, topicID, now, through, read); err != nil {
+		return err
+	}
+	return tx.Commit()
+}
+

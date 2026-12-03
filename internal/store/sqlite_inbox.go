@@ -103,6 +103,8 @@ func (s *SQLite) topicStats(ctx context.Context, userID int64, ids []int64, now 
 	u, n, urgent := a.add(userID), a.add(now), a.add(UrgentPriority)
 	in := topicList(ids, &a)
 	alive := `m.expires > ` + n + ` AND m.deleted_at IS NULL AND ` + visible + ` AND ` + newest
+	// A group of repeats counts once, as its newest message.
+	counted := alive + ` AND ` + groupHead(n)
 	isUrgent := `COALESCE(m.priority, 3) >= ` + urgent
 	queries := []string{
 		// Topic, whether subscribed, newest message time.
@@ -113,12 +115,12 @@ func (s *SQLite) topicStats(ctx context.Context, userID int64, ids []int64, now 
 		// Everything above the high-water mark.
 		`SELECT m.topic_id, 1, 0, count(*), sum(` + isUrgent + `)
 		FROM subscriptions s JOIN messages m ON m.topic_id = s.topic_id AND m.seq > s.read_through_seq
-		WHERE s.user_id = ` + u + ` AND s.topic_id IN (` + in + `) AND ` + alive + ` GROUP BY m.topic_id`,
+		WHERE s.user_id = ` + u + ` AND s.topic_id IN (` + in + `) AND ` + counted + ` GROUP BY m.topic_id`,
 		// Marks that differ: read above the mark (-1 each), unread below (+1 each).
 		`SELECT m.topic_id, 1, 0, sum(CASE WHEN rm.read THEN -1 ELSE 1 END), sum(CASE WHEN rm.read THEN -1 ELSE 1 END * (` + isUrgent + `))
 		FROM read_marks rm JOIN messages m ON m.seq = rm.message_seq
 		JOIN subscriptions s ON s.user_id = rm.user_id AND s.topic_id = m.topic_id
-		WHERE rm.user_id = ` + u + ` AND m.topic_id IN (` + in + `) AND ` + alive + `
+		WHERE rm.user_id = ` + u + ` AND m.topic_id IN (` + in + `) AND ` + counted + `
 		AND ((rm.read = 1 AND m.seq > s.read_through_seq) OR (rm.read = 0 AND m.seq <= s.read_through_seq))
 		GROUP BY m.topic_id`,
 	}
@@ -169,7 +171,13 @@ func (s *SQLite) ListInboxPage(ctx context.Context, q InboxQuery) (InboxPage, er
 	var seqs []int64
 	var cut bool
 	var resume int64
-	if len(q.Search) > 0 {
+	if q.Group != 0 {
+		found, err := s.groupSeqs(ctx, q)
+		if err != nil {
+			return InboxPage{}, err
+		}
+		seqs = found
+	} else if len(q.Search) > 0 {
 		words := fts5Words(q.Search)
 		if words == "" {
 			return InboxPage{}, nil // nothing a word could match
@@ -221,13 +229,15 @@ func filters(q InboxQuery, a *args) string {
 
 // listSeqs takes, for each topic, its newest matching messages, so each
 // topic costs at most Limit index entries however many messages others
-// hold. With Unread, a topic contributes what lies above its high-water
-// mark, and one more arm adds the messages marked unread below it.
+// hold, plus the older messages of the groups it shows (each one index
+// lookup: groupHead). With Unread, a topic contributes what lies above its
+// high-water mark, and one more arm adds the messages marked unread below
+// it.
 func (s *SQLite) listSeqs(ctx context.Context, q InboxQuery, topics []InboxTopic) ([]int64, error) {
 	var a args
 	var arms []string
 	for _, t := range topics {
-		w := `m.topic_id = ` + a.add(t.ID) + ` AND ` + filters(q, &a)
+		w := `m.topic_id = ` + a.add(t.ID) + ` AND ` + filters(q, &a) + ` AND ` + groupHead(a.add(q.Now))
 		if q.Unread {
 			if t.ReadThrough == NotSubscribed {
 				continue // nothing above an infinite mark
@@ -244,7 +254,8 @@ func (s *SQLite) listSeqs(ctx context.Context, q InboxQuery, topics []InboxTopic
 			below = append(below, `(m.topic_id = `+a.add(t.ID)+` AND m.seq <= `+a.add(t.ReadThrough)+`)`)
 		}
 		arms = append(arms, `SELECT seq FROM (SELECT m.seq FROM read_marks rm JOIN messages m ON m.seq = rm.message_seq
-			WHERE rm.user_id = `+a.add(q.UserID)+` AND rm.read = 0 AND `+filters(q, &a)+` AND (`+strings.Join(below, " OR ")+`)
+			WHERE rm.user_id = `+a.add(q.UserID)+` AND rm.read = 0 AND `+filters(q, &a)+` AND `+groupHead(a.add(q.Now))+`
+			AND (`+strings.Join(below, " OR ")+`)
 			ORDER BY m.seq DESC LIMIT `+a.add(q.Limit)+`)`)
 	}
 	return s.seqs(ctx, strings.Join(arms, " UNION ALL "), a)
@@ -271,7 +282,7 @@ func (s *SQLite) seqs(ctx context.Context, query string, a args) ([]int64, error
 }
 
 // inboxRows reads the messages behind seqs, newest first, with the user's
-// read state.
+// read state and their groups.
 func (s *SQLite) inboxRows(ctx context.Context, q InboxQuery, seqs []int64) ([]InboxMessage, error) {
 	if len(seqs) == 0 {
 		return nil, nil
@@ -307,7 +318,14 @@ func (s *SQLite) inboxRows(ctx context.Context, q InboxQuery, seqs []int64) ([]I
 		}
 		out = append(out, InboxMessage{Message: m, Read: read, Updates: n})
 	}
-	return out, rows.Err()
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	ms := make([]*Message, len(out))
+	for i, m := range out {
+		ms[i] = m.Message
+	}
+	return out, fillGroups(ctx, s.reader, ms, q.Now)
 }
 
 // MessageByID returns an unexpired stored message.
