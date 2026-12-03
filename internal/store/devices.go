@@ -192,6 +192,13 @@ type Delivery struct {
 	// Answer is what the push service said when it refused it, cleaned
 	// and cut short (push.AnswerText); empty when it said nothing (T6).
 	Answer string
+	// Grouped: a repeat on a device already alerted for its group (RC7;
+	// delivery_groups): skipped with push.ReasonGrouped, or pushed
+	// quietly as an update of the notification there.
+	Grouped bool
+	// ClosedAt is when the device said the person closed this delivery's
+	// notification; 0 if not.
+	ClosedAt int64
 }
 
 // DeliveryView is a delivery with what a list of them shows about its

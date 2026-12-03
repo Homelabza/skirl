@@ -81,7 +81,7 @@ curl -s https://notify.example.com/v1/health
 
 On the first start of a new version:
 
-1. Skirl reads which version of the database it has. A database that a **newer** Skirl has already changed is refused, and nothing is touched: "the database has schema version 36, but this skirl carries only up to 35: a newer release of skirl has used it". Run that newer version, or one newer still.
+1. Skirl reads which version of the database it has. A database that a **newer** Skirl has already changed is refused, and nothing is touched: "the database has schema version 37, but this skirl carries only up to 36: a newer release of skirl has used it". Run that newer version, or one newer still.
 2. If the database needs changes, Skirl first writes a copy of it to `backups/skirl-before-<version>-<date and time>.db` in the data directory, and the log says where ("database copied before migrating"). It keeps the last three such copies. If the copy cannot be made, a full disk for one, it changes nothing and stops.
 3. Then it makes the changes, all of them or none: if one fails, the database is as it was, and Skirl stops with an error naming the change that failed.
 

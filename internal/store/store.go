@@ -103,6 +103,8 @@ type Topic struct {
 	// only admins do. RunByAdmin: that person is an admin. Filled on read.
 	RunBy      int64
 	RunByAdmin bool
+	// Grouping is how the topic groups repeats (RC7; topic_grouping).
+	Grouping Grouping
 }
 
 // Message is a stored notification. Times are Unix seconds.
@@ -136,6 +138,10 @@ type Message struct {
 	// Event is "" or "message" for a message, or message_clear or
 	// message_delete for a sequence's clear or delete (M6b).
 	Event string
+	// Group is the repeats group the message is in (RC7; message_groups),
+	// nil for none. InsertMessage and DeliverScheduled set it; the reads
+	// that show messages fill it.
+	Group *Group
 }
 
 // Events of stored rows (ntfy's names).

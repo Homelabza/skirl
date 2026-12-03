@@ -16,7 +16,16 @@ const (
 	ReasonBelowMinimum  = "below topic minimum"
 	ReasonDeviceFailing = "device failing"
 	ReasonNoAccess      = "no access to the topic"
+	// ReasonGrouped: a repeat on a device already alerted for its group
+	// (RC7): the notification there shows it, with the count, and it does
+	// not alert again.
+	ReasonGrouped = "grouped"
 )
+
+// UpdateEvery is how often at most a group's notification is updated on
+// one device while repeats keep coming (RC7). The last repeat always gets
+// its update, at most this long after it.
+const UpdateEvery = 15 * time.Second
 
 // Failure reasons.
 const (

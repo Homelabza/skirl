@@ -11,7 +11,7 @@ skirl backup --with-attachments /var/backups/skirl-2026-12-01.tar.gz
 ```
 
 ```text
-Backed up the database (schema 35) and 3 attachment files to /var/backups/skirl-2026-12-01.tar.gz.
+Backed up the database (schema 36) and 3 attachment files to /var/backups/skirl-2026-12-01.tar.gz.
 It holds every message, the password hashes, the hashed tokens and the push keys: keep it as safe as the data directory.
 ```
 
@@ -100,7 +100,7 @@ Before it touches anything, it checks that the backup holds what skirl backup wr
 Anything else (another trigger, an extra file, a folder, a link, data after the end) is refused, and nothing is changed.
 
 ```text
-Restored the database and 3 attachment files (schema 35) into /var/lib/skirl. Start the server on it: skirl serve --data-dir /var/lib/skirl
+Restored the database and 3 attachment files (schema 36) into /var/lib/skirl. Start the server on it: skirl serve --data-dir /var/lib/skirl
 ```
 
 ### Restoring in Docker
@@ -193,7 +193,7 @@ docker run --rm --entrypoint /skirl -v "$PWD/skirl-2026-12-01.tar.gz":/restore/s
 ```
 <!-- /path -->
 
-A damaged file is refused with what is wrong, such as "is neither a Skirl database nor a skirl backup archive" or "failed SQLite's integrity check". One that was changed is refused with what it holds that Skirl's own backup would not: "is not a database Skirl made: its schema is not the one Skirl's migrations make at version 35: it has trigger …", or "refusing it, not a backup skirl made: the entry … is not part of a skirl backup".
+A damaged file is refused with what is wrong, such as "is neither a Skirl database nor a skirl backup archive" or "failed SQLite's integrity check". One that was changed is refused with what it holds that Skirl's own backup would not: "is not a database Skirl made: its schema is not the one Skirl's migrations make at version 36: it has trigger …", or "refusing it, not a backup skirl made: the entry … is not part of a skirl backup".
 
 skirl backup checks the copy it makes the same way. When the database has something Skirl did not make (an index someone added by hand, say), it still writes the backup but warns: "skirl restore will refuse this backup: …". Remove what was added from the database, or keep an older backup that restores.
 

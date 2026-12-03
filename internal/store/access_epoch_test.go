@@ -310,6 +310,9 @@ var notAccessTables = map[string]string{
 	"topic_senders":     "which templates post to a topic (SEC3 A3), for the setup screens",
 	"captured_bodies":   "capture, read by request (checked each time)",
 	"sequence_owners":   "who may update a sequence: publishing, checked at every publish",
+	"message_groups":    "which repeats group a message is in (RC7): how the app shows messages, never who reads them",
+	"topic_grouping":    "whether a topic groups repeats (RC7): how messages are shown and notified, never who reads them",
+	"delivery_groups":   "the delivery log (RC7): whether a delivery was a repeat, and its notification closed",
 }
 
 // Every table is either watched (with a trigger that raises the epoch) or
