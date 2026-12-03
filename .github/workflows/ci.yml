@@ -384,6 +384,66 @@ jobs:
         if: always()
         run: bash "$GITHUB_WORKSPACE/scripts/ci/cleanup.sh" --check
 
+  # docs/specs/RC7.md, section 3, item 2: repeats are one notification with
+  # a counter, end to end: 375 repeats in two minutes to six devices (one a
+  # real Chromium service worker) with real web push to the test push
+  # service and the real rate limits on, then 16 minutes of quiet in a jump
+  # (the e2e build's message clock). About five minutes in real time, so a
+  # job of its own and the e2e job, the longest already, does not grow.
+  # The same setup as the e2e job.
+  groups:
+    name: Repeats are one notification with a counter, 375 in two minutes to six devices (Playwright, Chromium, the e2epush build)
+    needs: web
+    runs-on: ${{ fromJSON(vars.RUNS_ON || '"ubuntu-latest"') }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Clear what an earlier run left
+        run: bash "$GITHUB_WORKSPACE/scripts/ci/cleanup.sh"
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: ${{ runner.environment == 'github-hosted' }}
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: web-dist
+          path: web/dist
+      # The release build plus -tags e2epush: it may also send pushes to the
+      # tests' fake push service on loopback (internal/push/unsafe_e2e.go),
+      # and its message clock can be moved (internal/server/clock_e2e.go).
+      - name: Build the test binary
+        run: go build -trimpath -tags e2epush -o skirl-e2e ./cmd/skirl
+      - run: npm ci
+        working-directory: web
+      - name: Install Chromium
+        run: |
+          # GitHub's runners get Chromium's system libraries here; a
+          # self-hosted one has them installed once by its owner (CONTRIBUTING.md).
+          if [ "$RUNNER_ENVIRONMENT" = github-hosted ]; then npx playwright install --with-deps chromium; else npx playwright install chromium; fi
+        working-directory: web
+      - name: 375 repeats in two minutes, then 16 minutes of quiet, with the real rate limits on
+        run: npx playwright test --project=groups
+        working-directory: web
+        env:
+          SKIRL_BIN: ../skirl-e2e
+      # The run's numbers (e2e-results/groups.json: pushes per device, the
+      # last update's delay, the delivery lines, requests per minute), the
+      # HTML report and the test server's log.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: groups-results
+          path: web/e2e-results
+          if-no-files-found: warn
+          retention-days: 14
+      - name: Leave nothing behind
+        if: always()
+        run: bash "$GITHUB_WORKSPACE/scripts/ci/cleanup.sh" --check
+
   integrations:
     name: Integration snippets (curl, shell, Python, Apprise, Home Assistant's aiontfy, Uptime Kuma; Grafana, Alertmanager, Gitea, GitHub, GitLab, Wazuh's script)
     needs: web

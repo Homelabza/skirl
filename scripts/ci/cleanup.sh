@@ -66,7 +66,7 @@ $check || exit 0
 # Nothing of Skirl's may be left listening: the ports its jobs use.
 sleep 1
 left=0
-ports='80 443 8080 8099 18090 18091 18443 18480 18491 18520 18530 18531 18540 18550 18560 18570 18580 18581 18590 18600 18610 18611'
+ports='80 443 8080 8099 18090 18091 18443 18480 18491 18520 18530 18531 18540 18550 18560 18570 18580 18581 18590 18600 18610 18611 18612'
 listening=$(ss -ltnH 2>/dev/null | awk '{print $4}' | sed 's/.*://' | sort -un)
 for p in $ports; do
   if printf '%s\n' "$listening" | grep -qx "$p"; then
