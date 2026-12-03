@@ -26,10 +26,15 @@ const updates = `((SELECT count(*) FROM messages o WHERE o.topic_id = m.topic_id
 	+ (SELECT count(*) FROM messages o WHERE m.sequence_id != '' AND o.id = m.sequence_id
 	AND o.sequence_id = '' AND o.topic_id = m.topic_id AND o.seq < m.seq AND o.event = 'message' AND o.scheduled = 0))`
 
-// SequenceVersions lists a sequence's delivered, unexpired messages, newest first.
+// SequenceVersions lists a sequence's delivered, unexpired messages, newest
+// first, each with its group.
 func (s *SQLite) SequenceVersions(ctx context.Context, topicID int64, sequence string, now int64) ([]*Message, error) {
-	return s.query(ctx, `SELECT `+messageColumns+` FROM messages m JOIN topics t ON t.id = m.topic_id
+	ms, err := s.query(ctx, `SELECT `+messageColumns+` FROM messages m JOIN topics t ON t.id = m.topic_id
 		WHERE `+inSequence+` AND m.scheduled = 0 AND m.expires > $3 ORDER BY m.seq DESC`, args{topicID, sequence, now})
+	if err != nil {
+		return nil, err
+	}
+	return ms, fillGroups(ctx, s.reader, ms, now)
 }
 
 // DeleteSequence removes every message of a sequence, scheduled ones too,

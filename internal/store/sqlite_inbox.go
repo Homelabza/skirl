@@ -323,7 +323,7 @@ func (s *SQLite) MessageByID(ctx context.Context, workspaceID int64, id string, 
 	if len(ms) == 0 {
 		return nil, ErrNotFound
 	}
-	return ms[0], nil
+	return ms[0], fillGroups(ctx, s.reader, ms, now)
 }
 
 // defaultRead is the read state a message has without a mark.

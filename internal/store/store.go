@@ -142,6 +142,12 @@ type Message struct {
 	// nil for none. InsertMessage and DeliverScheduled set it; the reads
 	// that show messages fill it.
 	Group *Group
+	// GroupSender is who sent it, as repeats tell senders apart
+	// (SenderKey): the API sets it when it accepts a publish, and
+	// InsertMessage reads it. Never stored and never sent: a scheduled
+	// message's is read back from the owner of its own sequence when it
+	// is delivered.
+	GroupSender string
 }
 
 // Events of stored rows (ntfy's names).
