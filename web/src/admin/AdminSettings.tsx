@@ -12,8 +12,8 @@ import { DefaultsForm, LimitsForm } from './SettingsForms.tsx'
 import { HttpsForm } from './HttpsForm.tsx'
 import { SignInForm } from './SignInForm.tsx'
 import { SETTINGS_SECTIONS } from './settingsSections.ts'
-import { ErrorText } from '../components/ErrorText.tsx'
 import { settingsHelp } from '../help/entries.ts'
+import { QueryError } from '../components/QueryError.tsx'
 
 const FORMS: Record<string, ComponentType<{ s: ConsoleSettings }>> = {
   'topics-and-people': DefaultsForm,
@@ -36,7 +36,7 @@ export function AdminSettings() {
   return (
     <AdminPage title="Settings">
       <div className="diag-body settings-body">
-        {settings.isError && <p className="form-error"><ErrorText error={settings.error} /></p>}
+        <QueryError query={settings} />
         <SettingsList label="Settings">
           {SETTINGS_SECTIONS.map((s) => (
             <SettingsRow key={s.id} to={`/admin/settings/${s.id}`} title={s.title} what={s.what} now={settings.data ? s.now(settings.data) : undefined} />
@@ -74,7 +74,7 @@ export function AdminSettingsSection() {
   return (
     <AdminPage title={found.title} back={back} help={settingsHelp(`admin/${found.id}`)}>
       <div className="diag-body settings-body">
-        {settings.isError && <p className="form-error"><ErrorText error={settings.error} /></p>}
+        <QueryError query={settings} />
         {settings.data && <Form s={settings.data} />}
       </div>
     </AdminPage>

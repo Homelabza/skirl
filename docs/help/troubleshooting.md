@@ -125,7 +125,7 @@ A message that replaces an earlier one (the same sequence id) replaces its notif
 
 ## The inbox does not update by itself
 
-The app keeps a live connection to Skirl and shows new messages, read and unread, and other changes at once, on every device you have open. While that connection is cut, the app fetches what is on screen every 30 seconds instead, so changes show, but late; a tab hidden for more than a minute fetches again when you come back to it.
+The app keeps a live connection to Skirl and shows new messages, and read and unread, at once, on every device you have open; other changes (counts, devices, deliveries) within a few seconds, however many arrive ([When Skirl's pages meet the limit](rate-limits.md#when-skirls-pages-meet-the-limit)). A tab in the background asks for none of those until you come back to it. While that connection is cut, the app fetches what is on screen every 30 seconds instead, so changes show, but late; a tab hidden for more than a minute fetches again when you come back to it.
 
 Skirl ends the connection itself the moment something it relied on is taken away. When you lose a topic, the app takes it off its lists and connects again, once, without it. When your session ends (signed out elsewhere, disabled, a new password) or locks, it shows the sign-in screen and stops connecting until you sign in.
 

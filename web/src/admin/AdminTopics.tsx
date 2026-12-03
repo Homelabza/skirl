@@ -12,6 +12,7 @@ import { VISIBILITY_MEANS } from '../topic/topicLib.ts'
 import { AdminPage } from './AdminPage.tsx'
 import { plural } from './format.ts'
 import { ErrorText } from '../components/ErrorText.tsx'
+import { QueryError } from '../components/QueryError.tsx'
 
 const topicLink = (name: string, tab?: string) => `/topics/${encodeURIComponent(name)}${tab ? `?tab=${tab}` : ''}`
 
@@ -33,7 +34,7 @@ export function AdminTopics() {
     >
       <div className="diag-body">
         {adding && <NewTopic />}
-        {topics.isError && <p className="form-error"><ErrorText error={topics.error} /></p>}
+        <QueryError query={topics} />
         {topics.isSuccess && list.length === 0 && <p className="empty">No topics yet.</p>}
         {list.length > 0 && (
           <div className="table-wrap">

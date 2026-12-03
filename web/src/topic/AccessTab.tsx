@@ -8,6 +8,7 @@ import { Field } from '../components/Field.tsx'
 import { VISIBILITY } from '../lib/topics.ts'
 import { VISIBILITY_MEANS } from './topicLib.ts'
 import { ErrorText } from '../components/ErrorText.tsx'
+import { QueryError } from '../components/QueryError.tsx'
 
 const ORDER: Visibility[] = ['private', 'public_read', 'public_write', 'public']
 
@@ -61,7 +62,7 @@ export function AccessTab({ topic, me }: { topic: Topic; me: User }) {
         </h2>
         <p className="muted">Who can read this topic and send to it when signed in. Admins can always do both.</p>
         {access.isPending && <p className="muted">Loading…</p>}
-        {access.isError && <p className="form-error"><ErrorText error={access.error} /></p>}
+        <QueryError query={access} />
         {access.data && <GrantTable topic={topic.name} rows={access.data} />}
         <AddPerson topic={topic.name} admin={me.role === 'admin'} existing={access.data ?? []} />
       </section>

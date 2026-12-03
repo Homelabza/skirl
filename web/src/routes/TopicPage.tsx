@@ -13,6 +13,7 @@ import { MessageList } from '../components/MessageList.tsx'
 import { MessageRow } from '../components/MessageRow.tsx'
 import { ScheduledList } from '../components/ScheduledList.tsx'
 import { TopicPushControls } from '../components/TopicPushControls.tsx'
+import { errorText } from '../lib/errors.ts'
 import { formatTime } from '../lib/time.ts'
 import { useTitle } from '../lib/title.ts'
 import { VISIBILITY } from '../lib/topics.ts'
@@ -44,12 +45,13 @@ export function TopicPage() {
       </p>
     )
   }
-  if (topic.isError) {
-    const denied = topic.error instanceof ApiError && (topic.error.status === 403 || topic.error.status === 404)
+  const denied = topic.error instanceof ApiError && (topic.error.status === 403 || topic.error.status === 404)
+  // A refresh that failed keeps the page; gone or no longer allowed does not.
+  if (topic.data === undefined || denied) {
     return (
       <div className="page-message">
         <h1 className="page-title mono-title">{name}</h1>
-        <p className="muted">{denied ? 'This topic does not exist, or you cannot use it.' : 'The topic could not be loaded.'}</p>
+        <p className="muted">{denied ? 'This topic does not exist, or you cannot use it.' : <>The topic could not be loaded. {errorText(topic.error)}</>}</p>
         <Link to="/topics">All topics</Link>
       </div>
     )

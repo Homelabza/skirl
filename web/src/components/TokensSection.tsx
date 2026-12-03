@@ -10,6 +10,7 @@ import { useNow } from '../lib/useNow.ts'
 import { CopyButton } from './CopyButton.tsx'
 import { Field } from './Field.tsx'
 import { ErrorText } from './ErrorText.tsx'
+import { QueryError } from './QueryError.tsx'
 
 const EXPIRY: [string, string][] = [
   ['', 'Never'],
@@ -63,7 +64,7 @@ export function TokensSection({ ownPage = false }: { ownPage?: boolean }) {
         )}
       </p>
       {secret && <SecretOnce token={secret} onDone={() => setSecret(null)} />}
-      {tokens.isError && <p className="form-error"><ErrorText error={tokens.error} /></p>}
+      <QueryError query={tokens} />
       {tokens.isSuccess && live.length === 0 && <p className="empty">No tokens yet.</p>}
       {live.length > 0 && (
         <ul className="token-list">

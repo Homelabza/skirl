@@ -4,6 +4,7 @@ import { Link, NavLink, Outlet } from 'react-router'
 import { ApiError } from '../api/client.ts'
 import { useEventStream } from '../api/events.ts'
 import { useMe } from '../api/queries.ts'
+import { LimitNotice } from '../components/LimitNotice.tsx'
 import { ThemeSwitch } from '../components/ThemeSwitch.tsx'
 import { Wordmark } from '../components/Wordmark.tsx'
 import { useClientReport } from '../push/useClientReport.ts'
@@ -29,7 +30,8 @@ export function AdminShell() {
   useClientReport()
   const count = useAdminCount(admin)
   if (me.isPending || (me.error instanceof ApiError && me.error.status === 401)) return <Loading />
-  if (me.isError) {
+  // A refresh that failed keeps the page: only a first load that failed is shown.
+  if (me.data === undefined) {
     return (
       <main className="center-message">
         <p role="alert">The server did not answer. Reload the page to try again.</p>
@@ -75,6 +77,7 @@ export function AdminShell() {
         </div>
       </nav>
       <main id="main" className="admin-main" tabIndex={-1}>
+        <LimitNotice />
         <Outlet context={me.data} />
       </main>
     </div>

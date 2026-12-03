@@ -14,6 +14,7 @@ import { devicesText, plural } from './format.ts'
 import { activeAdmins, generatePassword } from './people.ts'
 import { PersonPanel } from './PersonPanel.tsx'
 import { ErrorText } from '../components/ErrorText.tsx'
+import { QueryError } from '../components/QueryError.tsx'
 
 /** Admin → People. */
 export function People() {
@@ -36,7 +37,7 @@ export function People() {
     >
       <div className="diag-body">
         {adding && <AddPerson onDone={() => setAdding(false)} />}
-        {people.isError && <p className="form-error"><ErrorText error={people.error} /></p>}
+        <QueryError query={people} />
         {people.isPending && <p className="muted">Loading…</p>}
         {list.length > 0 && (
           <div className="table-wrap">

@@ -75,7 +75,7 @@ describe('Check this device: the run', () => {
     const { last } = await run(env({ pushKey: async () => Promise.reject(new ApiError(503, 50390, 'Push notifications are off on this server.', null)) }))
     expect(last.subscription).toEqual({ state: 'error', text: 'Push notifications are off on this server.' })
     const offline = await run(env({ devices: async () => Promise.reject(new TypeError('Failed to fetch')) }))
-    expect(offline.last.subscription).toEqual({ state: 'error', text: 'Something went wrong. Check the connection and try again.' })
+    expect(offline.last.subscription).toEqual({ state: 'error', text: 'The server did not answer. Check the connection and try again.' })
   })
 
   it('updates a worker older than the server, and says so', async () => {
@@ -112,7 +112,7 @@ describe('Check this device: the run', () => {
 
   it("says the server's answer when the test could not be sent", async () => {
     const { last } = await run(env({ sendTest: async () => Promise.reject(new ApiError(429, 42901, 'too many', 40)) }))
-    expect(last.test).toEqual({ state: 'error', at: 5000, text: 'Too many requests. Try again in 40 seconds.' })
+    expect(last.test).toEqual({ state: 'error', at: 5000, text: 'The server is limiting requests for a moment. Try again in 40 seconds.' })
   })
 })
 

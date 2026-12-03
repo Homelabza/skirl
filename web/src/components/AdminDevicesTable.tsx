@@ -11,6 +11,7 @@ import { lastErrorText } from '../push/handler.ts'
 import type { TestFact } from '../push/selfTest.ts'
 import { CopyButton } from './CopyButton.tsx'
 import { History } from './DevicesList.tsx'
+import { QueryError } from './QueryError.tsx'
 import { StatusIcon } from './StatusIcon.tsx'
 
 // Loaded when an admin sends a test, not with the page.
@@ -57,6 +58,7 @@ export function AdminDevicesTable({ installLink }: { installLink: string }) {
         </h2>
         <span className="muted small">{countLine(d)}</span>
       </div>
+      <QueryError query={devices} />
       <div className="table-wrap">
         <table className="diag-table data-table">
           <thead>
