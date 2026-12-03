@@ -81,11 +81,11 @@ func unread(t *testing.T, hs *harness, sess map[string]string, topic string) flo
 
 // 375 repeats: one row with count 375 and the newest text; every one
 // found by search, opened and deleted on its own; unread counts the group
-// once; opening it marks all read; the stream says so.
+// once; opening it marks all read (TestAGroupOnTheStream: what the
+// stream says).
 func TestRepeatsInTheApp(t *testing.T) {
 	hs := newHarness(t)
 	admin := hs.adminSession()
-	srv := hs.serve()
 	hs.publish("alerts", "nas01 disk full", nil)
 	if rec := hs.api(http.MethodPut, "/api/v1/topics/alerts/subscription", "", admin); rec.Code != 200 {
 		t.Fatalf("subscribe: %d %s", rec.Code, rec.Body)
@@ -93,21 +93,7 @@ func TestRepeatsInTheApp(t *testing.T) {
 	if rec := hs.api(http.MethodPost, "/api/v1/messages/read-all", `{"topic":"alerts","through":1000000}`, admin); rec.Code != 204 {
 		t.Fatalf("read all: %d", rec.Code)
 	}
-	ev := hs.openEvents(srv, admin)
-	ev.expect(eventHello, "")
 	ids := hs.wazuh("alerts")
-	// The stream's message events carry the group as it is then.
-	var last map[string]any
-	for range 375 {
-		r := ev.next()
-		if r.event != eventMessage {
-			t.Fatalf("event %s %s", r.event, r.data)
-		}
-		last = decode(t, []byte(r.data))
-	}
-	if g, _ := last["group"].(map[string]any); g == nil || g["count"] != float64(375) || last["id"] != ids[374] {
-		t.Fatalf("the last message event: %v", last)
-	}
 
 	rows := hs.groupedList(admin, "/api/v1/messages?topic=alerts")
 	if len(rows.Messages) != 2 {
@@ -146,7 +132,6 @@ func TestRepeatsInTheApp(t *testing.T) {
 	if rec := hs.api(http.MethodPost, "/api/v1/messages/"+ids[3]+"/group/read", "", admin); rec.Code != 204 {
 		t.Fatalf("group read: %d %s", rec.Code, rec.Body)
 	}
-	ev.expect(eventRead, `{"read":true,"group":`+strconv.FormatInt(group, 10)+`}`)
 	for _, m := range hs.all(admin, "/api/v1/messages/"+ids[3]+"/group?limit=100").Messages {
 		if !m.Read {
 			t.Fatalf("%s still unread", m.ID)
@@ -158,7 +143,6 @@ func TestRepeatsInTheApp(t *testing.T) {
 	if rec := hs.api(http.MethodPost, "/api/v1/messages/"+ids[3]+"/group/unread", "", admin); rec.Code != 204 {
 		t.Fatalf("group unread: %d", rec.Code)
 	}
-	ev.expect(eventRead, `{"read":false,"group":`)
 	if n := unread(t, hs, admin, "alerts"); n != 1 {
 		t.Fatalf("unread %v after marking the group unread", n)
 	}
@@ -213,4 +197,34 @@ func TestAGroupIsReadByThoseWhoMayReadItsTopic(t *testing.T) {
 	if n := unread(t, hs, admin, "alerts"); n != before || n != 2 {
 		t.Fatalf("the admin's unread %v, was %v: ann's reading changed it", n, before)
 	}
+}
+
+// The stream's message events carry each repeat's group as it is then;
+// marking the group read or unread is one read event naming it.
+func TestAGroupOnTheStream(t *testing.T) {
+	hs := newHarness(t)
+	admin := hs.adminSession()
+	srv := hs.serve()
+	hs.publish("alerts", "made", nil)
+	ev := hs.openEvents(srv, admin)
+	ev.expect(eventHello, "")
+	var ids []string
+	for i := range 5 {
+		ids = append(ids, hs.alert("alerts", fmt.Sprintf("File /etc/f%d modified", i), nil))
+		r := ev.next()
+		m := decode(t, []byte(r.data))
+		g, _ := m["group"].(map[string]any)
+		if r.event != eventMessage || m["id"] != ids[i] || g == nil || g["count"] != float64(i+1) {
+			t.Fatalf("event %d: %s %s", i, r.event, r.data)
+		}
+	}
+	group := hs.groupOf(ids[0])
+	if rec := hs.api(http.MethodPost, "/api/v1/messages/"+ids[2]+"/group/read", "", admin); rec.Code != 204 {
+		t.Fatalf("group read: %d %s", rec.Code, rec.Body)
+	}
+	ev.expect(eventRead, `{"read":true,"group":`+strconv.FormatInt(group, 10)+`}`)
+	if rec := hs.api(http.MethodPost, "/api/v1/messages/"+ids[2]+"/group/unread", "", admin); rec.Code != 204 {
+		t.Fatalf("group unread: %d", rec.Code)
+	}
+	ev.expect(eventRead, `{"read":false,"group":`+strconv.FormatInt(group, 10)+`}`)
 }

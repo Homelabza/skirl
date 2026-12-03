@@ -2,6 +2,7 @@
 # times (make race-streams), so a 1-in-hundreds failure shows before a
 # review. TestStreamTestsAreListed keeps this list complete.
 TestAFailingCheckThatPassesLaterClearsByItself
+TestAGroupOnTheStream
 TestAStreamOpenedWhileAMessageWaitsReceivesItWhenDue
 TestAdminWaitsForAMissingTopic
 TestAnAdminHearsEachChangeOnce
