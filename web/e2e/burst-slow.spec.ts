@@ -21,7 +21,11 @@ const COUNT = 90
 const OPEN_EVERY = 10
 /** As the fast run's (e2e/burst.spec.ts). */
 const BOUND = 120
-/** The allowance never drains: its lowest level stays above this. */
+/**
+ * The allowance never drains: the lowest level of each of the person's
+ * two (the app's reads, judged for the pages; the other, for the sender)
+ * stays at or above this.
+ */
 const FLOOR = PERSON.burst / 2
 
 test.setTimeout(900_000)
@@ -56,8 +60,9 @@ test('nine messages a minute for ten minutes: the allowance never drains', async
     if (late.length > 0) failed.push(`${late.length} times a page did not show the newest message within 5 s: ${JSON.stringify(late.slice(0, 10))}`)
     await expect.poll(() => run.receipts.posted, { timeout: 10_000 }).toBeGreaterThanOrEqual(messages * 4)
     const f = await findings(run, 'burst-slow', [...pages, opener], start, run.rec.now(), BOUND, 10_000)
-    const lowest = f.numbers.lowest as number
-    if (lowest < FLOOR) failed.push(`the person's allowance fell to ${lowest} of ${PERSON.burst}`)
+    const lowest = f.numbers.lowest as { reads: number; other: number }
+    if (lowest.reads < FLOOR) failed.push(`the app's reads allowance fell to ${lowest.reads} of ${PERSON.burst}`)
+    if (lowest.other < FLOOR) failed.push(`the person's other allowance (the sends) fell to ${lowest.other} of ${PERSON.burst}`)
     const slowest = Math.max(0, ...shownMs)
     report('burst-slow', { messages, refusedSends, openings, late: late.length, slowestShownMs: slowest, ...f.numbers })
     expect([...failed, ...f.failed]).toEqual([])

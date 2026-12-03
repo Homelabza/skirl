@@ -26,8 +26,14 @@ import { SETUP_HEADERS } from './setupToken.ts'
 
 /**
  * A signed-in person's allowance (internal/ratelimit, DefaultConfig,
- * Authenticated): 600 at once, one back every 500 ms. Counted per person,
- * across every tab, device and token, sends included.
+ * Authenticated): 600 at once, one back every 500 ms, counted per person
+ * across every tab, device and token. Up to 1.0.0-rc.5 it was the only one,
+ * sends included. From RC6 a person has a second with the same numbers
+ * for the app's reads (ratelimit.AllowAppRead, internal/api/requests.go
+ * appRead: GET or HEAD on /api/v1 with a live session cookie and no token,
+ * the event stream included); the app's writes, tokens, passwords and the
+ * ntfy routes stay in the first. The levels are worked out both ways: as
+ * one allowance (rc.5's rule) and as the two (RC6's).
  */
 export const PERSON = { burst: 600, everyMs: 500 }
 
@@ -118,8 +124,11 @@ export type Level = { at: number; level: number; refused: number }
 /**
  * The level of an allowance (burst at once, one back every everyMs) fed
  * these requests, as golang.org/x/time/rate fills it: continuously, up to
- * the burst; each answered request takes one, a 429 nothing. Sampled from
- * 0 to until every every ms.
+ * the burst; each answered request takes one, a 429 nothing. A 499 (a
+ * request its browser cancelled) takes one too: the server charges one
+ * cancelled after its credentials were read, not one before, and the log
+ * cannot tell them apart, so the level is never above the server's.
+ * Sampled from 0 to until every every ms.
  */
 export function levels(reqs: { at: number; status: number }[], until: number, every: number, cfg = PERSON): Level[] {
   const mine = [...reqs].sort((a, b) => a.at - b.at)
@@ -177,12 +186,23 @@ export function personsLine(l: Logged): boolean {
  * The person's requests by the server's log, each at its start (a line is
  * written when the request ends: a stream's at its close), in ms since t0.
  * The log, not the browsers' counts: a request the app cancels has
- * still reached the server and been answered.
+ * still reached the server and been answered. read: one RC6 counts
+ * against the app's reads (every /api/v1 request here is made with a
+ * session; the sender uses only the topic's ntfy route).
  */
 export const personsRequests = (name: string, t0: number) =>
   serverLog(name)
     .filter(personsLine)
-    .map((l) => ({ at: l.at - l.ms - t0, status: l.status }))
+    .map((l) => ({ at: l.at - l.ms - t0, status: l.status, read: l.path.startsWith('/api/v1/') && (l.method === 'GET' || l.method === 'HEAD') }))
+
+/** The allowances' levels: as one (rc.5) and as RC6's two, the app's reads and the rest. */
+export function allowances(name: string, t0: number, until: number, every: number) {
+  const all = personsRequests(name, t0)
+  const one = levels(all, until, every)
+  const reads = levels(all.filter((r) => r.read), until, every)
+  const other = levels(all.filter((r) => !r.read), until, every)
+  return one.map((l, i) => ({ at: l.at, one: l.level, reads: reads[i].level, other: other[i].level, refused: l.refused }))
+}
 
 /** The person's server: a Skirl with rate limits on, the first admin, a topic, a token and four devices confirming. */
 export type Run = {
@@ -357,7 +377,7 @@ export async function openPages(browser: Browser, run: Run): Promise<{ pages: Cl
   return { pages, opener }
 }
 
-/** The person's allowance now, by the server's log. */
+/** The person's allowance now, by the server's log, counted as one (so both of RC6's are full too). */
 export const level = (run: Run) => levels(personsRequests(run.name, run.rec.t0), run.rec.now(), 1000).at(-1)?.level ?? PERSON.burst
 
 /** What the run measured, and what it failed. */
@@ -386,9 +406,10 @@ export async function findings(run: Run, name: string, clients: Client[], start:
     if (counts.some((n) => n > bound)) failed.push(`${c.name} made ${Math.max(...counts)} requests in a minute, over ${bound}`)
     if (c.problems.length > 0) failed.push(`${c.name}: console errors: ${c.problems.slice(0, 5).join(' | ')}`)
   }
-  const samples = levels(personsRequests(name, run.rec.t0), end, sampleMs)
+  const samples = allowances(name, run.rec.t0, end, sampleMs)
     .filter((l) => l.at >= start - sampleMs)
-    .map((l) => ({ s: Math.round((l.at - start) / 1000), level: l.level, refused: l.refused }))
+    .map(({ at, ...l }) => ({ s: Math.round((at - start) / 1000), ...l }))
+  const low = (k: 'one' | 'reads' | 'other') => Math.min(...samples.map((l) => l[k]))
   const numbers = {
     personRefusedByServer: byPath,
     addressRefusedByServer: logged.filter((l) => l.status === 429 && !personsLine(l)).length,
@@ -397,7 +418,7 @@ export async function findings(run: Run, name: string, clients: Client[], start:
     perClientPerMinute: minutes,
     bound,
     allowance: samples,
-    lowest: Math.min(...samples.map((l) => l.level)),
+    lowest: { one: low('one'), reads: low('reads'), other: low('other') },
   }
   return { numbers, failed }
 }
