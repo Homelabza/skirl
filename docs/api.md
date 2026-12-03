@@ -88,12 +88,30 @@ report (a number of the files' own: only Skirl's Wazuh integration says one,
 and it is left out when they say none) and the times are to within five
 minutes. A topic no template posts to has none.
 
+Whoever may read the topic, or runs it, also sees `grouping`: `{"repeats":
+true, "quiet_minutes": 15}`, whether it groups repeats and how long a group
+stays open after its last message (5 to 60 minutes). `PATCH
+/api/v1/topics/{name}` takes it, either field alone, with the rights of
+`retention_days`; a quiet time outside 5 to 60 is 400 (40099). `GET
+/api/v1/topics/{name}` adds `grouping_24h`: `{"repeats": 374, "saved":
+1496}`, the messages of the last 24 hours that joined a group and the
+alerts that spared devices; on every device for those who run the topic,
+on your own for anyone else. `GET /api/v1/admin/overview` has the same for
+the whole server, and the defaults of `/api/v1/admin/settings` a
+`grouping` for new topics.
+
 **Message** (`GET /api/v1/messages`, `GET /api/v1/messages/{id}`): ntfy's
 message, plus `seq` (the inbox's order and cursor), `read`, and `updates`
 (how many earlier versions an updated message has). `GET
 /api/v1/messages/{id}` and the scheduled list add `can_delete`: whether you
 may delete (or cancel) it, which only its sender (the token or person that
-sent it), the topic's managers and admins may.
+sent it), the topic's managers and admins may. A message in a group of
+repeats (the same title, or the same text without one, at the same
+priority from the same sender, while the group is open) has `group`:
+`{"seq": 4100, "count": 375, "first": 1795660000, "last": 1795662250}`, the
+group's name (the seq of its first message), how many of its messages are
+still stored and the times of the oldest and newest. Only this API sends
+it: the ntfy routes deliver every message as ntfy does.
 
 ```json
 {"id": "hL8eRu7zKp2Q", "time": 1795669999, "expires": 1798261999, "event": "message",
@@ -114,7 +132,13 @@ more than the newest 10,000 matches in your topics and stops after 2 seconds;
 when it stops there, the answer also has `"cut_short": true`, and `next` (if
 set) goes on where it stopped. One person runs one search at a time and the
 server two at once; a search that cannot start within 2 seconds is refused
-(429, code 42991).
+(429, code 42991). A list shows a group of repeats as one row, its newest
+message, and counts it once in `unread`; a search shows every match.
+`GET /api/v1/messages/{id}/group` lists every message of the message's
+group, newest first, with `limit` and `before` as above (the message alone
+if it is in none); `POST /api/v1/messages/{id}/group/read` and
+`/group/unread` mark all of them for you. They answer as `GET
+/api/v1/messages/{id}` does when you may not read the topic.
 
 **Token** (`GET /api/v1/tokens`): masked. The secret is `token`, present only
 in the answer to `POST /api/v1/tokens` and `POST /api/v1/tokens/{id}/rotate`.
@@ -153,7 +177,8 @@ subscription gone).
 
 **Events** (`GET /api/v1/events`): server-sent events for the signed-in user:
 `hello` first, then `message` (a new or updated message), `read` (read state
-changed, here or in another tab), `topics` (the topic list changed),
+changed, here or in another tab: one message's `id`, a group's `group`, or
+a topic's `through`), `topics` (the topic list changed),
 `message_clear` and `message_delete`, each with its object as `data`; and
 `changed`, `{"what": "tokens"}` (with `"topic"` for a topic's own lists), which
 says that something shown elsewhere changed, never what: `people`, `tokens`,
