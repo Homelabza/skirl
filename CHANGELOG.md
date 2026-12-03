@@ -15,6 +15,64 @@ file, and sets itself up from the browser.
 
 How to install it is at the end of these notes: [Installing](#installing).
 
+### Upgrading from 1.0.0-rc.5
+
+1.0.0-rc.6 has no new features, and nothing a sender or a subscriber
+relies on changes: the ntfy routes' limits and answers are as they were.
+Upgrade as usual ([Upgrading](docs/help/upgrading.md)); nothing needs
+doing. Once it runs, reload Skirl where it is open (each tab and
+installed app shows **New version of Skirl**): one opened before the
+upgrade refreshes the old way until then. What you will notice:
+
+- **Pages stay usable during a burst of messages.** A burst of alerts used
+  to make the app refuse its own person: every delivery and every
+  confirmation made each open page ask for its lists again at once, until
+  the person's allowance of requests was gone and pages answered "Messages
+  could not be loaded". Now messages still arrive one by one and show at
+  once, and everything else a page shows is asked for at most every 2 to
+  3 seconds per list while changes keep coming, and once more after the
+  last, so a page is a few seconds behind at most; a tab in the
+  background asks for nothing until it is shown. At ten messages a second,
+  an admin's Diagnostics or Overview page asked about 620 times a minute;
+  it now asks about 65.
+- **A clear line instead of "could not be loaded".** If the server does
+  limit requests, a page keeps what it shows, with one line at its top:
+  **Not up to date: the server is limiting requests for a moment. This
+  page catches up by itself in …** It never asks again before the
+  server's `Retry-After`, and what you open, press or save goes first. A
+  page opened meanwhile says it loads by itself, and does. A list whose
+  refresh failed for another reason keeps what it had, marked **Not up to
+  date**, with why and **Try again**.
+- **Skirl's pages have an allowance of their own.** What a signed-in
+  browser asks for only to show it counts against an allowance of its
+  own, the same size as the one for everything else you do: a script
+  sending with your own token, however fast, no longer stops your pages
+  loading, and your open tabs never hold your scripts back. A token or a
+  password never counts there, and more tabs or sessions add nothing
+  ([Rate limits](docs/help/rate-limits.md#who-counts-as-one-sender)).
+- **Confirmations are not refused in a burst.** A phone's or browser's
+  confirmation that a notification arrived is not counted against the
+  request limit while Skirl waits for it. Four phones behind one router,
+  or one phone during a fast burst, had theirs refused and lost, and their
+  notifications stayed "not confirmed yet". A confirmation sent again, or
+  with a made-up code, still counts.
+- **Admin → Diagnostics says when requests are refused**: a new check on
+  the Live connection card, "No request was refused in the last hour", or
+  how many were, whose (Skirl's pages, a token, a password or an address)
+  and what to do ([Diagnostics](docs/help/diagnostics.md)).
+- **An admin's pages hear each change once**, not once as the person and
+  once as an admin.
+- **The log**: a request its browser cancelled (as the app does with a
+  refresh it no longer needs) is logged with status 499, not 500, and
+  counts against nobody's allowance.
+- **Templates on a 32-bit system** (the linux/arm/v7 image and archive): a
+  whole number beyond the 32-bit range written in a template, such as
+  `durationRound (add 3600000000000)`, renders as on the 64-bit builds
+  (`60m`); before, the publish was refused (40045).
+- **Templates: `untilStep` and `seq`** with an end near the largest whole
+  number (beyond 2147483647 on a 32-bit system) counted on without end
+  and could take all the server's memory; they now stop there.
+
 ### Upgrading from 1.0.0-rc.4
 
 1.0.0-rc.5 has no new features, and nothing a sender or a subscriber
