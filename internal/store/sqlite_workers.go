@@ -85,6 +85,18 @@ func (s *SQLite) ReceiveDelivery(ctx context.Context, receiptHash string, now in
 	return userID, tx.Commit()
 }
 
+// AwaitedReceipt is one read by the receipt hash's unique index, on the
+// reader (the request limit asks it first, for every receipt; RC6).
+func (s *SQLite) AwaitedReceipt(ctx context.Context, receiptHash string) (receipt, report bool, err error) {
+	err = s.reader.QueryRowContext(ctx, `SELECT l.status IN ('queued', 'sent', 'failed'), dh.delivery_id IS NULL
+		FROM deliveries l LEFT JOIN delivery_handlers dh ON dh.delivery_id = l.id WHERE l.receipt_hash = $1`,
+		receiptHash).Scan(&receipt, &report)
+	if errors.Is(err, sql.ErrNoRows) {
+		return false, false, nil
+	}
+	return receipt, report, err
+}
+
 // HandlerFailed keeps a failed step of the push handler on the delivery
 // with this receipt hash and on its device.
 func (s *SQLite) HandlerFailed(ctx context.Context, receiptHash string, e WorkerError, build string) (int64, error) {

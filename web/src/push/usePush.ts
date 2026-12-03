@@ -85,7 +85,8 @@ export type PushStatus = {
 export function usePush(): PushStatus {
   const qc = useQueryClient()
   const l = useSyncExternalStore(subscribe, () => local)
-  const devices = useDevices()
+  // Only this browser's row matters here: refetched at the slower pace (api/spacing.ts).
+  const devices = useDevices(true, true)
   useEffect(() => {
     if (!l.loaded) void refreshLocal()
   }, [l.loaded])
@@ -131,7 +132,8 @@ export function usePush(): PushStatus {
 export function usePushSync(user: User) {
   const done = useRef(false)
   const qc = useQueryClient()
-  const devices = useDevices()
+  // Only this browser's row matters here: refetched at the slower pace (api/spacing.ts).
+  const devices = useDevices(true, true)
   const l = useSyncExternalStore(subscribe, () => local)
   // Whenever the server says so: at start, and when the devices are read again.
   const old = !!l.endpointHash && !!devices.data?.find((d) => d.endpoint_hash === l.endpointHash)?.needs_update

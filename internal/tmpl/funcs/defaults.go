@@ -5,7 +5,9 @@
 // ntfy; every value they encode must pass CheckPrintable; toPrettyJSON is
 // bounded; deepCopy (copystructure) is left out; the JSON functions run on a
 // Meter (meter.go), so each counts what it makes before making it, and
-// fromJSON decodes at most fromJSONValues values.
+// fromJSON decodes at most fromJSONValues values; a number written in a
+// template beyond a 32-bit int (gotext.WideInt) is an int to typeOf and
+// kindOf, as it is on 64 bits.
 //
 // Copyright (C) 2013-2020 Masterminds
 
@@ -18,6 +20,8 @@ import (
 	"fmt"
 	"reflect"
 	"strings"
+
+	"github.com/homelabza/skirl/internal/tmpl/gotext"
 )
 
 // defaultValue is default: given[0] unless it is missing or empty, then d.
@@ -293,8 +297,20 @@ func typeIsLike(target string, src any) bool {
 	return target == t || "*"+target == t
 }
 
-func typeOf(src any) string { return fmt.Sprintf("%T", src) }
+// typeOf names src's Go type; a WideInt is the int it is on 64 bits.
+func typeOf(src any) string {
+	if _, ok := src.(gotext.WideInt); ok {
+		return "int"
+	}
+	return fmt.Sprintf("%T", src)
+}
 
 func kindIs(target string, src any) bool { return target == kindOf(src) }
 
-func kindOf(src any) string { return reflect.ValueOf(src).Kind().String() }
+// kindOf names src's kind; a WideInt's is int, as on 64 bits.
+func kindOf(src any) string {
+	if _, ok := src.(gotext.WideInt); ok {
+		return "int"
+	}
+	return reflect.ValueOf(src).Kind().String()
+}

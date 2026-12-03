@@ -45,7 +45,7 @@ export function Help() {
   // Overview and ntfy's /v1/version give it (never to a signed-out visitor
   // or a token).
   const user = useOutletContext<User | undefined>()
-  const overview = useOverview(user?.role === 'admin')
+  const overview = useOverview(user?.role === 'admin', true)
   const version = user?.role === 'admin' ? overview.data?.version : undefined
 
   useEffect(() => {

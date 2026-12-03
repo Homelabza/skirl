@@ -19,7 +19,11 @@
 //     beyond the list however many bits it has (Go's check looked at the low
 //     32, so index 4294967297 was index 1), and a number written in the
 //     template for an int argument is held to int's range instead of keeping
-//     its low bits, as Skirl's own functions hold theirs (funcs.toInt).
+//     its low bits, as Skirl's own functions hold theirs (funcs.toInt). A
+//     number written in the template that is an int on 64 bits but not on 32
+//     (Go refused it there, "overflows int") is a WideInt, which Skirl's
+//     functions treat as that int, so a template renders as it does on 64
+//     bits.
 //
 // The same approach as ntfy v2.38.2's template/gotext (which has the first
 // two); the changes here are written for Skirl. Each is an exact text
@@ -94,6 +98,9 @@ var changes = map[string][]change{
 			"\t\tom := fmtsort.SortCheck(val, s.checkStop) // skirl: a long sort stops at the deadline too\n"},
 		{"\t\tvalue := reflect.New(typ).Elem()\n\t\tvalue.SetInt(n.Int64)\n",
 			"\t\tvalue := reflect.New(typ).Elem()\n\t\tvalue.SetInt(fitInt(typ, n.Int64)) // skirl: held to typ's range, not its low bits\n"},
+		{"\t\tn := int(constant.Int64)\n\t\tif int64(n) != constant.Int64 {\n\t\t\ts.errorf(\"%s overflows int\", constant.Text)\n\t\t}\n",
+			"\t\tn := int(constant.Int64)\n\t\tif int64(n) != constant.Int64 { // skirl: only where int is 32 bits\n" +
+				"\t\t\treturn reflect.ValueOf(WideInt(constant.Int64))\n\t\t}\n"},
 		{"func (s *state) printValue(n parse.Node, v reflect.Value) {\n\ts.at(n)\n",
 			"func (s *state) printValue(n parse.Node, v reflect.Value) {\n\ts.at(n)\n" +
 				"\tif s.tmpl.option.emptyMissing && missingOrNil(v) { // skirl\n\t\treturn\n\t}\n"},
@@ -120,6 +127,14 @@ var changes = map[string][]change{
 				"\tif typ.Bits() == 64 {\n\t\treturn x\n\t}\n" +
 				"\thi := int64(1)<<(typ.Bits()-1) - 1\n" +
 				"\treturn min(max(x, -hi-1), hi)\n}\n\n" +
+				"// WideInt is a whole number written in a template where any value is\n" +
+				"// taken, or as a value of its own, that is an int on a 64-bit build but\n" +
+				"// beyond a 32-bit build's int (linux/arm/v7), which Go refused (\"overflows\n" +
+				"// int\"). Skirl's functions treat it as that int: they read its value as a\n" +
+				"// number, and one that tells an int from an int64 by its type (date,\n" +
+				"// durationRound, typeOf, has) takes it for an int. A 64-bit build never\n" +
+				"// makes one. (skirl)\n" +
+				"type WideInt int64\n\n" +
 				"// ExecuteTemplate applies the template associated with t that has the given name"},
 	},
 	"funcs.go": {

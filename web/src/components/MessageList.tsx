@@ -10,6 +10,7 @@ import { useNow } from '../lib/useNow.ts'
 import { ErrorText } from './ErrorText.tsx'
 import { LearnMore } from './LearnMore.tsx'
 import { MessageRow } from './MessageRow.tsx'
+import { QueryError } from './QueryError.tsx'
 
 type Props = {
   filter: MessageFilter
@@ -73,7 +74,9 @@ export function MessageList({ filter, showTopic = true, words, empty, initiallyE
       </p>
     )
   }
-  if (q.isError) {
+  // A refresh that failed keeps the list (QueryError says it is not up to
+  // date below); only a first load that failed has nothing to show.
+  if (q.isError && q.data === undefined) {
     // A search the server refused says why; trying again would not help.
     if (q.error instanceof ApiError && q.error.code === 40098) {
       return (
@@ -90,14 +93,19 @@ export function MessageList({ filter, showTopic = true, words, empty, initiallyE
         </p>
       )
     }
+    // What happened, in words (lib/errors.ts): the server did not answer, or why it refused.
     return (
       <p className="list-status" role="alert">
-        Messages could not be loaded. <button type="button" className="btn btn-ghost btn-small" onClick={() => void q.refetch()}>Try again</button>
+        Messages could not be loaded. <ErrorText error={q.error} />{' '}
+        <button type="button" className="btn btn-ghost btn-small" onClick={() => void q.refetch()}>
+          Try again
+        </button>
       </p>
     )
   }
   return (
     <div className="message-list">
+      <QueryError query={q} />
       {before?.(expanded, toggle, now)}
       {messages.length === 0 && empty}
       {groups.map((g) => (

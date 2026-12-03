@@ -26,7 +26,7 @@ export function Versions({ message: m, now }: { message: Message; now: Date }) {
         <div id={id}>
           {versions.isPending ? (
             <p className="muted small">Loading…</p>
-          ) : versions.isError ? (
+          ) : versions.data === undefined ? (
             <p className="form-error"><ErrorText error={versions.error} /></p>
           ) : earlier.length === 0 ? (
             <p className="muted small">The earlier versions have expired.</p>

@@ -217,8 +217,15 @@ func tooMany(e *apiError, retryAfter time.Duration) error {
 	return &limited{apiError: e, retryAfter: retryAfter}
 }
 
+// statusClientGone is the status of a request whose client went away
+// before it was answered (as nginx logs it): nobody reads the answer, and
+// it is no server error. A browser cancels a fetch it no longer needs,
+// such as a list's refetch when the list changes again (RC6).
+const statusClientGone = 499
+
 // writeError writes err as an ntfy-shaped error. Anything that is not an
-// apiError is logged and reported as a 500 without detail. 429s carry
+// apiError is logged and reported as a 500 without detail, or, when the
+// client has gone, as statusClientGone with no body. 429s carry
 // Retry-After, as ntfy's do.
 func writeError(w http.ResponseWriter, log *slog.Logger, r *http.Request, err error) {
 	var lim *limited
@@ -234,9 +241,10 @@ func writeError(w http.ResponseWriter, log *slog.Logger, r *http.Request, err er
 		// needs) is not a server error.
 		if r.Context().Err() != nil {
 			log.Debug("request ended by the client", "method", r.Method, "path", logPath(r), "err", err)
-		} else {
-			log.Error("request failed", "method", r.Method, "path", logPath(r), "err", err)
+			w.WriteHeader(statusClientGone)
+			return
 		}
+		log.Error("request failed", "method", r.Method, "path", logPath(r), "err", err)
 		ae = errInternal
 	}
 	writeJSON(w, ae.HTTP, ae)

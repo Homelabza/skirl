@@ -43,11 +43,14 @@ type User struct {
 type Event struct {
 	Name string
 	Data any
-	// Admins: only admins' streams pass it on; Topic: only the streams of
-	// users who may read that topic. The stream applies both (it knows its
-	// caller); the hub delivers to every matching user's streams.
-	Admins bool
-	Topic  string
+	// Admins: only admins' streams pass it on; NotAdmins: only the streams
+	// of people who are not admins (admins hear the same change as admins);
+	// Topic: only the streams of users who may read that topic. The stream
+	// applies them (it knows its caller); the hub delivers to every
+	// matching user's streams.
+	Admins    bool
+	NotAdmins bool
+	Topic     string
 }
 
 // Hub routes messages to the subscribers of a topic, and events to the

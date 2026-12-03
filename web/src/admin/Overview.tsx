@@ -3,6 +3,7 @@
 import { Link } from 'react-router'
 import { useOverview } from '../api/manage.ts'
 import { useAdminDevices, useLastDiagnostics } from '../api/setup.ts'
+import { QueryError } from '../components/QueryError.tsx'
 import { StatusIcon } from '../components/StatusIcon.tsx'
 import { ago } from '../lib/ago.ts'
 import { errorText } from '../lib/errors.ts'
@@ -40,6 +41,7 @@ export function Overview() {
   return (
     <AdminPage title="Overview" sub={`${version} · up ${approxDuration(d.uptime_seconds * SECOND_MS)} · database ${bytes(d.database_bytes)}`}>
       <DiagnosticsLine />
+      <QueryError query={o} />
       <section className="diag-cards" aria-label="Figures">
         {cards.map((c) => (
           <div key={c.label} className="diag-card">

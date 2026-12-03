@@ -163,11 +163,11 @@ How many streams one address may hold open without signing in. **30** unless cha
 
 ### Requests in a burst, signed in
 
-How many requests one person may make at once, all their tokens, scripts and browser tabs together. **600** unless changed. [Requests](rate-limits.md#requests).
+How many requests one person may make at once. **600** unless changed. A person has this twice: once for what Skirl's pages read in all their browsers and tabs together, and once for everything else they do, sending, every change and every token or password, all their scripts and tools together. So a busy script of theirs never stops Skirl's pages from loading, and their open pages never hold up their scripts ([Who counts as one sender](rate-limits.md#who-counts-as-one-sender)). [Requests](rate-limits.md#requests).
 
 ### One more request every, signed in
 
-One request back every **500 ms** unless changed. [Requests](rate-limits.md#requests).
+One request back every **500 ms** unless changed, for each of the two. [Requests](rate-limits.md#requests).
 
 ### Open subscriptions, signed in
 

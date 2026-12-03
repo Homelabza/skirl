@@ -14,7 +14,7 @@ import { failureWhere } from '../lib/failures.ts'
 import { formatTime } from '../lib/time.ts'
 import { useNow } from '../lib/useNow.ts'
 import { AdminPage } from './AdminPage.tsx'
-import { ErrorText } from '../components/ErrorText.tsx'
+import { QueryError } from '../components/QueryError.tsx'
 
 const STATUS: Record<DeliveryStatus, { label: string; icon: 'ok' | 'warning' | 'failed' }> = {
   received: { label: 'Received', icon: 'ok' },
@@ -73,7 +73,7 @@ export function DeliveryLog() {
     <AdminPage title="Delivery log" sub="Each push to each device, newest first, test notifications included. A row opens its message.">
       <div className="diag-body">
         <LogFilters value={filter} onChange={set} device={device} />
-        {log.isError && <p className="form-error"><ErrorText error={log.error} /></p>}
+        <QueryError query={log} />
         {log.isSuccess && rows.length === 0 && (
           <p className="empty">{device.removed ? 'That device was removed, and its lines with it.' : filtered ? 'Nothing matches these filters.' : 'No pushes yet.'}</p>
         )}

@@ -27,14 +27,17 @@ export type Seen = { path: string; status: number; encoding: string; wire: numbe
  * A fresh Skirl of its own on 127.0.0.1:port (firstload.spec.ts,
  * live.spec.ts), its log in e2e-results/server-<name>.log; dir is its data
  * directory, for the skirl commands run beside it (streams.spec.ts).
+ * Without rate limits (--no-rate-limit, as e2e/serve.mjs says why) unless
+ * opts.rateLimits: the burst specs need the real ones (e2e/burst.ts).
  */
-export async function startSkirl(port = SKIRL_PORT, name = 'firstload'): Promise<{ stop: () => void; dir: string }> {
+export async function startSkirl(port = SKIRL_PORT, name = 'firstload', opts: { rateLimits?: boolean } = {}): Promise<{ stop: () => void; dir: string }> {
   const direct = `http://127.0.0.1:${port}`
   const bin = resolve(process.env.SKIRL_BIN ?? '../skirl-e2e')
   const dir = mkdtempSync(join(tmpdir(), `skirl-e2e-${name}-`))
   mkdirSync('e2e-results', { recursive: true })
   const log = openSync(`e2e-results/server-${name}.log`, 'w')
-  const child: ChildProcess = spawn(bin, ['serve', '--listen', `127.0.0.1:${port}`, '--data-dir', dir, '--no-rate-limit'], {
+  const args = ['serve', '--listen', `127.0.0.1:${port}`, '--data-dir', dir, ...(opts.rateLimits ? [] : ['--no-rate-limit'])]
+  const child: ChildProcess = spawn(bin, args, {
     stdio: ['ignore', log, log],
     env: skirlEnv(),
   })

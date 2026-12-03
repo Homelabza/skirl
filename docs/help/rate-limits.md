@@ -7,7 +7,11 @@ The numbers in force, and where to change them, are in **Admin → Settings → 
 ## Who counts as one sender
 
 - **Signed out**: one address. An IPv4 address counts on its own; an IPv6 address counts with its whole /64 network, as one home or server usually has.
-- **Signed in**: one person, whether with a password, a token or a browser session. All of a person's tokens, scripts and browser tabs share one allowance.
+- **Signed in**: one person, whether with a password, a token or a browser session. A person has two allowances of requests, of the same size:
+  - **Skirl's pages reading**: what a browser signed in to Skirl asks for only to show it (opening a page, the lists refreshing by themselves, the live connection), in all of that person's browsers, tabs and installed apps together.
+  - **Everything else the person does**: sending messages, every change made in Skirl's pages (marking read, a new token, a setting), and every request made with a token or a password, all of that person's scripts and tools together.
+
+So a script sending with your own token, however fast, never stops Skirl's pages from loading for you, and your open tabs refreshing never hold your scripts back. Nobody gets more from it: a request with a token or a password never counts as a page reading, a browser's or not, and signing in on more browsers, or opening more tabs, adds no allowance. Open subscriptions and new topics are counted once per person, as before ([Subscriptions](#subscriptions)).
 
 Behind a reverse proxy Skirl trusts, a visitor's address is the one the proxy passes on. Skirl believes it only from the addresses in [Trusted proxy addresses](admin-settings.md#trusted-proxy-addresses), this machine alone unless an admin adds the proxy, so nobody else can choose the address they are counted as, and so get round these limits. If the list holds every private network, **Admin → Diagnostics** warns ([Only your proxy is trusted](diagnostics.md#only-your-proxy-is-trusted)).
 
@@ -17,6 +21,8 @@ Behind a reverse proxy that Skirl does not trust (proxy mode off, which it is un
 
 Every request counts once: sending a message, reading a topic, opening a stream, and everything Skirl's own pages do in a browser. The health check and downloading a file do not ([downloads have a daily allowance](admin-settings.md#downloads-per-reader-per-day)). A request with a wrong password or token counts against its address, as a signed-out one does, so wrong credentials are no way round this limit.
 
+When a notification arrives, the phone or browser tells Skirl so, signed out, from its own address ([Received](delivery.md#received)). That confirmation is not counted when it is for a notification Skirl sent and has not heard about yet, nor is the first report of a step that failed on one: four phones behind one router, or one phone during a burst of ten messages a second, never have their confirmations refused, and they leave the address's allowance to everyone else there. Each notification carries its own one-time code, so this gives nobody else anything: a confirmation sent again, or with a made-up code, counts as any signed-out request.
+
 A sender has a burst: that many requests may come at once. After that, one more comes back every so often. Say the burst is 60 and one comes back every 5 seconds:
 
 - a script that sends 60 messages in a loop gets them all through at once;
@@ -24,7 +30,7 @@ A sender has a burst: that many requests may come at once. After that, one more 
 - from then on it may send one every 5 seconds, 12 a minute;
 - after 5 minutes without a request (60 × 5 seconds) it has its whole burst of 60 again.
 
-The same with a burst of 600 and one back every 500 ms: 600 at once, then two a second, full again after 5 minutes. A person signed in has the **signed in** numbers; everyone else has the **signed out** ones.
+The same with a burst of 600 and one back every 500 ms: 600 at once, then two a second, full again after 5 minutes. A person signed in has the **signed in** numbers for each of their two allowances, Skirl's pages reading and everything else they do ([Who counts as one sender](#who-counts-as-one-sender)); everyone else has the **signed out** ones.
 
 What the refused request gets back:
 
@@ -35,7 +41,7 @@ Retry-After: 5
 {"code":42901,"http":429,"error":"limit reached: too many requests"}
 ```
 
-In Skirl's pages the same refusal reads "Too many requests. Try again in 5 seconds."
+Skirl's own pages never show this refusal: they wait it out by themselves ([When Skirl's pages meet the limit](#when-skirls-pages-meet-the-limit)).
 
 ## Subscriptions
 
@@ -132,6 +138,16 @@ rate limits are off (--no-rate-limit); only the failed-login limit applies
 ```
 
 **Admin → Settings** then shows **Rate limits** as **Off (--no-rate-limit)**, and its page shows the saved limits as text, with no field and no **Save**, says "Rate limits are off." and where it was set, and marks **Sign-in attempts** as the one group in force ([When Skirl was started with them off](admin-settings.md#when-skirl-was-started-with-them-off)). Start Skirl without it to use the limits again: the values saved before apply, and the page has its fields back. Use it only on a server nobody else can reach, or for a test.
+
+## When Skirl's pages meet the limit
+
+What Skirl's pages ask for only to show it counts against the allowance for [Skirl's pages reading](#who-counts-as-one-sender), shared by every tab you have open and the installed app on each device; what you change in them counts with everything else you do. They keep well inside it by themselves, however many messages arrive:
+
+- The messages themselves arrive one by one as they are sent, and show at once. Everything else a page shows (counts, devices, deliveries, Overview's figures) is asked for again after a change, at most once every 2 to 3 seconds per list while changes keep coming, and once more after the last, so a page is never more than a few seconds behind. A list a page uses only for a count beside a link (the **Admin** count, the notifications card) is asked for every 10 to 30 seconds, and a tab in the background asks for nothing until it is shown again.
+- If an allowance is used up anyway (a tab opened before an upgrade, still refreshing the old way until it is reloaded; or, for what you change, a script of yours sending many requests at once), a page never asks again before the server's `Retry-After`. It keeps showing what it had, and a line at its top says **Not up to date: the server is limiting requests for a moment. This page catches up by itself in 1 second.** What you open, press or save waits and goes first once the allowance is back; nothing is lost. A page opened meanwhile says **The server is limiting requests for a moment. This page loads by itself in …** and then loads.
+- For a minute after that, the page asks for its lists at most every 15 seconds, so the allowance fills up again, and says **The server was limiting requests a moment ago, so for a minute this page updates every 15 seconds.**
+
+Each tab finds out for itself: with three tabs open, each may be refused once before it waits.
 
 ## Other limits
 

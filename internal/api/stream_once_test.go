@@ -369,7 +369,7 @@ func TestStreamTestsAreListed(t *testing.T) {
 			listed[l] = true
 		}
 	}
-	opens := regexp.MustCompile(`openStream\(|openEvents\(|openWS\(|openRaw\(|websocket\.Dial\(|hammerRound`)
+	opens := regexp.MustCompile(`openStream\(|openEvents\(|openWS\(|openRaw\(|websocket\.Dial\(|hammerRound|listen\(t, srv`)
 	fn := regexp.MustCompile(`(?ms)^func (Test\w+)\(t \*testing\.T\) \{(.*?)^\}`)
 	files, err := filepath.Glob("*_test.go")
 	if err != nil {

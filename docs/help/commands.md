@@ -50,7 +50,7 @@ Starts the server: the web app, the API and the push notifications, all on one p
 skirl serve
 ```
 
-With nothing set it listens on port 8080 and keeps everything in `./data`. Its settings, as variables or flags, are on [Configuration variables](configuration.md). Its log goes to the terminal (in Docker, to the container's log; with systemd, to the journal): a line when it starts, with the address, the data directory and the version, and one line per request.
+With nothing set it listens on port 8080 and keeps everything in `./data`. Its settings, as variables or flags, are on [Configuration variables](configuration.md). Its log goes to the terminal (in Docker, to the container's log; with systemd, to the journal): a line when it starts, with the address, the data directory and the version, and one line per request. A request whose client went away before it was answered, as a browser does with a refresh of a list it no longer needs, has the status 499: nobody got an answer, and nothing failed.
 
 Ctrl-C, or stopping the container or the service, stops it: it lets requests in progress finish for up to 10 seconds first. A second Ctrl-C stops it at once.
 
@@ -77,7 +77,7 @@ skirl version
 ```
 
 ```text
-skirl 1.0.0-rc.5
+skirl 1.0.0-rc.6
 commit 3f3abf3b2e13
 built  2026-12-01T09:00:00Z
 go     go1.27.4

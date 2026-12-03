@@ -25,6 +25,8 @@ type fixture struct {
 	proxy ProxyTrust
 	// refusals is what admin-sends reads (feeds_test.go).
 	refusals []Refusal
+	// requests is what the requests check reads (requests_test.go).
+	requests RequestRefusals
 }
 
 func newFixture(t *testing.T) *fixture {
@@ -56,6 +58,7 @@ func (f *fixture) runner() *Runner {
 		CheckKeys:  func(context.Context) error { return f.keys },
 		Proxy:      func() ProxyTrust { return f.proxy },
 		Refusals:   func() []Refusal { return f.refusals },
+		Requests:   func() RequestRefusals { return f.requests },
 		Now:        func() time.Time { return f.now },
 	})
 }
@@ -85,10 +88,10 @@ func TestHealthyRun(t *testing.T) {
 		t.Fatal(err)
 	}
 	got := byID(run)
-	if len(run.Checks) != 8 || run.At != f.now.Unix() {
+	if len(run.Checks) != 9 || run.At != f.now.Unix() {
 		t.Fatalf("run %+v", run)
 	}
-	for _, id := range []string{"database", "trusted-proxies", "push-keys", "push-reach", "devices", "device-sign-ins", "deliveries", "admin-sends"} {
+	for _, id := range []string{"database", "trusted-proxies", "push-keys", "push-reach", "devices", "device-sign-ins", "deliveries", "admin-sends", "requests"} {
 		if got[id].Status != Pass {
 			t.Errorf("%s: %+v", id, got[id])
 		}
@@ -100,7 +103,7 @@ func TestHealthyRun(t *testing.T) {
 		t.Errorf("push-reach %+v", got["push-reach"])
 	}
 	last, err := r.Last(context.Background())
-	if err != nil || last == nil || len(last.Checks) != 8 || last.At != run.At {
+	if err != nil || last == nil || len(last.Checks) != 9 || last.At != run.At {
 		t.Fatalf("last %+v %v", last, err)
 	}
 }

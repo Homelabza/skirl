@@ -1,6 +1,6 @@
 # Publishing 1.0.0
 
-For the owner, on the day 1.0.0 is published: once 1.0.0-rc.5 is
+For the owner, on the day 1.0.0 is published: once 1.0.0-rc.6 is
 published, listed in `scripts/release/published.json`, and running on your
 server. The steps in order, each with its command and what to expect. If
 something else comes back, stop there.
@@ -57,6 +57,7 @@ gh release list --repo homelabza/skirl --json tagName,isDraft,isPrerelease,isLat
 ```
 
 ```text
+v1.0.0-rc.6 draft=false prerelease=true latest=false
 v1.0.0-rc.5 draft=false prerelease=true latest=false
 v1.0.0-rc.4 draft=false prerelease=true latest=false
 v1.0.0-rc.3 draft=false prerelease=true latest=false
@@ -70,17 +71,17 @@ v1.0.0-rc.2 draft=false prerelease=true latest=false
 gh api repos/homelabza/skirl/releases/latest --jq .tag_name
 ```
 
-The list of published versions has all four candidates:
+The list of published versions has all five candidates:
 
 ```sh
 jq -c .versions scripts/release/published.json
 ```
 
 ```text
-["1.0.0-rc.2","1.0.0-rc.3","1.0.0-rc.4","1.0.0-rc.5"]
+["1.0.0-rc.2","1.0.0-rc.3","1.0.0-rc.4","1.0.0-rc.5","1.0.0-rc.6"]
 ```
 
-If `1.0.0-rc.5` is missing, add it first, in a pull request of its own:
+If `1.0.0-rc.6` is missing, add it first, in a pull request of its own:
 the release run refuses the tag until it is listed.
 
 No alert of GitHub's scanners is open: code scanning, secret scanning and
@@ -109,7 +110,7 @@ It changes the version and what follows from it, and nothing else:
 
 - `VERSION`: `1.0.0`.
 - `CHANGELOG.md`: in the `## 1.0.0` section, the upgrade notes become
-  "Upgrading from 1.0.0-rc.5": what someone running 1.0.0-rc.5 has to do,
+  "Upgrading from 1.0.0-rc.6": what someone running 1.0.0-rc.6 has to do,
   or that nothing needs doing. The rest of the section stays: it is the
   release's notes.
 - What `install-docs` writes for 1.0.0, in 13 files: `README.md`,
@@ -123,7 +124,7 @@ It changes the version and what follows from it, and nothing else:
   compose files, the README's quick start and Help name `:1`; the guide's
   downloads, attestation checks, digest lookup and the systemd unit name
   `1.0.0` (`v1.0.0`); going back, on the Upgrading page, names
-  `1.0.0-rc.5`.
+  `1.0.0-rc.6`.
 
 ```sh
 git switch -c release-1.0.0
@@ -285,15 +286,15 @@ never existed, so this fails with "not found":
 docker buildx imagetools inspect ghcr.io/homelabza/skirl:1
 ```
 
-## 4. Upgrade your server from 1.0.0-rc.5
+## 4. Upgrade your server from 1.0.0-rc.6
 
 On the server, in the folder of its install (the guide's
-`/opt/docker/skirl`). Read "Upgrading from 1.0.0-rc.5" in the draft's notes
+`/opt/docker/skirl`). Read "Upgrading from 1.0.0-rc.6" in the draft's notes
 first: anything to do is there. A full version never moves, so change it
 to the new one:
 
 ```sh
-sed -i 's|ghcr.io/homelabza/skirl:1.0.0-rc.5|ghcr.io/homelabza/skirl:1.0.0|' compose.yml
+sed -i 's|ghcr.io/homelabza/skirl:1.0.0-rc.6|ghcr.io/homelabza/skirl:1.0.0|' compose.yml
 ```
 
 ```sh
@@ -304,7 +305,7 @@ grep 'image: ghcr.io/homelabza' compose.yml
     image: ghcr.io/homelabza/skirl:1.0.0
 ```
 
-If the Docker companion runs here, change its `skirl-docker:1.0.0-rc.5` the
+If the Docker companion runs here, change its `skirl-docker:1.0.0-rc.6` the
 same way in its `compose.yml`. Then, as Help's
 [Upgrading](../help/upgrading.md#upgrading-in-docker) does it:
 
@@ -347,7 +348,7 @@ browser:
   /var/ossec/integrations/custom-skirl --check-setup
   ```
 
-If something is wrong, do not publish. Go back to 1.0.0-rc.5 as
+If something is wrong, do not publish. Go back to 1.0.0-rc.6 as
 [Going back](../help/upgrading.md#going-back) says (the copy of the
 database it names exists only if 1.0.0 changed the database), and decide
 from there; the draft stays a draft.
@@ -473,7 +474,7 @@ A pull request that adds `1.0.0` to the list of published versions:
 without it, the next tag (and the dry run of the next version) is refused,
 "GitHub has published 1.0.0 … and scripts/release/published.json lists it
 under neither". In `scripts/release/published.json`, add `"1.0.0"` to
-`versions`, after `"1.0.0-rc.5"`. Then:
+`versions`, after `"1.0.0-rc.6"`. Then:
 
 ```sh
 go run ./scripts/release check-published 1.0.1

@@ -8,6 +8,7 @@ import { PRIORITIES, priorityText } from '../lib/priority.ts'
 import { Field } from './Field.tsx'
 import { LeaveGuard } from './LeaveGuard.tsx'
 import { ErrorText } from './ErrorText.tsx'
+import { QueryError } from './QueryError.tsx'
 
 // Settings → Notifications → Quiet hours (docs/specs/M6b.md, section 7).
 
@@ -47,10 +48,14 @@ export function QuietHoursSection({ ownPage = false }: { ownPage?: boolean }) {
       <p className="muted">No notifications on your devices at these times, except from the priority you choose. Messages still arrive in your inbox; nothing is sent later.</p>
       {q.isPending ? (
         <p className="muted">Loading…</p>
-      ) : q.isError ? (
+      ) : q.data === undefined ? (
         <p className="form-error"><ErrorText error={q.error} /></p>
       ) : (
-        <QuietForm saved={q.data} />
+        // A refresh that failed keeps the form, with a line above it.
+        <>
+          <QueryError query={q} />
+          <QuietForm saved={q.data} />
+        </>
       )}
     </section>
   )

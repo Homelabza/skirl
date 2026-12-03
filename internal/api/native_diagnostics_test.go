@@ -24,7 +24,7 @@ func TestDiagnosticsRuns(t *testing.T) {
 			} `json:"checks"`
 		} `json:"last"`
 	}
-	if err := json.Unmarshal(rec.Body.Bytes(), &run); rec.Code != 200 || err != nil || len(run.Last.Checks) != 8 || run.Last.At != testNow.Unix() { // device-sign-ins and admin-sends (SEC3): 8
+	if err := json.Unmarshal(rec.Body.Bytes(), &run); rec.Code != 200 || err != nil || len(run.Last.Checks) != 9 || run.Last.At != testNow.Unix() { // device-sign-ins and admin-sends (SEC3), requests (RC6): 9
 		t.Fatalf("run: %d %s", rec.Code, rec.Body)
 	}
 	if got := hs.api("GET", "/api/v1/admin/diagnostics", "", admin).Body.String(); got != rec.Body.String() {

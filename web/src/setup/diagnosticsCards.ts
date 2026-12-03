@@ -49,7 +49,8 @@ export function cardsOf(conn: Connection | null, checks: ServerCheck[] | null, r
   const db = behind('database')
   const https = pick(conn, ['https', 'scheme', 'address'])
   const live = pick(conn, ['websocket', 'stream', 'host', 'visitor-address'])
-  // Whom the server believes forwarded addresses from (trusted-proxies).
+  // Whom the server believes forwarded addresses from (trusted-proxies),
+  // and what the request limit refused (requests, RC6).
   const liveServer = behind('live')
   const push = behind('push')
   const clock = conn?.clock ? [conn.clock] : []
@@ -57,10 +58,11 @@ export function cardsOf(conn: Connection | null, checks: ServerCheck[] | null, r
   const deliveries = behind('deliveries')
   const httpsSt = worst(https.map((r) => r.status))
   const liveBrowserSt = worst(live.map((r) => r.status))
-  const trustsTooMuch = liveServer.some(needsAttention)
+  const trustsTooMuch = liveServer.some((c) => c.id === 'trusted-proxies' && needsAttention(c))
+  const refusedReqs = liveServer.find((c) => c.id === 'requests' && needsAttention(c))
   // The browser's checks still running: the card waits for them, unless
-  // the server's already says what is wrong.
-  const liveSt = liveBrowserSt === 'running' && !trustsTooMuch ? 'running' : worst([...live, ...liveServer].map((r) => r.status))
+  // the server's already say what is wrong.
+  const liveSt = liveBrowserSt === 'running' && !liveServer.some(needsAttention) ? 'running' : worst([...live, ...liveServer].map((r) => r.status))
   const pushSt = worst([...push, ...clock].map((r) => r.status))
   const dbSt = worst(db.map((c) => c.status))
   const devSt = worst(devices.map((c) => c.status))
@@ -107,10 +109,19 @@ export function cardsOf(conn: Connection | null, checks: ServerCheck[] | null, r
             ? 'Held back by the proxy'
             : trustsTooMuch
               ? 'Trusts every private network'
-              : direct
-                ? 'Direct'
-                : 'Passing through proxy',
-      sub: liveSt === 'running' ? '' : direct ? 'WebSocket and streaming, no proxy' : `WebSocket via ${proxyName}`,
+              : refusedReqs
+                ? 'Requests refused'
+                : direct
+                  ? 'Direct'
+                  : 'Passing through proxy',
+      sub:
+        liveSt === 'running'
+          ? ''
+          : refusedReqs && !trustsTooMuch && (liveBrowserSt === 'pass' || liveBrowserSt === 'running')
+            ? refusedSub(refusedReqs.counts ?? {})
+            : direct
+              ? 'WebSocket and streaming, no proxy'
+              : `WebSocket via ${proxyName}`,
       browser: live,
       server: liveServer,
     },
@@ -157,6 +168,20 @@ export function cardsOf(conn: Connection | null, checks: ServerCheck[] | null, r
       server: deliveries,
     },
   ]
+}
+
+/** Whose requests a kind of the requests check's counts is (internal/diagnostics/requests.go), for the card. */
+const REFUSED: Record<string, string> = { reads: "Skirl's own pages", writes: "changes in Skirl's pages", token: 'tokens', password: 'passwords' }
+
+/**
+ * The Live connection card's second line when the request limit refused a
+ * signed-in person's requests: "120 in the last hour, mostly Skirl's own
+ * pages", from the check's counts.
+ */
+export function refusedSub(counts: Record<string, number>): string {
+  const total = Object.values(counts).reduce((a, n) => a + n, 0)
+  const main = Object.keys(REFUSED).reduce((a, k) => ((counts[k] ?? 0) > (counts[a] ?? 0) ? k : a))
+  return `${total} in the last hour, mostly ${REFUSED[main]}`
 }
 
 /** ", 1 needs to open Skirl once to update", for the Devices card. */

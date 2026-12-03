@@ -4,7 +4,7 @@
 # the same page, puts a proxy in front.
 services:
   skirl-docker:
-    image: ghcr.io/homelabza/skirl-docker:1.0.0-rc.5
+    image: ghcr.io/homelabza/skirl-docker:1.0.0-rc.6
     restart: unless-stopped
     # The socket is root's: whoever can use it is root on the host.
     user: "0:0"

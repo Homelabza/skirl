@@ -10,8 +10,9 @@ import { attentionCount, serverVerdict } from './serverChecks.ts'
  * too old to be current counts no failure (it is being checked again).
  */
 export function useAdminCount(admin: boolean): number {
-  const last = useLastDiagnostics(admin)
-  const devices = useAdminDevices(admin)
+  // A count beside a link: refetched at the slower pace (api/spacing.ts).
+  const last = useLastDiagnostics(admin, true)
+  const devices = useAdminDevices(admin, true)
   const now = useNow(60_000)
   if (!admin) return 0
   return attentionCount(serverVerdict(last.data, devices.data?.not_receiving ?? 0, now))

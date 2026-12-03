@@ -48,7 +48,7 @@ function AdminWizard() {
     // Signed in after the state was read: read it again, as an admin.
     if (admin && !settings) void qc.invalidateQueries({ queryKey: keys.setup })
   }, [admin, settings, qc])
-  if (me.isError && !(me.error instanceof ApiError && me.error.status === 401)) {
+  if (me.isError && !me.data && !(me.error instanceof ApiError && me.error.status === 401)) {
     return (
       <main className="center-message">
         <p role="alert">The server did not answer. Reload the page to try again.</p>
