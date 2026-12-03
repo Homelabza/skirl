@@ -36,8 +36,9 @@ func workerDest(d *Device) []any {
 }
 
 // handlerJoin brings what the worker reported of a delivery to deliveries
-// l, and what the push service answered (delivery_answers, T6).
-const handlerJoin = `LEFT JOIN delivery_handlers dh ON dh.delivery_id = l.id LEFT JOIN delivery_answers da ON da.delivery_id = l.id`
+// l, what the push service answered (delivery_answers, T6), and its
+// repeats group row (delivery_groups, RC7: groupJoin).
+const handlerJoin = `LEFT JOIN delivery_handlers dh ON dh.delivery_id = l.id LEFT JOIN delivery_answers da ON da.delivery_id = l.id ` + groupJoin
 
 const handlerCols = `COALESCE(dh.handler_step, ''), COALESCE(dh.handler_error, ''), COALESCE(dh.handler_message, ''),
 	COALESCE(dh.handler_at, 0)`
