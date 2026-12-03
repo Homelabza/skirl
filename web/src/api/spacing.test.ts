@@ -7,6 +7,7 @@ import { InfiniteQueryObserver, QueryClient, QueryObserver } from '@tanstack/rea
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { api, limitedUntil, sendWith } from './client.ts'
 import { applyChange } from './live.ts'
+import { refetchLists } from './queries.ts'
 import { BACKGROUND, SPACING, spacing } from './spacing.ts'
 
 type Page = { qc: QueryClient; starts: number[]; stop: () => void }
@@ -161,6 +162,25 @@ describe('a change on screen', () => {
     expect(asked.length).toBeGreaterThan(0)
     stop()
     one.stop()
+  })
+})
+
+// A topics event (a message to a new topic the person now has: the stream
+// cannot bring it) and a reconnect are answered within half a second of the
+// list's last fetch, not at the interval: e2e/flows.spec.ts wants the
+// message in the inbox within a second.
+describe('the topic set changing', () => {
+  it('is answered soon, still asked after it', async () => {
+    const p = page({ takes: 50 })
+    await loaded(p)
+    applyChange(p.qc, { what: 'devices' })
+    await vi.advanceTimersByTimeAsync(SPACING.gather + 100) // fetched just now
+    const at = Date.now()
+    refetchLists(p.qc)
+    await vi.advanceTimersByTimeAsync(5000)
+    expect(p.starts).toHaveLength(2)
+    expect(p.starts[1] - at).toBeLessThanOrEqual(SPACING.soon)
+    p.stop()
   })
 })
 

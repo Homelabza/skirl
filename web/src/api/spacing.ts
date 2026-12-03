@@ -23,6 +23,10 @@
 //   gets one refetch at its end, so the last change is never lost. Lists
 //   seen only as a count elsewhere (the Admin count, the notifications
 //   card, meta BACKGROUND) are paced at 10 seconds, up to 30.
+// - The topic set changing (a topics event) and the stream (re)opening are
+//   answered sooner, half a second after a list's last fetch at the latest:
+//   what they bring is nowhere else, and the server sends them for what a
+//   person did, not per message.
 // - Each refetch is asked after the change it answers: a fetch under way
 //   that was asked before it lands, and the list is asked again after it.
 // - Nothing is fetched while the request gate is closed (client.ts); what
@@ -48,7 +52,20 @@ export const SPACING = {
   background: { every: 10_000, cap: 30_000 } as Pace,
   /** While the allowance is short (a 429 in the last minute, client.ts): at most one refetch of a list this often. */
   short: 15_000,
+  /** The topic set changed, or the stream (re)opened: the lists are asked again this soon after their last fetch. */
+  soon: 500,
 }
+
+/**
+ * Why a list is asked for again: a change event ('change': gathered, then
+ * spaced); something else that can come at any rate ('stale': a live
+ * message while a fetch was under way, a delete, a mark-all, the poll;
+ * spaced); or the topic set changing or the stream opening ('soon': a
+ * topics event or a reconnect, which the server sends for what the person
+ * or an admin did, never per message: what is new is nowhere else, so it
+ * is asked for half a second after the last fetch at the latest).
+ */
+export type Ask = 'change' | 'stale' | 'soon'
 
 /** The meta of an observer that shows its query only as a count elsewhere. */
 export const BACKGROUND = { background: true } as const
@@ -66,7 +83,11 @@ type Slot = {
   /** The latest change. */
   last: number
   every: number
+  /** Asked 'soon': the interval is SPACING.soon until the next fetch. */
+  soon: boolean
   timer?: ReturnType<typeof setTimeout>
+  /** When the timer fires. */
+  at: number
   /** Waiting for the gate. */
   held?: boolean
 }
@@ -89,7 +110,7 @@ class Spacing {
     // Shown again: what changed meanwhile.
     doc?.addEventListener('visibilitychange', () => {
       if (this.hidden()) return
-      for (const q of qc.getQueryCache().findAll({ type: 'active' })) if (q.state.isInvalidated) this.ask(q, false)
+      for (const q of qc.getQueryCache().findAll({ type: 'active' })) if (q.state.isInvalidated) this.ask(q, 'stale')
     })
   }
 
@@ -100,7 +121,7 @@ class Spacing {
   private slot(q: Query): Slot {
     let s = this.slots.get(q.queryHash)
     if (!s) {
-      s = { started: 0, since: null, notBefore: 0, last: 0, every: this.pace(q).every }
+      s = { started: 0, since: null, notBefore: 0, last: 0, every: this.pace(q).every, soon: false, at: 0 }
       this.slots.set(q.queryHash, s)
     }
     return s
@@ -112,8 +133,8 @@ class Spacing {
     return fetching.length > 0 && fetching.every((o) => o.options.meta?.background === true) ? SPACING.background : SPACING.shown
   }
 
-  /** q changed (gather: a change event, whose second word may follow). */
-  ask(q: Query, gather: boolean) {
+  /** q changed (why: see Ask). */
+  ask(q: Query, why: Ask) {
     q.invalidate() // stale: whoever shows it next fetches it
     if (!q.isActive() || this.hidden()) return
     const s = this.slot(q)
@@ -122,16 +143,27 @@ class Spacing {
     s.last = now
     if (s.since === null) {
       s.since = now
-      s.notBefore = gather ? now + SPACING.gather : now
+      s.notBefore = why === 'change' ? now + SPACING.gather : now
+    }
+    if (why === 'soon') {
+      s.soon = true
+      s.notBefore = now
     }
     this.arm(q, s)
   }
 
+  /** Sets the timer for q's next fetch, or brings it forward. */
   private arm(q: Query, s: Slot) {
-    if (s.timer !== undefined || s.held) return
+    if (s.held) return
     const now = Date.now()
-    const every = (allowanceShort(now) ? Math.max(s.every, SPACING.short) : s.every) * pagesOf(q)
+    const base = s.soon ? SPACING.soon : s.every
+    const every = (allowanceShort(now) ? Math.max(base, SPACING.short) : base) * pagesOf(q)
     const at = Math.max(s.started + every, s.notBefore, now)
+    if (s.timer !== undefined) {
+      if (s.at <= at) return
+      clearTimeout(s.timer)
+    }
+    s.at = at
     s.timer = setTimeout(() => this.fire(q, s), at - now)
   }
 
@@ -148,12 +180,14 @@ class Spacing {
     }
     if (!q.isActive() || this.hidden()) {
       s.since = null // stale already; fetched when shown
+      s.soon = false
       return
     }
     const now = Date.now()
     if (q.state.fetchStatus !== 'idle') {
       if (s.started >= s.since) {
         s.since = null // asked after the change: it answers it
+        s.soon = false
         return
       }
       // Asked before the change: it lands, then the list is asked again.
@@ -161,8 +195,9 @@ class Spacing {
       setTimeout(() => this.arm(q, s), 100)
       return
     }
-    if (s.started > 0 && now - s.started < s.every * pagesOf(q) * 2) s.every = Math.min(s.every * SPACING.growth, this.pace(q).cap)
+    if (!s.soon && s.started > 0 && now - s.started < s.every * pagesOf(q) * 2) s.every = Math.min(s.every * SPACING.growth, this.pace(q).cap)
     s.since = null
+    s.soon = false
     void this.qc.refetchQueries({ queryKey: q.queryKey, exact: true, type: 'active' }, { cancelRefetch: false })
   }
 }
@@ -189,8 +224,8 @@ export function spacing(qc: QueryClient, doc?: Shown | null): Spacing {
   return s
 }
 
-/** Refetches, spaced, every query filters match. */
-export function refetchSpaced(qc: QueryClient, filters: QueryFilters, gather = false) {
+/** Refetches, spaced, every query filters match (why: see Ask). */
+export function refetchSpaced(qc: QueryClient, filters: QueryFilters, why: Ask = 'stale') {
   const s = spacing(qc)
-  for (const q of qc.getQueryCache().findAll(filters)) s.ask(q, gather)
+  for (const q of qc.getQueryCache().findAll(filters)) s.ask(q, why)
 }

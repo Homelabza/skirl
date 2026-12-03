@@ -250,17 +250,17 @@ export function refetchIfStale(qc: QueryClient) {
 /**
  * The messages and the counts: when a stream first opens, for what the page
  * fetched before it was there (a message published in between reached
- * neither). Spaced, and asked after the hello: a fetch under way, asked
- * before it (a list's first load, seen in CI), lands, then the list is
- * asked again.
+ * neither). Soon (spacing.ts), and asked after the hello: a fetch under
+ * way, asked before it (a list's first load, seen in CI), lands, then the
+ * list is asked again.
  */
 export function refetchMessages(qc: QueryClient) {
-  for (const k of [['topics'], ['topic'], ['messages']]) refetchSpaced(qc, { queryKey: k })
+  for (const k of [['topics'], ['topic'], ['messages']]) refetchSpaced(qc, { queryKey: k }, 'soon')
 }
 
-/** Everything that lists server data, spaced: after a reconnect, or a topics event. */
+/** Everything that lists server data, soon (spacing.ts): after a reconnect, or a topics event. */
 export function refetchLists(qc: QueryClient) {
-  for (const k of [['topics'], ['topic'], ['messages'], ['message'], ['devices'], ['deliveries'], ['admin']]) refetchSpaced(qc, { queryKey: k })
+  for (const k of [['topics'], ['topic'], ['messages'], ['message'], ['devices'], ['deliveries'], ['admin']]) refetchSpaced(qc, { queryKey: k }, 'soon')
 }
 
 // Mutations.

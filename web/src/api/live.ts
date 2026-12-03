@@ -41,7 +41,7 @@ export function applyChange(qc: QueryClient, c: Change) {
   for (const key of AFFECTS[c.what] ?? []) {
     // A topic's own lists: only that topic's.
     const k = c.topic && (key[0] === 'access' || key[0] === 'scheduled' || key[0] === 'capture') ? [...key, c.topic.toLowerCase()] : key
-    refetchSpaced(qc, { queryKey: k }, true)
+    refetchSpaced(qc, { queryKey: k }, 'change')
   }
 }
 
