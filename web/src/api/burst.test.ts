@@ -186,16 +186,21 @@ const oldestShown = (r: Run) => Math.max(...Object.entries(r.oldest).flatMap(([t
 
 // The bounds. A list on screen whose data changes all the time is fetched
 // at most once per interval: 1.2 s after the first change, 2 s later, then
-// every 4 s, so at most 16 times a minute; a list seen only as a count
+// every 3 s, so at most 21 times a minute; a list seen only as a count
 // elsewhere at most every 10, 20, then 30 s, 4 times a minute. Diagnostics
 // and Overview show three such lists each and one in the background; the
 // topic page none (its messages come by the stream) and three in the
-// background: at most 52, 52 and 12 a minute. The bound is 60 a tab, and
-// the three together under the 120 a minute the allowance gives back, so
-// however long a burst lasts the allowance does not run out. At the
-// incident's rate each message is one change (the server's two words on it
-// a second apart are one refetch): at most one fetch a message per list on
-// screen, 30 a minute for a page of three.
+// background: at most 67, 67 and 12 a minute. The bound is 70 a tab (the
+// end-to-end proof's is 120, the allowance's refill, per page). The three
+// together ask at most 150 a minute, 30 more than the allowance gives back,
+// so a burst at ten a second lasts twenty minutes before it runs short, and
+// the gate and the slower pace after a 429 take over (the third case). At
+// the incident's rate each message is one change (the server's two words on
+// it a second apart are one refetch): at most one fetch a message per list
+// on screen, 30 a minute for a page of three, 70 for the three tabs, about
+// half the refill: it never runs short. The cap (3 s) is also how late the
+// last change of a burst can show, and one answer more: well within the 5 s
+// the end-to-end proof allows.
 describe('a burst of messages, three tabs of one admin', () => {
   it("at the incident's rate: nine a minute for ten minutes", async () => {
     const r = await burst(90, 60_000 / 9)
@@ -214,8 +219,8 @@ describe('a burst of messages, three tabs of one admin', () => {
     report('10 a second, 60 s', r)
     expect(r.refused).toEqual({})
     expect(r.lowest).toBeGreaterThanOrEqual(500)
-    for (const [tab, n] of Object.entries(r.perTabPerMinute)) expect(n, tab).toBeLessThanOrEqual(60)
-    expect(all(r)).toBeLessThan(120)
+    for (const [tab, n] of Object.entries(r.perTabPerMinute)) expect(n, tab).toBeLessThanOrEqual(70)
+    expect(all(r)).toBeLessThanOrEqual(150)
     // What is on screen is at most a few seconds old: the cap and one answer.
     expect(oldestShown(r)).toBeLessThanOrEqual(SPACING.shown.cap + 200)
     expect(r.opened).not.toBeNull()
@@ -232,7 +237,8 @@ describe('a burst of messages, three tabs of one admin', () => {
     expect(r.levels.at(-1)).toBeGreaterThanOrEqual(50)
     // The page opened while it was empty loads, once the allowance gives back what it needs.
     expect(r.opened).not.toBeNull()
-    expect(r.opened).toBeLessThanOrEqual(6000)
-    for (const [tab] of PAGES) expect(r.settled[tab], tab).toBeLessThanOrEqual(5000)
+    expect(r.opened).toBeLessThanOrEqual(8000)
+    // For a minute after a 429 a list is refetched every 15 s at most (the page says so).
+    for (const [tab] of PAGES) expect(r.settled[tab], tab).toBeLessThanOrEqual(SPACING.short + 1000)
   }, 120_000)
 })

@@ -18,7 +18,7 @@
 // - On screen: one refetch, GATHER after the change at the soonest (the
 //   server's own second word on a change, a second after its first, is
 //   answered by the same refetch), and at most one per interval: two
-//   seconds, doubling while changes keep coming, up to four, and back to
+//   seconds, growing while changes keep coming, up to three, and back to
 //   two once an interval passes without one. A change during the interval
 //   gets one refetch at its end, so the last change is never lost. Lists
 //   seen only as a count elsewhere (the Admin count, the notifications
@@ -32,7 +32,7 @@
 //   and a list is refetched at most every 15 seconds, so it comes back.
 //
 // The oldest a list on screen can be while changes keep coming: the
-// interval's cap (4 s) and one answer's time, plus any wait at the gate.
+// interval's cap (3 s) and one answer's time, plus any wait at the gate.
 
 import type { Query, QueryClient, QueryFilters } from '@tanstack/react-query'
 import { allowanceShort, limitedUntil, whenOpen } from './client.ts'
@@ -44,7 +44,7 @@ export const SPACING = {
   gather: 1200,
   /** How much the interval grows each time changes kept coming through it. */
   growth: 2,
-  shown: { every: 2000, cap: 4000 } as Pace,
+  shown: { every: 2000, cap: 3000 } as Pace,
   background: { every: 10_000, cap: 30_000 } as Pace,
   /** While the allowance is short (a 429 in the last minute, client.ts): at most one refetch of a list this often. */
   short: 15_000,
