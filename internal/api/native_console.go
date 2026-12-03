@@ -214,6 +214,30 @@ type defaultsJSON struct {
 	RetentionDays   int    `json:"retention_days"`
 	Visibility      string `json:"visibility"`
 	CanCreateTopics bool   `json:"can_create_topics"`
+	// Grouping is a new topic's grouping of repeats (RC7).
+	Grouping groupingJSON `json:"grouping"`
+}
+
+// defaultsPatchJSON changes the defaults: the first three as always, and
+// the grouping, or any field of it, only if given.
+type defaultsPatchJSON struct {
+	RetentionDays   int                `json:"retention_days"`
+	Visibility      string             `json:"visibility"`
+	CanCreateTopics bool               `json:"can_create_topics"`
+	Grouping        *groupingPatchJSON `json:"grouping"`
+}
+
+// defaults are the stored defaults with p applied, checked.
+func (p *defaultsPatchJSON) defaults(current settings.Defaults) (settings.Defaults, error) {
+	g, err := p.Grouping.apply(current.Grouping)
+	if err != nil {
+		return settings.Defaults{}, err
+	}
+	d := settings.Defaults{RetentionDays: p.RetentionDays, Visibility: p.Visibility, CanCreateTopics: p.CanCreateTopics, Grouping: g}
+	if settings.CheckDefaults(d) != nil {
+		return settings.Defaults{}, errDefaultsInvalid
+	}
+	return d, nil
 }
 
 type rateLimitsJSON struct {
@@ -271,7 +295,8 @@ func (h *Handler) consoleSettings(r *http.Request) (consoleSettingsJSON, error) 
 		all[k] = ratelimit.Readable(k, v) // "1 minute", not the table's "1m0s"
 	}
 	return consoleSettingsJSON{
-		Defaults:   defaultsJSON{RetentionDays: d.RetentionDays, Visibility: d.Visibility, CanCreateTopics: d.CanCreateTopics},
+		Defaults: defaultsJSON{RetentionDays: d.RetentionDays, Visibility: d.Visibility, CanCreateTopics: d.CanCreateTopics,
+			Grouping: toGroupingJSON(d.Grouping)},
 		RateLimits: rateLimitsJSON{Locked: h.limits.Config().Disabled, By: h.lockedBy["rate_limits"], Values: all},
 		Messages:   toMessagesJSON(h.settings.Get().Messages),
 		SignIn:     toSignInJSON(h.settings.Get().SignIn),
@@ -290,10 +315,10 @@ func (h *Handler) getConsoleSettings(w http.ResponseWriter, r *http.Request, _ c
 }
 
 type patchSettingsRequest struct {
-	Defaults   *defaultsJSON     `json:"defaults"`
-	RateLimits map[string]string `json:"rate_limits"`
-	Messages   *messagesJSON     `json:"messages"`
-	SignIn     *signInPatchJSON  `json:"sign_in"`
+	Defaults   *defaultsPatchJSON `json:"defaults"`
+	RateLimits map[string]string  `json:"rate_limits"`
+	Messages   *messagesJSON      `json:"messages"`
+	SignIn     *signInPatchJSON   `json:"sign_in"`
 	// HTTPS is "HTTPS only" (headers.go): on only from a page on HTTPS.
 	HTTPS *struct {
 		On bool `json:"on"`
@@ -310,10 +335,11 @@ func (h *Handler) patchConsoleSettings(w http.ResponseWriter, r *http.Request, c
 		return
 	}
 	ctx := r.Context()
+	var defaults settings.Defaults
 	if in.Defaults != nil {
-		d := settings.Defaults(*in.Defaults)
-		if err := settings.CheckDefaults(d); err != nil {
-			h.fail(w, r, errDefaultsInvalid)
+		var err error
+		if defaults, err = in.Defaults.defaults(h.settings.Get().Defaults); err != nil {
+			h.fail(w, r, err)
 			return
 		}
 	}
@@ -370,7 +396,7 @@ func (h *Handler) patchConsoleSettings(w http.ResponseWriter, r *http.Request, c
 		h.log.Info("rate limits changed", "settings", strings.Join(keys, ","), "by", c.id.User.Username)
 	}
 	if in.Defaults != nil {
-		if err := h.settings.SetDefaults(ctx, settings.Defaults(*in.Defaults), c.id.User.Username); err != nil {
+		if err := h.settings.SetDefaults(ctx, defaults, c.id.User.Username); err != nil {
 			h.fail(w, r, err)
 			return
 		}

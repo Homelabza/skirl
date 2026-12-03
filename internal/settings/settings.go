@@ -49,10 +49,17 @@ const (
 	KeyDefaultRetention  = "topics.default_retention_days"
 	KeyDefaultVisibility = "topics.default_visibility"
 	KeyDefaultCanCreate  = "users.default_can_create_topics"
+	// Repeats in a new topic (RC7): grouped or not ("true"/"false"), and
+	// the quiet time in minutes.
+	KeyDefaultGroupRepeats = "topics.default_group_repeats"
+	KeyDefaultGroupQuiet   = "topics.default_group_quiet_minutes"
 )
 
 // ErrDefaults: a retention outside 1 to 3650 days, or no visibility.
 var ErrDefaults = errors.New("the default retention must be 1 to 3650 days and the visibility private, public_read, public_write or public")
+
+// ErrGroupQuiet: a quiet time of repeats outside 5 to 60 minutes.
+var ErrGroupQuiet = errors.New("quiet_minutes must be 5 to 60")
 
 // MaxTrusted is how many addresses and CIDRs the trusted list may hold.
 const MaxTrusted = 64
@@ -93,6 +100,8 @@ type Defaults struct {
 	RetentionDays   int
 	Visibility      string
 	CanCreateTopics bool
+	// Grouping is a new topic's (RC7); store.DefaultGrouping unless set.
+	Grouping store.Grouping
 }
 
 // Proxy is the reverse-proxy setting as the rate limiter reads it.
@@ -136,7 +145,7 @@ func Load(ctx context.Context, st store.SettingStore, ws int64, ov Overrides, lo
 	}
 	l := &Live{st: st, ws: ws, log: log, ov: ov}
 	l.stored = Values{ProxyTrusted: ratelimit.DefaultTrusted(),
-		Defaults: Defaults{RetentionDays: 30, Visibility: store.VisibilityPrivate, CanCreateTopics: true},
+		Defaults: Defaults{RetentionDays: 30, Visibility: store.VisibilityPrivate, CanCreateTopics: true, Grouping: store.DefaultGrouping},
 		Messages: DefaultMessages()}
 	if st != nil {
 		rows := map[string]string{}
@@ -199,6 +208,16 @@ func (v *Values) read(rows map[string]string) error {
 	if s, ok := rows[KeyDefaultCanCreate]; ok {
 		v.CanCreateTopics = s == "true"
 	}
+	if s, ok := rows[KeyDefaultGroupRepeats]; ok {
+		v.Grouping.Repeats = s == "true"
+	}
+	if s, ok := rows[KeyDefaultGroupQuiet]; ok {
+		n, err := strconv.Atoi(s)
+		if err != nil || CheckGrouping(store.Grouping{QuietMinutes: n}) != nil {
+			return fmt.Errorf("setting %s %q: %w", KeyDefaultGroupQuiet, s, ErrGroupQuiet)
+		}
+		v.Grouping.QuietMinutes = n
+	}
 	if err := v.SignIn.read(rows); err != nil {
 		return err
 	}
@@ -206,6 +225,14 @@ func (v *Values) read(rows map[string]string) error {
 		return err
 	}
 	return v.Messages.read(rows)
+}
+
+// CheckGrouping validates a grouping: the quiet time 5 to 60 minutes.
+func CheckGrouping(g store.Grouping) error {
+	if g.QuietMinutes < store.MinGroupQuiet || g.QuietMinutes > store.MaxGroupQuiet {
+		return ErrGroupQuiet
+	}
+	return nil
 }
 
 // CheckDefaults validates new defaults.
@@ -218,7 +245,7 @@ func CheckDefaults(d Defaults) error {
 	if d.RetentionDays < 1 || d.RetentionDays > 3650 {
 		return ErrDefaults
 	}
-	return nil
+	return CheckGrouping(d.Grouping)
 }
 
 // SetDefaults stores the defaults for new topics and people.
@@ -229,12 +256,14 @@ func (l *Live) SetDefaults(ctx context.Context, d Defaults, by string) error {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	if err := l.save(ctx, map[string]string{KeyDefaultRetention: strconv.Itoa(d.RetentionDays),
-		KeyDefaultVisibility: d.Visibility, KeyDefaultCanCreate: strconv.FormatBool(d.CanCreateTopics)}); err != nil {
+		KeyDefaultVisibility: d.Visibility, KeyDefaultCanCreate: strconv.FormatBool(d.CanCreateTopics),
+		KeyDefaultGroupRepeats: strconv.FormatBool(d.Grouping.Repeats), KeyDefaultGroupQuiet: strconv.Itoa(d.Grouping.QuietMinutes)}); err != nil {
 		return err
 	}
 	l.stored.Defaults = d
 	l.publish()
-	l.log.Info("defaults changed", "retention_days", d.RetentionDays, "visibility", d.Visibility, "can_create_topics", d.CanCreateTopics, "by", by)
+	l.log.Info("defaults changed", "retention_days", d.RetentionDays, "visibility", d.Visibility, "can_create_topics", d.CanCreateTopics,
+		"group_repeats", d.Grouping.Repeats, "group_quiet_minutes", d.Grouping.QuietMinutes, "by", by)
 	return nil
 }
 

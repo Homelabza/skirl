@@ -486,12 +486,20 @@ type topicJSON struct {
 	// Senders: the templates that post to it, the most recent first
 	// (senders.go); for people signed in who may send to it.
 	Senders []senderJSON `json:"senders,omitempty"`
+	// Grouping is how it groups repeats (RC7), for those who may read it
+	// or run it.
+	Grouping *groupingJSON `json:"grouping,omitempty"`
 }
 
 func toTopicJSON(t store.Topic, rights store.Grant, st store.TopicStats) topicJSON {
-	return topicJSON{Name: t.Name, DisplayName: t.DisplayName, Visibility: t.Visibility,
+	j := topicJSON{Name: t.Name, DisplayName: t.DisplayName, Visibility: t.Visibility,
 		RetentionDays: t.RetentionDays, CreatedAt: t.CreatedAt, CreatedBy: t.CreatedByName,
 		CanRead: rights.CanRead, CanPublish: rights.CanPublish,
 		Subscribed: st.Subscribed, Unread: st.Unread, UnreadUrgent: st.UnreadUrgent, LastMessageTime: st.LastMessageTime,
 		MutedUntil: st.MutedUntil, MinPriority: max(st.MinPriority, 1)}
+	if rights.CanRead {
+		g := toGroupingJSON(t.Grouping)
+		j.Grouping = &g
+	}
+	return j
 }

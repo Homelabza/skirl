@@ -96,6 +96,10 @@ func (h *Handler) writeTopic(w http.ResponseWriter, r *http.Request, c caller, t
 	}
 	out := toTopicJSON(t, rights, inboxStats(stats[t.ID], rights))
 	out.CanManage = mayManage(c, t)
+	if out.CanManage && out.Grouping == nil {
+		g := toGroupingJSON(t.Grouping)
+		out.Grouping = &g
+	}
 	if c.id.Admin() && t.RunBy != 0 && !t.RunByAdmin {
 		out.RunBy = t.CreatedByName
 	}
@@ -140,11 +144,13 @@ type updateTopicRequest struct {
 	DisplayName   *string `json:"display_name"`
 	Visibility    *string `json:"visibility"`
 	RetentionDays *int    `json:"retention_days"`
+	// Grouping: either field may be left out (RC7).
+	Grouping *groupingPatchJSON `json:"grouping"`
 }
 
-// updateTopic sets visibility, retention and display name (admins and the
-// topic's creator). A new retention applies to messages published from
-// then on.
+// updateTopic sets visibility, retention, display name and the grouping of
+// repeats (admins and the topic's creator). A new retention or grouping
+// applies to messages published from then on.
 func (h *Handler) updateTopic(w http.ResponseWriter, r *http.Request, c caller) {
 	ctx := r.Context()
 	t, err := h.managedTopic(r, c)
@@ -162,12 +168,21 @@ func (h *Handler) updateTopic(w http.ResponseWriter, r *http.Request, c caller) 
 		h.fail(w, r, err)
 		return
 	}
+	if in.Grouping != nil {
+		g, err := in.Grouping.apply(t.Grouping)
+		if err != nil {
+			h.fail(w, r, err)
+			return
+		}
+		change.Grouping = &g
+	}
 	if t, err = h.store.UpdateTopic(ctx, h.workspaceID, t.ID, change); err != nil {
 		h.fail(w, r, err)
 		return
 	}
 	h.log.Info("topic changed", "topic", t.Name, "display_name", in.DisplayName != nil, "visibility", t.Visibility,
-		"retention_days", t.RetentionDays, "by", c.id.User.Username)
+		"retention_days", t.RetentionDays, "group_repeats", t.Grouping.Repeats, "group_quiet_minutes", t.Grouping.QuietMinutes,
+		"by", c.id.User.Username)
 	// Visibility decides who may read: everyone's topic list may change.
 	h.hub.PublishWorkspace(h.workspaceID, hub.Event{Name: eventTopics, Data: struct{}{}})
 	h.writeTopic(w, r, c, t, store.Grant{CanRead: true, CanPublish: true}, http.StatusOK)

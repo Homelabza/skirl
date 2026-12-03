@@ -53,8 +53,8 @@ type newTopicRequest struct {
 }
 
 // createTopicNative creates a topic: admins, and members who may create
-// topics (they own it: read, publish and managing it). Visibility and
-// retention default to the admin's settings.
+// topics (they own it: read, publish and managing it). Visibility,
+// retention and the grouping of repeats default to the admin's settings.
 func (h *Handler) createTopicNative(w http.ResponseWriter, r *http.Request, c caller) {
 	var in newTopicRequest
 	if err := decodeBody(w, r, &in); err != nil {
@@ -67,7 +67,7 @@ func (h *Handler) createTopicNative(w http.ResponseWriter, r *http.Request, c ca
 	}
 	d := h.settings.Get().Defaults
 	t := store.Topic{WorkspaceID: h.workspaceID, Name: in.Name, DisplayName: in.DisplayName, Visibility: d.Visibility,
-		RetentionDays: d.RetentionDays, CreatedAt: h.now().Unix()}
+		RetentionDays: d.RetentionDays, CreatedAt: h.now().Unix(), Grouping: d.Grouping}
 	if in.Visibility != nil {
 		t.Visibility = *in.Visibility
 	}

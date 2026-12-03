@@ -123,8 +123,10 @@ type Service struct {
 	limits FailureLimiter
 	now    func() time.Time
 	log    *slog.Logger
-	// topicDefaults: retention and visibility of a topic made by publishing.
+	// topicDefaults: retention and visibility of a topic made by publishing;
+	// topicGrouping its grouping of repeats.
 	topicDefaults func() (int, string)
+	topicGrouping func() store.Grouping
 	// lockLimit: the server's "Lock after" (0: never).
 	lockLimit func() time.Duration
 }
@@ -142,6 +144,9 @@ type Config struct {
 	// TopicDefaults gives the retention (days) and visibility of a topic
 	// created by publishing; nil means 30 days, private.
 	TopicDefaults func() (retentionDays int, visibility string)
+	// TopicGrouping gives the grouping of repeats of a topic created by
+	// publishing (RC7); nil means store.DefaultGrouping.
+	TopicGrouping func() store.Grouping
 	// LockAfter is the server's "Lock after", the longest any browser
 	// session may go without use (0: never); nil means never.
 	LockAfter func() time.Duration
@@ -156,6 +161,10 @@ func NewService(cfg Config) *Service {
 	s := &Service{
 		store: cfg.Store, ws: cfg.WorkspaceID, hasher: NewHasher(p), cache: newVerifyCache(CacheTTL),
 		limits: cfg.Limits, now: cfg.Now, log: cfg.Log, topicDefaults: cfg.TopicDefaults, lockLimit: cfg.LockAfter,
+		topicGrouping: cfg.TopicGrouping,
+	}
+	if s.topicGrouping == nil {
+		s.topicGrouping = func() store.Grouping { return store.DefaultGrouping }
 	}
 	if s.topicDefaults == nil {
 		s.topicDefaults = func() (int, string) { return 30, store.VisibilityPrivate }

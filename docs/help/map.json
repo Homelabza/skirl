@@ -615,6 +615,8 @@
     "setup.token_at": "diagnostics#step-1-admin-account",
     "setup.token_hash": "diagnostics#step-1-admin-account",
     "signin.lock_after": "admin-settings#lock-after",
+    "topics.default_group_quiet_minutes": "admin-settings#group-repeats",
+    "topics.default_group_repeats": "admin-settings#group-repeats",
     "topics.default_retention_days": "admin-settings#keep-messages",
     "topics.default_visibility": "admin-settings#without-signing-in",
     "users.default_can_create_topics": "admin-settings#new-people-may-create-topics"
