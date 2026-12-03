@@ -175,6 +175,7 @@ var upgradeFills = map[int]func(t *testing.T, db *sql.DB, d *upgradeData){
 	32: fillTopicRunners,       // sqlite_topic_runners_test.go
 	34: fillAccessEpoch,        // access_epoch_test.go
 	35: fillDeliveryAnswers,    // sqlite_delivery_answers_test.go
+	36: fillRepeatGroups,       // sqlite_group_upgrade_test.go
 	15: func(t *testing.T, db *sql.DB, d *upgradeData) {
 		// An admin dismissed the note on Admin → Templates (fill 11's templates were renamed).
 		execAll(t, db, fmt.Sprintf(`DELETE FROM settings WHERE workspace_id = %d AND key LIKE 'templates.renamed.%%'`, d.ws))
@@ -335,6 +336,7 @@ var upgradeChecks = map[int]func(t *testing.T, s *SQLite, d *upgradeData){
 	32: checkTopicRunners,       // sqlite_topic_runners_test.go
 	34: checkAccessEpoch,        // access_epoch_test.go
 	35: checkDeliveryAnswers,    // sqlite_delivery_answers_test.go
+	36: checkRepeatGroups,       // sqlite_group_upgrade_test.go
 	15: func(t *testing.T, s *SQLite, d *upgradeData) {
 		if r, err := s.TemplateRenames(context.Background(), d.ws); err != nil || len(r) != 0 {
 			t.Errorf("renames after dismissing: %+v %v", r, err)
