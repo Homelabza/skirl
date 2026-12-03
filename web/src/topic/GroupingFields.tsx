@@ -23,7 +23,8 @@ export function GroupingFields({ value, onChange, applies }: Props) {
   const hint = useId()
   const ok = quietOk(value.quiet)
   return (
-    <>
+    <fieldset className="settings-group grouping-fields">
+      <legend className="settings-group-title">Repeats</legend>
       <div className="field">
         <label className="check-row">
           <input type="checkbox" checked={value.repeats} aria-describedby={hint} onChange={(e) => onChange({ ...value, repeats: e.target.checked })} />
@@ -54,6 +55,6 @@ export function GroupingFields({ value, onChange, applies }: Props) {
           </span>
         )}
       </Field>
-    </>
+    </fieldset>
   )
 }

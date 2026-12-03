@@ -55,10 +55,11 @@ export function MessageRow({ message: row, expanded, onToggle, showTopic = true,
   // An open group's row stays on the message it was opened on, as the
   // group's own list has it now, while repeats arrive: they go to the top
   // of that list and move the count, and the open message, its delivery
-  // lines and its menu stay put (nothing is asked for a repeat). Closed, the
-  // row is the newest again.
+  // lines and its menu stay put (nothing is asked for a repeat), also when a
+  // message open on its own becomes a group of two. Closed, the row is the
+  // newest again.
   const [pin, setPin] = useState<string | null>(null)
-  if (expanded && g && pin === null) setPin(row.id)
+  if (expanded && !oneMessage && row.group && pin === null) setPin(row.id)
   if (!expanded && pin !== null) setPin(null)
   const list = useGroup(row, expanded && g !== undefined)
   const m = openOn(row, pin, list.data)

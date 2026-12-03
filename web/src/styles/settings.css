@@ -119,6 +119,12 @@
   clear: both;
 }
 
+/* Grouping repeats (RC7), in a topic's Settings and the admin's defaults. */
+.grouping-fields {
+  max-width: 420px;
+  gap: 14px;
+}
+
 /* A section fixed when Skirl was started (Rate limits under
    --no-rate-limit): what is saved, as text, with no field to type in. */
 .fixed-settings {

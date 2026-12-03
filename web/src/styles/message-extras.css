@@ -279,12 +279,14 @@
   font-size: 12px;
 }
 
+/* break-spaces: as sent, and a space where a line breaks takes its room
+   instead of hanging past the edge (pre-wrap's). */
 .group-item-text {
   flex: 1 1 16ch;
   min-width: 0;
   color: var(--text-2);
   overflow-wrap: anywhere;
-  white-space: pre-wrap;
+  white-space: break-spaces;
 }
 
 .group-item:not(.is-open) .group-item-text {
