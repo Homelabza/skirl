@@ -247,11 +247,100 @@ Run by the owner: every row below with a result passed.
 | Blocked, in a tab | In Safari, **Settings → Websites → Notifications**, set the site to **Deny**, then open **Settings → Notifications** in Skirl's tab (if it says **Get alerts on this device.**, press **Allow notifications**: Safari may not tell the page about a Deny before it asks). The card says **Notifications are blocked for this site.** and "In Safari, open Settings, then Websites, then Notifications, and set this site to Allow. Then reload this page." Do that: the card is no longer blocked (**This device is receiving.**, or **Turn on notifications** if the subscription went with the Deny) | | |
 | Blocked, in the Dock app | In **System Settings → Notifications**, choose the Dock app (`skirl`, or the name it was given) and turn off **Allow notifications**. Open Skirl from the Dock, **Settings → Notifications**: the card says **Notifications are blocked for this site.** and "This app has its own setting, apart from Safari's: open System Settings, then Notifications, then Skirl, and turn on Allow notifications. Then quit Skirl and open it again." Do that: the card is no longer blocked (**This device is receiving.**, or **Turn on notifications**). Safari's own setting for the site plays no part: note what it was | | |
 
+## Repeats
+
+From 1.0.0-rc.7: when the same notification keeps arriving (one topic, one priority, one title), each device is alerted once and the rest are added to that notification, whose title starts with the count ("×12 …"); see [When something repeats](../help/phones.md#when-something-repeats). What each platform does with an update comes from its source code and bug trackers; the rows below settle what only a device can. Run them after the six checks of each device, on the `checklist` topic (its grouping is on unless its Settings say otherwise; the quiet time is 15 minutes).
+
+A burst of 30 repeats, one every 2 seconds, same title, different text:
+
+```sh
+for i in $(seq 1 30); do curl -s -o /dev/null -H "Authorization: Bearer $TOKEN" -H "Title: Integrity checksum changed." -d "File /etc/file$i changed" https://notify.example.com/checklist; sleep 2; done
+```
+
+The same subject at another priority, which is not a repeat and alerts:
+
+```sh
+curl -H "Authorization: Bearer $TOKEN" -H "Title: Integrity checksum changed." -H "Priority: 5" -d "At priority 5" https://notify.example.com/checklist
+```
+
+A long title, five times, to see what is left of it with the counter in front:
+
+```sh
+for i in $(seq 1 5); do curl -s -o /dev/null -H "Authorization: Bearer $TOKEN" -H "Title: Integrity checksum changed on the monitored file system of web-01 in rack 3" -d "File $i" https://notify.example.com/checklist; sleep 20; done
+```
+
+After any of them, wait 16 minutes (longer than the quiet time) before the next, or the next joins the last one's count. In Skirl the inbox shows each burst as one row with its count; open it: every message is there, each with its delivery lines ("grouped with the notification already on this device, not alerted separately", "sent quietly as an update…").
+
+What the code expects, per device (from research in the RC7 round): Chromium replaces a notification in place without a sound or a banner while it is still showing; Firefox replaces it but shows the banner again; WebKit (iPhone, iPad, Safari on a Mac) ignores the tag and shows every push as a new notification with a banner, so Skirl sends it no updates at all.
+
+### Repeats on the iPhone
+
+The Home Screen app. Note the iOS version and **Settings → Notifications → Show Previews** (with "When Unlocked" the lock screen shows no title at all, so no count).
+
+| Check | Steps | Result | Notes |
+|---|---|---|---|
+| One alert | Lock the phone, run the burst: one notification, with its sound and banner; nothing more for the other 29 (no banner, no sound, the screen does not light up) | | |
+| The count is in Skirl | Open Skirl: one row, ×30, with the newest text; the badge counts it once | | |
+| An alert with a count | Mute the topic, run the burst for 10 seconds (Ctrl-C), unmute, send one more of the same: it alerts, titled "×6 Integrity checksum changed." (or whatever count); note how the title shows on the lock screen and in Notification Centre | | |
+| The long title | Mute, run the long-title loop for two, unmute, send one more: what the lock screen, the banner and Notification Centre keep of "×3 Integrity checksum changed on the monitored…": does the counter show? | | |
+| Swiped away | Swipe the alert away during a burst: nothing comes back (no updates go to an iPhone) | | |
+| Another priority | Run the priority-5 curl during a burst: it alerts on its own | | |
+| A tag does not replace (settles research) | Send `curl -H "Authorization: Bearer $TOKEN" -H "Title: Same tag" -d "one" https://notify.example.com/checklist/same`, then 60 seconds later the same with `-d "two"` (the same sequence id, so the same tag): one entry or two in Notification Centre? Did the second light the screen, make a sound? Expected from WebKit's source: two entries, a banner and a sound (WebKit bug 319860). If it replaced the first silently, iPhones could get quiet updates: tell the developer | | |
+
+### Repeats on Android Chrome
+
+| Check | Steps | Result | Notes |
+|---|---|---|---|
+| One alert, then quiet | Lock the phone, run the burst: one notification with sound, vibration and heads-up; then its title changes to ×2, ×9 … in place, without sound, vibration or heads-up, at most every 15 seconds | | |
+| The last count | Within 15 seconds of the burst's end the notification says ×30 and "File /etc/file30 changed" | | |
+| The lock screen | What the lock screen shows of it (title with the count, text) | | |
+| Swiped away | Run the burst again (after 16 minutes); swipe the notification away after the first update: nothing comes back for the rest of the burst. In Skirl, the message the notification last showed (its newest text then) has a line for this phone saying **Closed on the device**, with a time a moment after the swipe (Chrome tells Skirl at once) | | |
+| No line of Chrome's own | At no point does a notification "This site has been updated in the background." appear | | |
+| The long title | Run the long-title loop: how much of "×5 Integrity checksum changed on the monitored…" shows collapsed, expanded and on the lock screen; the counter must show in each | | |
+| Tapped | Tap the notification during a burst: the newest message opens; the rest of the burst sends nothing more to this phone | | |
+
+### Repeats on desktop Chrome
+
+On macOS (and Windows if at hand).
+
+| Check | Steps | Result | Notes |
+|---|---|---|---|
+| In place | Run the burst with the tab closed: one banner with sound, then the notification changes in Notification Centre (Action Centre on Windows) without a new banner | | |
+| A banner that slid away | On macOS let the first banner slide away by itself (do not close it): the updates still change it silently, and nothing says it was closed | | |
+| Cleared from Notification Centre | Run the burst again (after 16 minutes); clear the notification from Notification Centre after the first update: does anything come back for the rest of the burst? How long until the newest message's lines say **Closed on the device**: at once, or only after up to 10 minutes (Chrome's check)? | | |
+| The close button | The same, closing it with its X on the banner: Chrome reports it at once | | |
+
+### Repeats on desktop Firefox
+
+On macOS (and Windows if at hand).
+
+| Check | Steps | Result | Notes |
+|---|---|---|---|
+| A banner a minute | Run the burst: one banner with sound; then at most one more banner a minute, without a sound, one entry in Notification Centre; the last says ×30 within a minute of the burst's end | | |
+| Cleared | Run the burst again (after 16 minutes); clear the notification from Notification Centre after the first update: does it come back? Do the lines say **Closed on the device**? (Firefox relies on an undocumented macOS callback for this) | | |
+
+### Repeats on desktop Safari
+
+| Check | Steps | Result | Notes |
+|---|---|---|---|
+| One alert | Run the burst: one notification; nothing more during the burst (no updates go to Safari) | | |
+| A tag replaces or stacks (settles research) | Send the two "Same tag" messages of the iPhone's last row: one entry or two in Notification Centre, a banner again, a sound? Sources disagree (WebKit bug 258922). If it replaces silently, Safari on a Mac could get quiet updates: tell the developer | | |
+| The close report (settles research) | Run the burst, clear its notification from Notification Centre: do the first message's lines say **Closed on the device**? (WebKit bug 247978 says Safari fires no close event; nothing else depends on it, as no updates go there) | | |
+
+### Repeats on Firefox for Android
+
+If one is at hand.
+
+| Check | Steps | Result | Notes |
+|---|---|---|---|
+| Quiet updates | Run the burst: one alert, then at most one quiet change a minute, without sound or heads-up | | |
+| Swiped away | Swipe it away during a burst: it comes back quietly at the next update (expected: Firefox for Android does not report a swipe) | | |
+
 ## When a check fails
 
 - **Settings → Notifications → Check this device** on the device says which step failed and what to do; note its words.
 - **Settings → Devices** shows the device's state and reason. "Not receiving: the browser's push registration is gone" means the push service answered 404 or 410: turn notifications off and on again in that browser.
-- The message's delivery lines show what happened per device: sent, received, skipped (with why) or failed (with the push service's status). "Shown by the phone, but Skirl's code on the device failed at …" names the step of Skirl's code that failed and its error.
+- The message's delivery lines show what happened per device: sent, received, skipped (with why) or failed (with the push service's status); for a repeat, grouped or sent quietly as an update ([Repeats](../help/delivery.md#repeats)). "Shown by the phone, but Skirl's code on the device failed at …" names the step of Skirl's code that failed and its error.
 - **Admin → Diagnostics → Devices** shows the device's Skirl build, "Needs to open Skirl once to update", and its last error with when.
 - A notification titled "New notification" means the service worker ran but found nothing it could read: no Skirl payload in `event.data` and no notification with a title in `event.notification`. Note the browser and version.
 - The server log has one warning per device per hour for refusals (400, 401, 403), naming the push service host and the device's origin.

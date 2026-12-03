@@ -158,6 +158,8 @@ A device that is off, asleep or has its browser closed is never among them: its 
 
 A notification Skirl stopped sending because the person may no longer read the topic is not a failure: it is left out, and the check says "1 notification was stopped because the person may no longer read the topic."
 
+Repeats of a notification already on a device ([Repeats](delivery.md#repeats)) are neither skips nor failures, and the check says what they came to, after the rest: "373 repeats were grouped with the notification already on their device instead of alerting again: as it should be." for those not sent, and "12 of them were quiet updates: the count of a repeated message, on the notification already on the device." for those sent among the notifications counted. A quiet update that was not confirmed counts as any notification sent and not confirmed yet; one never sent counts nowhere, so a device is never shown as waiting, or the check as warning, because of repeats.
+
 **What to do** then has **Open the failed deliveries**: **Admin → Delivery log** with **Status** set to **Failed**, and with only that device when it is one, showing what the push service answered for each: [Failed](delivery.md#failed). A device whose registration is gone fails once and is then skipped ([device failing](delivery.md#device-failing)): this check warns for a day, and [Every person has a device receiving](#every-person-has-a-device-receiving) until it is fixed.
 
 ### No admin's token is refused on a member's topic
@@ -272,7 +274,7 @@ A device that is not receiving, or has a reason to test, has **Send a test**, wh
 
 ## Recent deliveries
 
-The last 20 messages that went to devices, each in one sentence, such as "Reached 2 of 4 devices. sam's iPhone skipped (muted), priya's Firefox waiting." "waiting" means sent and not confirmed yet. What each word and reason means: [Delivery and the delivery log](delivery.md). Test notifications are not messages, so they are not listed: the **Deliveries** card counts them and says how many ("2 of them tests"), and **Admin → Delivery log** lists them.
+The last 20 messages that went to devices, each in one sentence, such as "Reached 2 of 4 devices. sam's iPhone skipped (muted), priya's Firefox waiting." "waiting" means sent and not confirmed yet. Repeats of one notification are one line, by their newest message, counted by device rather than by message: "Repeated ×375. Reached 3 of 4 devices. sam's iPhone waiting. 1120 repeats were added to the notification already on a device instead of alerting again; 16 quiet updates carried the count." A device counts as reached when it confirmed the group's notification or one of its updates ([Repeats](delivery.md#repeats)). What each word and reason means: [Delivery and the delivery log](delivery.md). Test notifications are not messages, so they are not listed: the **Deliveries** card counts them and says how many ("2 of them tests"), and **Admin → Delivery log** lists them.
 
 ## The setup wizard
 
