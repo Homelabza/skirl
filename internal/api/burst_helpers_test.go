@@ -285,17 +285,6 @@ func (s *tally) total(name string) int {
 	return n
 }
 
-// most is the most of name heard in any one minute.
-func (s *tally) most(name string) int {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	n := 0
-	for _, m := range s.byMinute {
-		n = max(n, m[name])
-	}
-	return n
-}
-
 func (s *tally) seen(n int) bool {
 	s.mu.Lock()
 	defer s.mu.Unlock()

@@ -71,7 +71,7 @@ func (h *Handler) handlerFailure(w http.ResponseWriter, r *http.Request, c calle
 		return
 	}
 	in, ok := readReport[failureRequest](w, r, maxFailureBody)
-	if owed && !(ok && push.HandlerStep(in.Step)) && !h.allowRequest(w, r, c) {
+	if owed && (!ok || !push.HandlerStep(in.Step)) && !h.allowRequest(w, r, c) {
 		return // a report that would keep nothing is no first report
 	}
 	if ok {
