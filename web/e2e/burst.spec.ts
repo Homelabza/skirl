@@ -26,12 +26,15 @@ const COUNT = 600
 const OPEN_AT = [10_000, 25_000, 40_000, 55_000]
 /**
  * Requests a minute one open page may make (the native API and the ntfy
- * routes; the app's own files are not limited): 120, what the person's
- * allowance gives back in a minute (one every 500 ms), so no one page,
- * however long a burst lasts, can empty it by itself. It is also what
- * "at most a few seconds old" needs: a list on screen refetched at most
- * every 2 s is 30 a minute, and these pages show at most four lists that
- * change with every message. On 1.0.0-rc.5 they made 430 to 613.
+ * routes; the app's own files are not limited) during the burst: 120,
+ * what the person's allowance gives back in a minute (one every 500 ms),
+ * so no one page can empty it by itself however long a burst lasts; over
+ * this minute the three use at most half of the 720 the app's reads
+ * allowance has (600 at once and 120 back), the rest left for the
+ * person's other tabs. It is also what "at most a few seconds old" needs:
+ * a list on screen refetched at most every 2 s is 30 a minute, and these
+ * pages show at most four lists that change with every message. On
+ * 1.0.0-rc.5 they made 430 to 613; the slow run holds them to 40.
  */
 const BOUND = 120
 

@@ -19,14 +19,23 @@ const EVERY_MS = 60_000 / 9
 const COUNT = 90
 /** Every this many messages the fourth context opens the topic. */
 const OPEN_EVERY = 10
-/** As the fast run's (e2e/burst.spec.ts). */
-const BOUND = 120
+/**
+ * Requests a minute one open page may make while messages keep coming at
+ * this rate: 40, a third of what the app's reads allowance gives back in a
+ * minute (120), since the three open pages share it, as every tab of a
+ * person does. Above it, the allowance drains however slowly; on rc6 with
+ * the server's side only the pages made 66 to 128 and emptied it in four
+ * minutes.
+ */
+const BOUND = 40
 /**
  * The allowance never drains: the lowest level of each of the person's
  * two (the app's reads, judged for the pages; the other, for the sender)
- * stays at or above this.
+ * stays at or above FLOOR, and the reads' level at the end is within
+ * SETTLED of where it was two minutes in (it is not still falling).
  */
 const FLOOR = PERSON.burst / 2
+const SETTLED = 60
 
 test.setTimeout(900_000)
 
@@ -63,6 +72,9 @@ test('nine messages a minute for ten minutes: the allowance never drains', async
     const lowest = f.numbers.lowest as { reads: number; other: number }
     if (lowest.reads < FLOOR) failed.push(`the app's reads allowance fell to ${lowest.reads} of ${PERSON.burst}`)
     if (lowest.other < FLOOR) failed.push(`the person's other allowance (the sends) fell to ${lowest.other} of ${PERSON.burst}`)
+    const reads = (f.numbers.allowance as { s: number; reads: number }[]).filter((l) => l.s >= 120 && l.s <= (COUNT * EVERY_MS) / 1000)
+    const [first, last] = [reads[0]?.reads ?? 0, reads.at(-1)?.reads ?? 0]
+    if (last < first - SETTLED) failed.push(`the app's reads allowance was still falling: ${first} two minutes in, ${last} at the end`)
     const slowest = Math.max(0, ...shownMs)
     report('burst-slow', { messages, refusedSends, openings, late: late.length, slowestShownMs: slowest, ...f.numbers })
     expect([...failed, ...f.failed]).toEqual([])
