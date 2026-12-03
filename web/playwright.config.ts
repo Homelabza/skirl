@@ -138,6 +138,13 @@ export default defineConfig({
     // refuses a meant attempt and writes it down (e2e/offline.spec.ts);
     // every run is held to them (e2e/offline.ts). A Skirl of its own.
     { name: 'offline', testMatch: /\/offline\.spec\.ts$/, use: { ...devices['Desktop Chrome'] } },
+    // RC6, item 5: a burst of messages, ten a second for a minute, cannot
+    // make the app refuse its own person (e2e/burst.spec.ts), against a
+    // Skirl of its own with the real rate limits on.
+    { name: 'burst', testMatch: /\/burst\.spec\.ts$/, use: { ...devices['Desktop Chrome'] } },
+    // The same at the incident's own rate, nine a minute for ten minutes,
+    // in real time (e2e/burst-slow.spec.ts): its own CI job.
+    { name: 'burst-slow', testMatch: /\/burst-slow\.spec\.ts$/, timeout: 900_000, use: { ...devices['Desktop Chrome'] } },
   ],
   webServer: {
     command: `node e2e/serve.mjs ${port}`,
