@@ -230,6 +230,12 @@ func (h *Handler) Fallback(web http.Handler) http.Handler {
 // so the sign-in screen can say so. No answer here is stored by a browser
 // or a proxy (DEV2).
 func (h *Handler) native(need access, fn nativeFunc) http.HandlerFunc {
+	return h.nativeWith(need, true, fn)
+}
+
+// nativeWith is native; limited false leaves the request limit to the
+// route's handler (the receipts: native_receipts.go).
+func (h *Handler) nativeWith(need access, limited bool, fn nativeFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "no-store")
 		addr := ratelimit.ClientAddr(r, h.proxy())
@@ -251,8 +257,7 @@ func (h *Handler) native(need access, fn nativeFunc) http.HandlerFunc {
 			h.dropPlainCookie(w, r)
 		}
 		c := caller{id: id, addr: addr, fail: fail, session: info}
-		if ok, wait := h.limits.AllowRequest(c.visitor()); !ok {
-			writeError(w, h.log, r, tooMany(errTooManyRequests, wait))
+		if limited && !h.allowRequest(w, r, c) {
 			return
 		}
 		switch {

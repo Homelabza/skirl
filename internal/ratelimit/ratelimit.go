@@ -4,6 +4,13 @@
 // creation buckets, open-subscription counts and the failed-login limit,
 // per visitor. A visitor is the signed-in user, or else the client address
 // (IPv4 /32, IPv6 /64). These are generous abuse limits, not product limits.
+//
+// A signed-in person has two request buckets with the same numbers: one
+// for the requests that only read and come with their browser session
+// (AllowAppRead: the app's pages and the refetching they do on their
+// own), and one for everything else they do (AllowRequest: sending, every
+// change, tokens, passwords). So the person's own scripts cannot make the
+// app refuse its person, nor the app's reads their scripts (RC6).
 package ratelimit
 
 import (
@@ -85,6 +92,9 @@ func addrKey(a netip.Addr) netip.Prefix {
 
 type visitorState struct {
 	requests *rate.Limiter
+	// reads: a signed-in person's session reads (AllowAppRead); nil for
+	// an address.
+	reads    *rate.Limiter
 	topics   *rate.Limiter
 	subs     int
 	lastSeen time.Time
@@ -150,10 +160,14 @@ func (l *Limiter) SetConfig(cfg Config) {
 	l.cfg = cfg
 	for k, s := range l.visitors {
 		c := cfg.Anonymous
-		if strings.HasPrefix(k, "u") { // Visitor.key: u<id> signed in, a<prefix> anonymous
+		signedIn := strings.HasPrefix(k, "u") // Visitor.key: u<id> signed in, a<prefix> anonymous
+		if signedIn {
 			c = cfg.Authenticated
 		}
 		s.requests, s.topics = bucket(c.RequestBurst, c.RequestEvery), bucket(c.TopicBurst, c.TopicEvery)
+		if signedIn {
+			s.reads = bucket(c.RequestBurst, c.RequestEvery)
+		}
 	}
 }
 
@@ -198,6 +212,9 @@ func (l *Limiter) state(v Visitor, now time.Time) *visitorState {
 	if s == nil {
 		c := l.class(v)
 		s = &visitorState{requests: bucket(c.RequestBurst, c.RequestEvery), topics: bucket(c.TopicBurst, c.TopicEvery)}
+		if v.UserID != 0 {
+			s.reads = bucket(c.RequestBurst, c.RequestEvery)
+		}
 		l.visitors[k] = s
 	}
 	s.lastSeen = now
@@ -229,6 +246,26 @@ func (l *Limiter) AllowRequest(v Visitor) (ok bool, retryAfter time.Duration) {
 	defer l.mu.Unlock()
 	now := l.now()
 	return take(l.state(v, now).requests, now)
+}
+
+// AllowAppRead takes one request from a signed-in person's reads: a
+// request that only reads (GET or HEAD) made with their browser session.
+// It is a bucket of its own with the signed-in numbers, one per person
+// however many browsers, tabs and sessions they have; AllowRequest's
+// bucket is not touched. The caller decides what counts (api.native): a
+// token or a password never does. Signed out there is no such bucket:
+// it is AllowRequest.
+func (l *Limiter) AllowAppRead(v Visitor) (ok bool, retryAfter time.Duration) {
+	if v.UserID == 0 {
+		return l.AllowRequest(v)
+	}
+	if l.exempt(v) {
+		return true, 0
+	}
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	now := l.now()
+	return take(l.state(v, now).reads, now)
 }
 
 // AllowTopicCreation takes one topic creation from the visitor's bucket.
