@@ -643,6 +643,7 @@
     "device-sign-ins": "diagnostics#every-device-is-tied-to-a-sign-in",
     "push-keys": "diagnostics#push-keys-are-in-place",
     "push-reach": "diagnostics#push-services-answer",
+    "requests": "diagnostics#no-request-was-refused-in-the-last-hour",
     "setup/address": "diagnostics#this-is-the-public-address",
     "setup/clock": "diagnostics#the-clocks-agree",
     "setup/host": "diagnostics#the-proxy-passes-the-address-on",

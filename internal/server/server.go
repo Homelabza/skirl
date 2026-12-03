@@ -192,6 +192,7 @@ func New(cfg Config, webFS fs.FS, log *slog.Logger) (*Server, error) {
 		WorkerBuild: workerBuild,
 		PreviousKey: pushSvc.PreviousKey,
 		Refusals:    func() []diagnostics.Refusal { return handler.FeedRefusals() },
+		Requests:    func() diagnostics.RequestRefusals { return handler.RequestRefusals() },
 		Proxy: func() diagnostics.ProxyTrust {
 			v := live.Get()
 			return diagnostics.ProxyTrust{Enabled: v.ProxyEnabled, Trusted: v.ProxyTrusted, LockedBy: cfg.LockedBy["proxy_trusted"]}

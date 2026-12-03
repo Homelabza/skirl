@@ -29,6 +29,7 @@ func (h *Handler) allowRequest(w http.ResponseWriter, r *http.Request, c caller)
 	}
 	ok, wait := allow(c.visitor())
 	if !ok {
+		h.refusedRequest(r, c.id, c.addr)
 		writeError(w, h.log, r, tooMany(errTooManyRequests, wait))
 	}
 	return ok

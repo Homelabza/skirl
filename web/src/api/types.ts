@@ -29,7 +29,7 @@ export type CheckStatus = 'pass' | 'warn' | 'fail' | 'skipped'
 
 /** A server-side check (internal/diagnostics). */
 export type ServerCheck = {
-  id: 'database' | 'trusted-proxies' | 'push-keys' | 'push-reach' | 'devices' | 'device-sign-ins' | 'deliveries' | 'admin-sends'
+  id: 'database' | 'trusted-proxies' | 'push-keys' | 'push-reach' | 'devices' | 'device-sign-ins' | 'deliveries' | 'admin-sends' | 'requests'
   status: CheckStatus
   found: string
   means?: string

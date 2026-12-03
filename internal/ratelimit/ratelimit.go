@@ -76,6 +76,10 @@ func (v Visitor) key() string {
 	return "a" + addrKey(v.Addr).String()
 }
 
+// Group is the address as the limits count it: the address itself for
+// IPv4, its /64 network for IPv6.
+func Group(a netip.Addr) netip.Prefix { return addrKey(a) }
+
 // addrKey groups addresses the way ntfy does: IPv4 /32, IPv6 /64.
 func addrKey(a netip.Addr) netip.Prefix {
 	a = a.Unmap()

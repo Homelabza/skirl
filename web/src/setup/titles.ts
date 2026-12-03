@@ -30,6 +30,7 @@ export const SERVER_TITLES: Record<ServerCheck['id'], [string, string]> = {
   'device-sign-ins': ['Every device is tied to a sign-in', 'Some devices need Skirl opened once'],
   deliveries: ['Notifications are getting through', 'Notifications are failing'],
   'admin-sends': ["No admin's token is refused on a member's topic", "An admin's token was refused on a member's topic"],
+  requests: ['No request was refused in the last hour', 'Requests were refused'],
 }
 
 export function titleOf(r: Result): string {

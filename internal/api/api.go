@@ -82,11 +82,12 @@ type Config struct {
 
 // Handler serves the API routes.
 type Handler struct {
-	nativeRoutes []nativeRoute // registered /api/v1 routes, in order
-	fileLinks    *fileSigner   // notification pictures' links (file_access.go)
-	nameLookups  *nameLookups  // the Access tab's user names (access_names.go)
-	refusals     *feedRefusals // an admin's scripts refused on others' topics (feeds.go)
-	receipts     receiptClaims // receipt tokens being answered as owed (native_receipts.go)
+	nativeRoutes []nativeRoute    // registered /api/v1 routes, in order
+	fileLinks    *fileSigner      // notification pictures' links (file_access.go)
+	nameLookups  *nameLookups     // the Access tab's user names (access_names.go)
+	refusals     *feedRefusals    // an admin's scripts refused on others' topics (feeds.go)
+	receipts     receiptClaims    // receipt tokens being answered as owed (native_receipts.go)
+	refused      *refusedRequests // the request limit's refusals of the last hour (refused.go)
 	store        store.Store
 	hub          *hub.Hub
 	auth         *auth.Service
@@ -152,7 +153,7 @@ func New(cfg Config) *Handler {
 		h.streamsDone = make(chan struct{})
 	}
 	h.live = &liveNotifier{pending: map[liveKey]bool{}, deliver: h.deliverChange, after: afterFunc}
-	h.receipts.m = map[string]struct{}{}
+	h.receipts.m, h.refused = map[string]struct{}{}, newRefusedRequests()
 	h.fileLinks, h.nameLookups, h.refusals = newFileSigner(), newNameLookups(), &feedRefusals{m: map[[2]string]*diagnostics.Refusal{}}
 	h.searches = newSearchGate(searchSlots)
 	if cfg.Access != nil {

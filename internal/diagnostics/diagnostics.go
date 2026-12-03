@@ -126,6 +126,9 @@ type Config struct {
 	// Refusals lists the admins' tokens and passwords refused on topics
 	// members run (admin-sends, SEC3 AUTHZ6); nil skips the check.
 	Refusals func() []Refusal
+	// Requests is what the request limit refused in the last hour
+	// (requests, RC6); nil skips the check.
+	Requests func() RequestRefusals
 	Now      func() time.Time
 	// Done, if set, is called after every stored run (the API tells the
 	// admins' pages, docs/specs/T1a.md, section 3).

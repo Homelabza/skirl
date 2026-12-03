@@ -271,6 +271,15 @@ function disagreements(c: Case, p: Places): string[] {
   if (proxies && c.conn && !c.conn.results.some(needsAttention)) {
     say((p.cards.live.title === 'Trusts every private network') === (proxies.status === 'warn'), `Live connection: "${p.cards.live.title}", trusted proxies ${proxies.status}`)
   }
+  // RC6: the request limit's refusals, when nothing else on the card is wrong.
+  const refused = line('requests')
+  if (refused && proxies?.status !== 'warn' && !c.conn?.results.some(needsAttention)) {
+    say((p.cards.live.title === 'Requests refused') === (refused.status === 'warn'), `Live connection: "${p.cards.live.title}", requests ${refused.status}`)
+    if (refused.status === 'warn') {
+      const n = Number(refused.found.match(/^Requests refused: (\d+) in the last hour/)?.[1] ?? -1)
+      say(p.cards.live.sub.startsWith(`${n} in the last hour, mostly `), `Live connection says "${p.cards.live.sub}", the requests line "${refused.found}"`)
+    }
+  }
   if (c.conn) say(c.https ? p.cards.https.title !== 'Plain HTTP' : p.cards.https.title === 'Plain HTTP', `HTTPS: "${p.cards.https.title}" on ${c.https ? 'https' : 'http'}`)
 
   devices(p, line, people, say)
@@ -424,6 +433,7 @@ describe('Diagnostics, Overview and the Admin count say the same', () => {
       'device-sign-ins': ['pass', 'warn'],
       deliveries: ['pass', 'warn', 'fail'],
       'admin-sends': ['pass', 'warn'],
+      requests: ['pass', 'warn'],
       https: ['pass', 'fail'],
       websocket: ['pass', 'fail'],
       clock: ['pass', 'fail'],
@@ -433,7 +443,7 @@ describe('Diagnostics, Overview and the Admin count say the same', () => {
     const titles = [
       'database: Writable', 'database: Readable by others', 'database: Not writable', 'database: Checking…', 'database: Not checked',
       'https: Valid certificate', 'https: Not passed on', 'https: Plain HTTP', 'https: Checking…',
-      'live: Passing through proxy', 'live: Held back by the proxy', 'live: Trusts every private network', 'live: Checking…',
+      'live: Passing through proxy', 'live: Held back by the proxy', 'live: Trusts every private network', 'live: Requests refused', 'live: Checking…',
       'push: Keys in place', 'push: Keys not usable', 'push: Checking…',
       'devices: Everyone receiving', 'devices: N person not receiving', 'devices: N people not receiving', 'devices: N device not receiving',
       "devices: N device where Skirl's code failed", 'devices: N devices need a test', 'devices: N device needs Skirl opened once', 'devices: Not checked', 'devices: Checking…',

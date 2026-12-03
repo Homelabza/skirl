@@ -138,8 +138,8 @@ func agree(t *testing.T, r recorded) {
 	for _, c := range diag.Last.Checks {
 		checks[c.ID] = c
 	}
-	if len(checks) != 8 {
-		t.Fatalf("%d checks, want 8", len(checks))
+	if len(checks) != 9 {
+		t.Fatalf("%d checks, want 9", len(checks))
 	}
 
 	// The devices checks count the device list.

@@ -96,6 +96,7 @@ func (h *Handler) ntfy(next http.HandlerFunc) http.HandlerFunc {
 		}
 		c := caller{id: id, addr: addr, fail: fail}
 		if ok, wait := h.limits.AllowRequest(c.visitor()); !ok {
+			h.refusedRequest(r, c.id, c.addr)
 			writeError(w, h.log, r, tooMany(errTooManyRequests, wait))
 			return
 		}
@@ -122,6 +123,7 @@ func (h *Handler) failedCredentials(w http.ResponseWriter, r *http.Request, addr
 		return
 	}
 	if ok, wait := h.limits.AllowRequest(ratelimit.Visitor{Addr: addr}); !ok {
+		h.refusedRequest(r, auth.Identity{}, addr)
 		err = tooMany(errTooManyRequests, wait)
 	}
 	writeError(w, h.log, r, accessError(err))
@@ -178,6 +180,7 @@ func (h *Handler) preflight(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Access-Control-Allow-Origin", "*")
 	v := ratelimit.Visitor{Addr: ratelimit.ClientAddr(r, h.proxy())}
 	if ok, wait := h.limits.AllowRequest(v); !ok {
+		h.refusedRequest(r, auth.Identity{}, v.Addr)
 		writeError(w, h.log, r, tooMany(errTooManyRequests, wait))
 		return
 	}
