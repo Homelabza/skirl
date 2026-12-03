@@ -124,7 +124,7 @@ Then, in the folder that holds the backup, restore it into the stopped container
 
 <!-- run -->
 ```sh
-docker run --rm --volumes-from skirl --entrypoint /skirl -v "$PWD/skirl-2026-12-01.tar.gz":/restore/skirl-2026-12-01.tar.gz:ro ghcr.io/homelabza/skirl:1.0.0-rc.6 restore --force --data-dir /data /restore/skirl-2026-12-01.tar.gz
+docker run --rm --volumes-from skirl --entrypoint /skirl -v "$PWD/skirl-2026-12-01.tar.gz":/restore/skirl-2026-12-01.tar.gz:ro ghcr.io/homelabza/skirl:1.0.0-rc.7 restore --force --data-dir /data /restore/skirl-2026-12-01.tar.gz
 ```
 
 <!-- run -->
@@ -189,7 +189,7 @@ In Docker, the same check in a one-off container, from the folder that holds the
 <!-- path: docker-restore -->
 <!-- run -->
 ```sh
-docker run --rm --entrypoint /skirl -v "$PWD/skirl-2026-12-01.tar.gz":/restore/skirl-2026-12-01.tar.gz:ro ghcr.io/homelabza/skirl:1.0.0-rc.6 restore --data-dir /tmp/skirl-check /restore/skirl-2026-12-01.tar.gz
+docker run --rm --entrypoint /skirl -v "$PWD/skirl-2026-12-01.tar.gz":/restore/skirl-2026-12-01.tar.gz:ro ghcr.io/homelabza/skirl:1.0.0-rc.7 restore --data-dir /tmp/skirl-check /restore/skirl-2026-12-01.tar.gz
 ```
 <!-- /path -->
 
