@@ -4,7 +4,9 @@
 // names are looked up in an embedded copy of the time zone database instead
 // of the file system (see zones.go); durationRound takes the absolute value
 // through float64, as ntfy does; the formatting functions count the text
-// they make against the render's Meter (meter.go) before making it.
+// they make against the render's Meter (meter.go) before making it; a
+// number written in a template beyond a 32-bit int (gotext.WideInt) is Unix
+// seconds, as the int it is on 64 bits.
 //
 // Copyright (C) 2013-2020 Masterminds
 
@@ -15,11 +17,13 @@ import (
 	"strconv"
 	"time"
 
+	"github.com/homelabza/skirl/internal/tmpl/gotext"
 	"github.com/homelabza/skirl/internal/tz"
 )
 
 // asTime returns date as a time: a time, a pointer to one or Unix seconds
-// (int, int32 or int64); anything else, such as a JSON number, is now.
+// (int, int32 or int64, or a WideInt: an int on 64 bits); anything else,
+// such as a JSON number, is now.
 func asTime(date any) time.Time {
 	switch d := date.(type) {
 	case time.Time:
@@ -29,6 +33,8 @@ func asTime(date any) time.Time {
 	case int64:
 		return time.Unix(d, 0)
 	case int:
+		return time.Unix(int64(d), 0)
+	case gotext.WideInt:
 		return time.Unix(int64(d), 0)
 	case int32:
 		return time.Unix(int64(d), 0)
@@ -88,6 +94,8 @@ func ago(date any) string {
 	case int64:
 		t = time.Unix(d, 0)
 	case int:
+		t = time.Unix(int64(d), 0)
+	case gotext.WideInt:
 		t = time.Unix(int64(d), 0)
 	default:
 		t = time.Now()

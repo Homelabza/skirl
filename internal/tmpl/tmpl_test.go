@@ -280,3 +280,46 @@ func TestSEC4_NumbersBeyondIntAreHeldNotWrapped(t *testing.T) {
 		}
 	}
 }
+
+// A whole number written in a template beyond 32 bits renders as a 64-bit
+// build renders it. Where int is 32 bits (linux/arm/v7), Go's text/template
+// refused one passed to a function that takes any value, or used as a
+// value itself ("3600000000000 overflows int"): durationRound (add
+// 3600000000000) was 40045 there and 60m on 64 bits. Now it is a
+// gotext.WideInt, which the functions treat as the int it is on 64 bits:
+// its value where a number is read, nothing where durationRound and
+// duration take only int64 nanoseconds or text, Unix seconds for a date,
+// "int" to typeOf and kindOf, and a different type from add's int64 to
+// has. Each expectation is what a 64-bit build gives; CI runs this package
+// with GOARCH=386 as well.
+func TestNumbersBeyond32BitsRenderAsOn64Bits(t *testing.T) {
+	r := begin(t, New(Funcs{Map: funcs.Map, Printable: funcs.Printable}), `{}`)
+	for _, c := range []struct{ src, want string }{
+		{`{{ durationRound (add 3600000000000) }}`, "60m"},
+		{`{{ 3600000000000 }} {{ -3600000000000 }}`, "3600000000000 -3600000000000"},
+		{`{{ add 3600000000000 1 }} {{ 3600000000000 | add 1 }} {{ mod 3600000000001 2 }}`, "3600000000001 3600000000001 1"},
+		{`{{ $n := 3600000000000 }}{{ div $n 1000000000 }} {{ max $n 1 }} {{ $n = sub $n 1 }}{{ $n }}`, "3600 3600000000000 3599999999999"},
+		{`{{ printf "%d %v" 3600000000000 -3600000000000 }} {{ toString 3600000000000 }}`, "3600000000000 -3600000000000 3600000000000"},
+		{`{{ toJSON (list 3600000000000) }} {{ len (list 3600000000000) }}`, "[3600000000000] 1"},
+		{`{{ default 5 3600000000000 }} {{ ternary 3600000000000 0 true }} {{ first (list 3600000000000) }}`, "3600000000000 3600000000000 3600000000000"},
+		{`{{ if gt 3600000000000 2147483647 }}more{{ end }} {{ eq 3600000000000 (add 3600000000000 0) }}`, "more true"},
+		{`{{ dateInZone "2006-01-02" 4102444800 "UTC" }}`, "2100-01-01"},
+		{`{{ durationRound 3600000000000 }} {{ duration 3600000000 }}`, "0s 0s"},
+		{`{{ typeOf 3600000000000 }} {{ kindOf 3600000000000 }} {{ kindIs "int" 3600000000000 }}`, "int int true"},
+		{`{{ has 3600000000000 (list 3600000000000) }} {{ has 3600000000000 (list (add 3600000000000 0)) }}`, "true false"},
+		{`{{ trunc 3600000000000 "abc" }}`, "abc"},
+	} {
+		if got, err := r.Inline("message query parameter", c.src); err != nil || got != c.want {
+			t.Errorf("%s: %q %v, want %q", c.src, got, err, c.want)
+		}
+	}
+	for _, src := range []string{
+		`{{ index (list 1 2) 3600000000000 }}`,
+		`{{ slice (list 1 2) 3600000000000 }}`,
+		`{{ 9223372036854775808 }}`, // beyond int64: refused on every build
+	} {
+		if got, err := r.Inline("message query parameter", src); code(err) != CodeExecute {
+			t.Errorf("%s: %q %v, want it refused (as on a 64-bit build)", src, got, err)
+		}
+	}
+}
