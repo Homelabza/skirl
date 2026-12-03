@@ -161,10 +161,16 @@ func checkRepeats(t *testing.T, name string, got []map[string]any, sent []string
 	}
 }
 
+// wantFields requires exactly messageFields. A sequence_id that is the
+// message's own id says what its absence says (ntfy's WebSocket writes it
+// so; its other routes and Skirl leave it out), so it is not counted.
 func wantFields(t *testing.T, name string, m map[string]any) {
 	t.Helper()
 	keys := make([]string, 0, len(m))
 	for k := range m {
+		if k == "sequence_id" && m[k] == m["id"] {
+			continue
+		}
 		keys = append(keys, k)
 	}
 	slices.Sort(keys)
