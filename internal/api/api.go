@@ -150,7 +150,7 @@ func New(cfg Config) *Handler {
 	if h.streamsDone == nil {
 		h.streamsDone = make(chan struct{})
 	}
-	h.live = &liveNotifier{pending: map[liveKey]bool{}, deliver: h.deliverChange}
+	h.live = &liveNotifier{pending: map[liveKey]bool{}, deliver: h.deliverChange, after: afterFunc}
 	h.fileLinks, h.nameLookups, h.refusals = newFileSigner(), newNameLookups(), &feedRefusals{m: map[[2]string]*diagnostics.Refusal{}}
 	h.searches = newSearchGate(searchSlots)
 	if cfg.Access != nil {
