@@ -215,3 +215,36 @@ func TestAnAddressChangeRunsTheChecks(t *testing.T) {
 	}
 	t.Fatal("no run after the address changed")
 }
+
+// RC6: a change announced to its person and to the admins (deliveries,
+// devices, tokens, sessions) reaches an admin's streams once, as an
+// admin's, not a second time as the person's; a member hears their own as
+// before, and a change for the person alone still reaches an admin.
+func TestAnAdminHearsEachChangeOnce(t *testing.T) {
+	clock := newSimClock(testNow)
+	hs := newHarness(t, withKeepalive(time.Hour))
+	hs.h.live.after = clock.after
+	srv := hs.serve()
+	ann, _ := hs.member("ann", auth.NewUser{})
+	admin, member := listen(t, srv, hs.adminSession(), clock), listen(t, srv, hs.session("ann"), clock)
+	round := 0
+	step := func(change func()) {
+		t.Helper()
+		change()
+		clock.advance(2 * liveWindow)
+		hearAll(t, hs, &round, admin, member)
+	}
+
+	step(func() { hs.h.DeliveriesChanged(hs.admin.ID) }) // the admin's own device confirmed
+	if a, m := admin.total("changed:deliveries"), member.total("changed:deliveries"); a != 1 || m != 0 {
+		t.Fatalf("the admin's own deliveries: the admin heard %d, Ann %d; want 1 and 0", a, m)
+	}
+	step(func() { hs.h.DeliveriesChanged(ann.ID) })
+	if a, m := admin.total("changed:deliveries"), member.total("changed:deliveries"); a != 2 || m != 1 {
+		t.Fatalf("Ann's deliveries: the admin heard %d in all, Ann %d; want 2 and 1", a, m)
+	}
+	step(func() { hs.h.changed("quiet", toCaller, hs.admin.ID, "") }) // the admin's own quiet hours
+	if a, m := admin.total("changed:quiet"), member.total("changed:quiet"); a != 1 || m != 0 {
+		t.Fatalf("quiet hours: the admin heard %d, Ann %d; want 1 and 0", a, m)
+	}
+}

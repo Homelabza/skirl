@@ -96,6 +96,7 @@ func (h *Handler) ntfy(next http.HandlerFunc) http.HandlerFunc {
 		}
 		c := caller{id: id, addr: addr, fail: fail}
 		if ok, wait := h.limits.AllowRequest(c.visitor()); !ok {
+			h.refusedRequest(r, c.id, c.addr)
 			writeError(w, h.log, r, tooMany(errTooManyRequests, wait))
 			return
 		}
@@ -108,11 +109,33 @@ func (h *Handler) ntfy(next http.HandlerFunc) http.HandlerFunc {
 // the address's allowance, as a signed-out one does (docs/specs/SEC2.md,
 // AUTH1), so failing credentials are no way round the request limit; once
 // that is used up the answer is its 429.
+//
+// Credentials that were never decided are no failure (RC6): the request
+// ended while they were being looked up (its browser cancelled it, as the
+// app does with a refetch it no longer needs, while its session was
+// being read), or the store failed. Nothing is taken from the address,
+// and the failed sign-in counts already leave such a check out
+// (auth.settle); the answer is writeError's: none for a client that has
+// gone, a 500 for the store.
 func (h *Handler) failedCredentials(w http.ResponseWriter, r *http.Request, addr netip.Addr, err error) {
+	if !credentialsDecided(err) {
+		writeError(w, h.log, r, err)
+		return
+	}
 	if ok, wait := h.limits.AllowRequest(ratelimit.Visitor{Addr: addr}); !ok {
+		h.refusedRequest(r, auth.Identity{}, addr)
 		err = tooMany(errTooManyRequests, wait)
 	}
 	writeError(w, h.log, r, accessError(err))
+}
+
+// credentialsDecided reports an authentication error that is a verdict on
+// the credentials: wrong, or refused by the failed sign-in limit (or a
+// rule of access).
+func credentialsDecided(err error) bool {
+	var le *auth.LimitError
+	return errors.As(err, &le) || errors.Is(err, auth.ErrInvalidCredentials) ||
+		errors.Is(err, auth.ErrForbidden) || errors.Is(err, auth.ErrRunByOther)
 }
 
 // embeddedFromElsewhere reports a picture, frame or other part of a page
@@ -157,6 +180,7 @@ func (h *Handler) preflight(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Access-Control-Allow-Origin", "*")
 	v := ratelimit.Visitor{Addr: ratelimit.ClientAddr(r, h.proxy())}
 	if ok, wait := h.limits.AllowRequest(v); !ok {
+		h.refusedRequest(r, auth.Identity{}, v.Addr)
 		writeError(w, h.log, r, tooMany(errTooManyRequests, wait))
 		return
 	}
