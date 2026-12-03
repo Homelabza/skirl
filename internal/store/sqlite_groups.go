@@ -26,16 +26,19 @@ func member(n, now string) string {
 		AND rv.event = 'message' AND rv.scheduled = 0)`
 }
 
-// groupHead holds for a message m that a list shows and counts: m is in
-// no group, or no later message is still one of its group at now (a
-// placeholder). A list shows a group as one row, its newest message, and
-// counts it once (RC7). CROSS JOIN keeps the order: m's own row by its
-// key, the later rows of its group by (group_seq, seq), their messages by
-// seq, so each step is one index lookup and a message in no group costs
-// one.
-func groupHead(now string) string {
-	return `NOT EXISTS (SELECT 1 FROM message_groups gh CROSS JOIN message_groups gl ON gl.group_seq = gh.group_seq AND gl.seq > gh.seq
-		CROSS JOIN messages gn ON gn.seq = gl.seq WHERE gh.seq = m.seq AND ` + member("gn", now) + `)`
+// headJoin and joinedHead together hold for a message m that a list shows
+// and counts: m is in no group, or no later message is still one of its
+// group at now (a placeholder). A list shows a group as one row, its
+// newest message, and counts it once (RC7). m's own group row is joined
+// (one seek: a subquery per row cost a list of 50 with no group at all a
+// third more, BenchmarkGroups), and the later rows of its group are looked
+// for only when it has one: by (group_seq, seq), then their messages by
+// seq, in that order (CROSS JOIN).
+const headJoin = ` LEFT JOIN message_groups gh ON gh.seq = m.seq`
+
+func joinedHead(now string) string {
+	return `(gh.seq IS NULL OR NOT EXISTS (SELECT 1 FROM message_groups gl CROSS JOIN messages gn ON gn.seq = gl.seq
+		WHERE gl.group_seq = gh.group_seq AND gl.seq > gh.seq AND ` + member("gn", now) + `))`
 }
 
 // topicGrouping is the topic's setting: its row, or DefaultGrouping.

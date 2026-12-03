@@ -19,7 +19,7 @@ func TestGroupQueriesUseIndexes(t *testing.T) {
 		args  []any
 		want  []string // a line of the plan must contain each
 	}{
-		"head": {`SELECT 1 FROM messages m WHERE m.seq = $1 AND ` + groupHead("$2"), []any{1, 2},
+		"head": {`SELECT 1 FROM messages m` + headJoin + ` WHERE m.seq = $1 AND ` + joinedHead("$2"), []any{1, 2},
 			[]string{"SEARCH gh USING INTEGER PRIMARY KEY", "SEARCH gl USING INDEX message_groups_group (group_seq=? AND seq>?)",
 				"SEARCH gn USING INTEGER PRIMARY KEY", "SEARCH rv USING INDEX messages_sequence (topic_id=? AND sequence_id=? AND seq>?)"}},
 		"newest of its kind": {newestOfKind, []any{"k", 1, 2},
@@ -34,8 +34,8 @@ func TestGroupQueriesUseIndexes(t *testing.T) {
 	// A topic's arm of the list (listSeqs) still walks the topic's index
 	// newest first, and stops at its limit.
 	var a args
-	arm := `SELECT m.seq FROM messages m WHERE m.topic_id = ` + a.add(1) + ` AND ` + live(&a, 2) + ` AND ` + groupHead(a.add(2)) +
-		` ORDER BY m.seq DESC LIMIT ` + a.add(51)
+	arm := `SELECT m.seq FROM messages m` + headJoin + ` WHERE m.topic_id = ` + a.add(1) + ` AND ` + live(&a, 2) + ` AND ` +
+		joinedHead(a.add(2)) + ` ORDER BY m.seq DESC LIMIT ` + a.add(51)
 	queries["a topic's list"] = struct {
 		query string
 		args  []any

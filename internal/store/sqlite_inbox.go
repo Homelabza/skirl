@@ -104,7 +104,7 @@ func (s *SQLite) topicStats(ctx context.Context, userID int64, ids []int64, now 
 	in := topicList(ids, &a)
 	alive := `m.expires > ` + n + ` AND m.deleted_at IS NULL AND ` + visible + ` AND ` + newest
 	// A group of repeats counts once, as its newest message.
-	counted := alive + ` AND ` + groupHead(n)
+	counted := alive + ` AND ` + joinedHead(n)
 	isUrgent := `COALESCE(m.priority, 3) >= ` + urgent
 	queries := []string{
 		// Topic, whether subscribed, newest message time.
@@ -114,12 +114,12 @@ func (s *SQLite) topicStats(ctx context.Context, userID int64, ids []int64, now 
 		FROM topics t LEFT JOIN subscriptions s ON s.topic_id = t.id AND s.user_id = ` + u + ` WHERE t.id IN (` + in + `)`,
 		// Everything above the high-water mark.
 		`SELECT m.topic_id, 1, 0, count(*), sum(` + isUrgent + `)
-		FROM subscriptions s JOIN messages m ON m.topic_id = s.topic_id AND m.seq > s.read_through_seq
+		FROM subscriptions s JOIN messages m ON m.topic_id = s.topic_id AND m.seq > s.read_through_seq` + headJoin + `
 		WHERE s.user_id = ` + u + ` AND s.topic_id IN (` + in + `) AND ` + counted + ` GROUP BY m.topic_id`,
 		// Marks that differ: read above the mark (-1 each), unread below (+1 each).
 		`SELECT m.topic_id, 1, 0, sum(CASE WHEN rm.read THEN -1 ELSE 1 END), sum(CASE WHEN rm.read THEN -1 ELSE 1 END * (` + isUrgent + `))
 		FROM read_marks rm JOIN messages m ON m.seq = rm.message_seq
-		JOIN subscriptions s ON s.user_id = rm.user_id AND s.topic_id = m.topic_id
+		JOIN subscriptions s ON s.user_id = rm.user_id AND s.topic_id = m.topic_id` + headJoin + `
 		WHERE rm.user_id = ` + u + ` AND m.topic_id IN (` + in + `) AND ` + counted + `
 		AND ((rm.read = 1 AND m.seq > s.read_through_seq) OR (rm.read = 0 AND m.seq <= s.read_through_seq))
 		GROUP BY m.topic_id`,
@@ -229,15 +229,15 @@ func filters(q InboxQuery, a *args) string {
 
 // listSeqs takes, for each topic, its newest matching messages, so each
 // topic costs at most Limit index entries however many messages others
-// hold, plus the older messages of the groups it shows (each one index
-// lookup: groupHead). With Unread, a topic contributes what lies above its
+// hold, plus the older messages of the groups it shows (a few index
+// lookups each: joinedHead). With Unread, a topic contributes what lies above its
 // high-water mark, and one more arm adds the messages marked unread below
 // it.
 func (s *SQLite) listSeqs(ctx context.Context, q InboxQuery, topics []InboxTopic) ([]int64, error) {
 	var a args
 	var arms []string
 	for _, t := range topics {
-		w := `m.topic_id = ` + a.add(t.ID) + ` AND ` + filters(q, &a) + ` AND ` + groupHead(a.add(q.Now))
+		w := `m.topic_id = ` + a.add(t.ID) + ` AND ` + filters(q, &a) + ` AND ` + joinedHead(a.add(q.Now))
 		if q.Unread {
 			if t.ReadThrough == NotSubscribed {
 				continue // nothing above an infinite mark
@@ -245,7 +245,7 @@ func (s *SQLite) listSeqs(ctx context.Context, q InboxQuery, topics []InboxTopic
 			w += ` AND m.seq > ` + a.add(t.ReadThrough) + ` AND NOT EXISTS (SELECT 1 FROM read_marks rm
 				WHERE rm.user_id = ` + a.add(q.UserID) + ` AND rm.message_seq = m.seq AND rm.read = 1)`
 		}
-		arms = append(arms, `SELECT seq FROM (SELECT m.seq FROM messages m WHERE `+w+
+		arms = append(arms, `SELECT seq FROM (SELECT m.seq FROM messages m`+headJoin+` WHERE `+w+
 			` ORDER BY m.seq DESC LIMIT `+a.add(q.Limit)+`)`)
 	}
 	if q.Unread {
@@ -253,8 +253,8 @@ func (s *SQLite) listSeqs(ctx context.Context, q InboxQuery, topics []InboxTopic
 		for _, t := range topics {
 			below = append(below, `(m.topic_id = `+a.add(t.ID)+` AND m.seq <= `+a.add(t.ReadThrough)+`)`)
 		}
-		arms = append(arms, `SELECT seq FROM (SELECT m.seq FROM read_marks rm JOIN messages m ON m.seq = rm.message_seq
-			WHERE rm.user_id = `+a.add(q.UserID)+` AND rm.read = 0 AND `+filters(q, &a)+` AND `+groupHead(a.add(q.Now))+`
+		arms = append(arms, `SELECT seq FROM (SELECT m.seq FROM read_marks rm JOIN messages m ON m.seq = rm.message_seq`+headJoin+`
+			WHERE rm.user_id = `+a.add(q.UserID)+` AND rm.read = 0 AND `+filters(q, &a)+` AND `+joinedHead(a.add(q.Now))+`
 			AND (`+strings.Join(below, " OR ")+`)
 			ORDER BY m.seq DESC LIMIT `+a.add(q.Limit)+`)`)
 	}
