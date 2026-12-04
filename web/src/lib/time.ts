@@ -54,3 +54,22 @@ export function dayGroup(unix: number, now: Date = new Date(), locale?: string):
     label: new Intl.DateTimeFormat(locale, sameYear ? { day: 'numeric', month: 'long' } : { dateStyle: 'long' }).format(d),
   }
 }
+
+/** The clock time alone: "14:02", or "14:02:05" with seconds. */
+export function clockTime(unix: number, seconds = false, locale?: string): string {
+  const opts: Intl.DateTimeFormatOptions = { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }
+  if (seconds) opts.second = '2-digit'
+  return new Intl.DateTimeFormat(locale, opts).format(new Date(unix * 1000))
+}
+
+/**
+ * When something of a group was seen (RC7), beside the day its row is
+ * listed under (the day of the group's newest message, `day`): the clock
+ * time on that day ("14:02"), else the row's day word and the clock ("Wed
+ * 23:50"). A group lasts at most 4 hours, so the day word is seldom needed.
+ */
+export function seenAt(unix: number, day: number, now: Date = new Date(), seconds = false, locale?: string): TimeLabel {
+  const t = formatTime(unix, now, locale)
+  const clock = clockTime(unix, seconds, locale)
+  return { ...t, label: daysAgo(new Date(unix * 1000), new Date(day * 1000)) === 0 ? clock : `${t.label} ${clock}` }
+}

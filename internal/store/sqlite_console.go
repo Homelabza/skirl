@@ -180,10 +180,11 @@ func (s *SQLite) DeliveryLog(ctx context.Context, workspaceID int64, f DeliveryF
 	// topic are empty, and a topic filter leaves it out.
 	rows, err := s.reader.QueryContext(ctx, `SELECT x.id, COALESCE(x.message_seq, 0), x.device_id, x.status, x.reason, x.attempts,
 		x.created_at, x.sent_at, x.received_at, COALESCE(m.id, ''), m.title, COALESCE(m.body, ''), COALESCE(t.name, ''), d.user_id, u.username, d.label,
-		COALESCE(da.answer, ''), `+handlerCols+`
+		COALESCE(da.answer, ''), `+handlerCols+`, `+groupCols+`
 		FROM deliveries x
 		LEFT JOIN delivery_handlers dh ON dh.delivery_id = x.id
 		LEFT JOIN delivery_answers da ON da.delivery_id = x.id
+		LEFT JOIN delivery_groups dgp ON dgp.delivery_id = x.id
 		LEFT JOIN messages m ON m.seq = x.message_seq
 		LEFT JOIN topics t ON t.id = m.topic_id
 		JOIN devices d ON d.id = x.device_id
@@ -201,7 +202,8 @@ func (s *SQLite) DeliveryLog(ctx context.Context, workspaceID int64, f DeliveryF
 		var r DeliveryLogRow
 		var title sql.NullString
 		if err := rows.Scan(append([]any{&r.ID, &r.MessageSeq, &r.DeviceID, &r.Status, &r.Reason, &r.Attempts, &r.CreatedAt, &r.SentAt,
-			&r.ReceivedAt, &r.MessageID, &title, &r.MessageBody, &r.Topic, &r.UserID, &r.Username, &r.DeviceLabel, &r.Answer}, handlerDest(&r.Handler)...)...); err != nil {
+			&r.ReceivedAt, &r.MessageID, &title, &r.MessageBody, &r.Topic, &r.UserID, &r.Username, &r.DeviceLabel, &r.Answer},
+			append(handlerDest(&r.Handler), groupDest(&r.Delivery)...)...)...); err != nil {
 			return nil, err
 		}
 		r.MessageTitle = title.String

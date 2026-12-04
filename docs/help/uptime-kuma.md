@@ -32,6 +32,11 @@ Skirl's tests send exactly what Uptime Kuma 2.5.12 sends with these values: its 
 
 An Up message is a message of its own: it does not replace the Down one. Uptime Kuma 2.5.12's ntfy notification sends no sequence ID, and has no setting for one. A monitor's tags arrive as the message's tags, and a monitor with an address gets a button that opens it ([Action buttons](message-features.md#action-buttons)).
 
+With the topic grouping repeats, as it does unless changed ([Grouping repeats](topics.md#grouping-repeats)):
+
+- Uptime Kuma's **Resend Notification if Down X times consecutively** reminders ring only when they are further apart than the topic's **Quiet time** (15 minutes unless changed). Sent more often, each joins the first Down's notification, which counts it, instead of ringing.
+- A monitor that goes down again within the quiet time after it came back up does not ring: its second Down joins the first one's group. For monitors that do that, shorten **Quiet time** on the topic's **Settings** tab, or turn **Group repeats** off.
+
 ## What a message looks like
 
 A monitor called NAS going down, as Skirl's tests send it:

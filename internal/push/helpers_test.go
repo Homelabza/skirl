@@ -11,6 +11,7 @@ import (
 	"crypto/ecdsa"
 	"crypto/rand"
 	"crypto/sha256"
+	"database/sql"
 	"encoding/base64"
 	"encoding/binary"
 	"encoding/json"
@@ -450,6 +451,10 @@ type env struct {
 	keys  *webpush.VAPIDKeys
 	devCh chan int64
 	n     int
+	// path is the database's file; raw opens it for what no store method
+	// writes (groups_helpers_test.go).
+	path string
+	db   *sql.DB
 }
 
 func newEnv(t *testing.T, opts ...func(*Config)) *env {
@@ -475,7 +480,7 @@ func newEnv(t *testing.T, opts ...func(*Config)) *env {
 	fake.now = clock.Now
 	fakeHost := strings.TrimPrefix(fake.URL, "http://")
 	logw := &lockedWriter{w: &bytes.Buffer{}}
-	e := &env{t: t, st: st, auth: a, fake: fake, clock: clock, ws: ws.ID, logw: logw, keys: keys, devCh: make(chan int64, 16)}
+	e := &env{t: t, st: st, auth: a, fake: fake, clock: clock, ws: ws.ID, logw: logw, keys: keys, devCh: make(chan int64, 16), path: path}
 	cfg := Config{
 		Store: st, Auth: a, Keys: keys, WorkspaceID: ws.ID, Clock: clock,
 		Log:            slog.New(slog.NewTextHandler(logw, &slog.HandlerOptions{Level: slog.LevelDebug})),
@@ -501,6 +506,10 @@ func newEnv(t *testing.T, opts ...func(*Config)) *env {
 	}
 	e.user = u
 	e.topic, _, _ = st.CreateTopic(ctx, store.Topic{WorkspaceID: ws.ID, Name: "alerts", CreatedAt: 1}, u.ID)
+	// The tests from before 1.0.0-rc.7 push every message they publish,
+	// some with one title many times: their topic does not group repeats.
+	// The repeats tests turn it on (groups_helpers_test.go).
+	e.setGrouping(false, store.DefaultGroupQuiet)
 	return e
 }
 

@@ -7,7 +7,7 @@
 # creates the first admin.
 services:
   skirl:
-    image: ghcr.io/homelabza/skirl:1.0.0-rc.6
+    image: ghcr.io/homelabza/skirl:1.0.0-rc.7
     container_name: skirl
     restart: unless-stopped
     env_file:

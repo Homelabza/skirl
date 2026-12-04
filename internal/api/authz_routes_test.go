@@ -238,6 +238,9 @@ func azRoutes() []azRoute {
 		azR("GET /api/v1/messages/{id}/versions", "/api/v1/messages/{MSG}/versions", "", azNative, azTopics3, exSRead),
 		azR("POST /api/v1/messages/{id}/read", "/api/v1/messages/{MSG}/read", "", azNative, azTopics3, exSRead),
 		azR("POST /api/v1/messages/{id}/unread", "/api/v1/messages/{MSG}/unread", "", azNative, azTopics3, exSRead),
+		azR("GET /api/v1/messages/{id}/group", "/api/v1/messages/{MSG}/group", "", azNative, azTopics3, exSRead),
+		azR("POST /api/v1/messages/{id}/group/read", "/api/v1/messages/{MSG}/group/read", "", azNative, azTopics3, exSRead),
+		azR("POST /api/v1/messages/{id}/group/unread", "/api/v1/messages/{MSG}/group/unread", "", azNative, azTopics3, exSRead),
 		azR("DELETE /api/v1/messages/{id}", "/api/v1/messages/{MSG}", "", azNative, azTopics3, exSDelete),
 		// Allowed here means the id came back: it is only for those who may read.
 		azR("POST /api/v1/messages/existing", "/api/v1/messages/existing", `{"ids":["{MSG}"]}`, azNative, azTopics3, exSRead).
@@ -267,6 +270,8 @@ func azRoutes() []azRoute {
 		azR("POST /api/v1/topics/{name}/capture/preview", "/api/v1/topics/{T}/capture/preview", `{"message":"hi","body":{}}`, azNative, azTopics3, exManage),
 		azR("POST /api/v1/receipts/{token}", receipt, "", azNativePublic, nil, exAll),
 		azR("POST /api/v1/receipts/{token}/failure", receipt+"/failure", `{"step":"show","error":"x"}`, azNativePublic, nil, exAll),
+		// RC7: a repeats group's notification closed; the same answer for any token.
+		azR("POST /api/v1/receipts/{token}/closed", receipt+"/closed", "", azNativePublic, nil, exAll),
 		// SEC3 DEV3: only the token of a push to a device that has to move
 		// moves it; this one is no such token, for anyone.
 		azR("POST /api/v1/receipts/{token}/key", receipt+"/key", "", azNativePublic, nil, exNone),

@@ -44,6 +44,18 @@ type MessageDeliveries struct {
 	// NotReceived lists the deliveries that did not arrive, with their
 	// device and owner.
 	NotReceived []DeliveryDetail
+	// Group is the message's repeats group (RC7), nil for none and for a
+	// group of one, which reads as any message. Then the item is the whole
+	// group, by its newest message that has deliveries: Counts and
+	// NotReceived are by device (what the group came to on each: its best
+	// push, else why it was skipped); Deliveries counts its deliveries by
+	// status, as the deliveries check counts them (the repeats grouped
+	// left out), and Failures its failed ones by reason; Grouped counts
+	// the repeats not pushed to a device already alerted, Updates those
+	// pushed to one as a quiet update.
+	Group                *Group
+	Deliveries, Failures map[string]int
+	Grouped, Updates     int
 }
 
 // DeliveryDetail is one delivery that did not arrive.

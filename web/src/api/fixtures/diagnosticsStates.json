@@ -87,6 +87,7 @@
               "counts": {
                 "busy": 0,
                 "failed": 0,
+                "grouped": 0,
                 "messages": 0,
                 "network": 0,
                 "queued": 0,
@@ -96,7 +97,8 @@
                 "sent": 0,
                 "skipped": 0,
                 "stopped": 0,
-                "tests": 0
+                "tests": 0,
+                "updates": 0
               }
             },
             {
@@ -138,6 +140,10 @@
         "deliveries_24h": {},
         "deliveries_7d": {},
         "devices": {},
+        "grouping_24h": {
+          "repeats": 0,
+          "saved": 0
+        },
         "messages_24h": 0,
         "messages_7d": 0,
         "signed_in": {
@@ -229,6 +235,7 @@
               "counts": {
                 "busy": 0,
                 "failed": 0,
+                "grouped": 0,
                 "messages": 5,
                 "network": 0,
                 "queued": 0,
@@ -238,7 +245,8 @@
                 "sent": 0,
                 "skipped": 0,
                 "stopped": 0,
-                "tests": 2
+                "tests": 2,
+                "updates": 0
               }
             },
             {
@@ -293,47 +301,16 @@
             "received": 1
           },
           "total": 1,
-          "not_received": []
-        },
-        {
-          "id": "msg000000010",
-          "topic": "alerts",
-          "time": 1794999880,
-          "counts": {
-            "received": 1
+          "not_received": [],
+          "group": {
+            "seq": 1,
+            "count": 5,
+            "first": 1794999700,
+            "last": 1794999940
           },
-          "total": 1,
-          "not_received": []
-        },
-        {
-          "id": "msg000000008",
-          "topic": "alerts",
-          "time": 1794999820,
-          "counts": {
-            "received": 1
-          },
-          "total": 1,
-          "not_received": []
-        },
-        {
-          "id": "msg000000006",
-          "topic": "alerts",
-          "time": 1794999760,
-          "counts": {
-            "received": 1
-          },
-          "total": 1,
-          "not_received": []
-        },
-        {
-          "id": "msg000000004",
-          "topic": "alerts",
-          "time": 1794999700,
-          "counts": {
-            "received": 1
-          },
-          "total": 1,
-          "not_received": []
+          "deliveries": {
+            "received": 5
+          }
         }
       ],
       "overview": {
@@ -351,6 +328,10 @@
         },
         "devices": {
           "receiving": 1
+        },
+        "grouping_24h": {
+          "repeats": 4,
+          "saved": 0
         },
         "messages_24h": 5,
         "messages_7d": 5,
@@ -443,6 +424,7 @@
               "counts": {
                 "busy": 0,
                 "failed": 0,
+                "grouped": 0,
                 "messages": 9,
                 "network": 0,
                 "queued": 0,
@@ -452,7 +434,8 @@
                 "sent": 0,
                 "skipped": 0,
                 "stopped": 0,
-                "tests": 0
+                "tests": 0,
+                "updates": 0
               }
             },
             {
@@ -513,87 +496,16 @@
             "received": 1
           },
           "total": 1,
-          "not_received": []
-        },
-        {
-          "id": "msg000000016",
-          "topic": "alerts",
-          "time": 1794999820,
-          "counts": {
-            "received": 1
+          "not_received": [],
+          "group": {
+            "seq": 1,
+            "count": 9,
+            "first": 1794999400,
+            "last": 1794999880
           },
-          "total": 1,
-          "not_received": []
-        },
-        {
-          "id": "msg000000014",
-          "topic": "alerts",
-          "time": 1794999760,
-          "counts": {
-            "received": 1
-          },
-          "total": 1,
-          "not_received": []
-        },
-        {
-          "id": "msg000000012",
-          "topic": "alerts",
-          "time": 1794999700,
-          "counts": {
-            "received": 1
-          },
-          "total": 1,
-          "not_received": []
-        },
-        {
-          "id": "msg000000010",
-          "topic": "alerts",
-          "time": 1794999640,
-          "counts": {
-            "received": 1
-          },
-          "total": 1,
-          "not_received": []
-        },
-        {
-          "id": "msg000000008",
-          "topic": "alerts",
-          "time": 1794999580,
-          "counts": {
-            "received": 1
-          },
-          "total": 1,
-          "not_received": []
-        },
-        {
-          "id": "msg000000006",
-          "topic": "alerts",
-          "time": 1794999520,
-          "counts": {
-            "received": 1
-          },
-          "total": 1,
-          "not_received": []
-        },
-        {
-          "id": "msg000000004",
-          "topic": "alerts",
-          "time": 1794999460,
-          "counts": {
-            "received": 1
-          },
-          "total": 1,
-          "not_received": []
-        },
-        {
-          "id": "msg000000002",
-          "topic": "alerts",
-          "time": 1794999400,
-          "counts": {
-            "received": 1
-          },
-          "total": 1,
-          "not_received": []
+          "deliveries": {
+            "received": 9
+          }
         }
       ],
       "overview": {
@@ -611,6 +523,10 @@
         },
         "devices": {
           "receiving": 1
+        },
+        "grouping_24h": {
+          "repeats": 8,
+          "saved": 0
         },
         "messages_24h": 9,
         "messages_7d": 9,
@@ -705,6 +621,7 @@
               "counts": {
                 "busy": 0,
                 "failed": 0,
+                "grouped": 0,
                 "messages": 1,
                 "network": 0,
                 "queued": 0,
@@ -714,7 +631,8 @@
                 "sent": 0,
                 "skipped": 3,
                 "stopped": 0,
-                "tests": 0
+                "tests": 0,
+                "updates": 0
               }
             },
             {
@@ -933,6 +851,10 @@
           "receiving": 1,
           "waiting": 1
         },
+        "grouping_24h": {
+          "repeats": 0,
+          "saved": 0
+        },
         "messages_24h": 1,
         "messages_7d": 1,
         "signed_in": {
@@ -1028,6 +950,7 @@
               "counts": {
                 "busy": 0,
                 "failed": 1,
+                "grouped": 0,
                 "messages": 1,
                 "network": 0,
                 "queued": 0,
@@ -1037,7 +960,8 @@
                 "sent": 0,
                 "skipped": 0,
                 "stopped": 0,
-                "tests": 0
+                "tests": 0,
+                "updates": 0
               },
               "link": {
                 "label": "Open the failed deliveries",
@@ -1147,6 +1071,10 @@
           "failing": 1,
           "receiving": 1
         },
+        "grouping_24h": {
+          "repeats": 0,
+          "saved": 0
+        },
         "messages_24h": 1,
         "messages_7d": 1,
         "signed_in": {
@@ -1242,6 +1170,7 @@
               "counts": {
                 "busy": 0,
                 "failed": 1,
+                "grouped": 0,
                 "messages": 3,
                 "network": 1,
                 "queued": 0,
@@ -1251,7 +1180,8 @@
                 "sent": 1,
                 "skipped": 0,
                 "stopped": 0,
-                "tests": 0
+                "tests": 0,
+                "updates": 0
               },
               "link": {
                 "label": "Open the failed deliveries",
@@ -1402,6 +1332,10 @@
         "devices": {
           "receiving": 2
         },
+        "grouping_24h": {
+          "repeats": 0,
+          "saved": 0
+        },
         "messages_24h": 3,
         "messages_7d": 3,
         "signed_in": {
@@ -1497,6 +1431,7 @@
               "counts": {
                 "busy": 0,
                 "failed": 1,
+                "grouped": 0,
                 "messages": 1,
                 "network": 0,
                 "queued": 0,
@@ -1506,7 +1441,8 @@
                 "sent": 1,
                 "skipped": 0,
                 "stopped": 0,
-                "tests": 0
+                "tests": 0,
+                "updates": 0
               },
               "link": {
                 "label": "Open the failed deliveries",
@@ -1690,6 +1626,10 @@
         "devices": {
           "receiving": 3
         },
+        "grouping_24h": {
+          "repeats": 0,
+          "saved": 0
+        },
         "messages_24h": 1,
         "messages_7d": 3,
         "signed_in": {
@@ -1783,6 +1723,7 @@
               "counts": {
                 "busy": 0,
                 "failed": 0,
+                "grouped": 0,
                 "messages": 2,
                 "network": 0,
                 "queued": 0,
@@ -1792,7 +1733,8 @@
                 "sent": 0,
                 "skipped": 0,
                 "stopped": 0,
-                "tests": 0
+                "tests": 0,
+                "updates": 0
               }
             },
             {
@@ -1903,6 +1845,10 @@
         "devices": {
           "receiving": 3
         },
+        "grouping_24h": {
+          "repeats": 1,
+          "saved": 0
+        },
         "messages_24h": 2,
         "messages_7d": 3,
         "signed_in": {
@@ -2003,6 +1949,7 @@
               "counts": {
                 "busy": 0,
                 "failed": 0,
+                "grouped": 0,
                 "messages": 2,
                 "network": 0,
                 "queued": 0,
@@ -2012,7 +1959,8 @@
                 "sent": 0,
                 "skipped": 0,
                 "stopped": 1,
-                "tests": 0
+                "tests": 0,
+                "updates": 0
               }
             },
             {
@@ -2093,28 +2041,20 @@
           "topic": "alerts",
           "time": 1794999200,
           "counts": {
-            "failed": 1
-          },
-          "total": 1,
-          "not_received": [
-            {
-              "user": "ann",
-              "device": "Pixel 8",
-              "platform": "Android",
-              "status": "failed",
-              "reason": "no access to the topic"
-            }
-          ]
-        },
-        {
-          "id": "msg000000003",
-          "topic": "alerts",
-          "time": 1794999100,
-          "counts": {
             "received": 2
           },
           "total": 2,
-          "not_received": []
+          "not_received": [],
+          "group": {
+            "seq": 1,
+            "count": 2,
+            "first": 1794999100,
+            "last": 1794999200
+          },
+          "deliveries": {
+            "received": 2,
+            "stopped": 1
+          }
         }
       ],
       "overview": {
@@ -2134,6 +2074,10 @@
         },
         "devices": {
           "receiving": 2
+        },
+        "grouping_24h": {
+          "repeats": 1,
+          "saved": 0
         },
         "messages_24h": 2,
         "messages_7d": 2,
@@ -2227,6 +2171,7 @@
               "counts": {
                 "busy": 0,
                 "failed": 0,
+                "grouped": 0,
                 "messages": 4,
                 "network": 0,
                 "queued": 1,
@@ -2236,7 +2181,8 @@
                 "sent": 3,
                 "skipped": 0,
                 "stopped": 0,
-                "tests": 0
+                "tests": 0,
+                "updates": 0
               }
             },
             {
@@ -2308,24 +2254,6 @@
           "topic": "alerts",
           "time": 1794999970,
           "counts": {
-            "queued": 1
-          },
-          "total": 1,
-          "not_received": [
-            {
-              "user": "admin",
-              "device": "Chrome on macOS",
-              "platform": "macOS",
-              "status": "queued",
-              "reason": ""
-            }
-          ]
-        },
-        {
-          "id": "msg000000011",
-          "topic": "alerts",
-          "time": 1794999400,
-          "counts": {
             "received": 1,
             "sent": 1
           },
@@ -2338,45 +2266,18 @@
               "status": "sent",
               "reason": ""
             }
-          ]
-        },
-        {
-          "id": "msg000000008",
-          "topic": "alerts",
-          "time": 1794998800,
-          "counts": {
-            "received": 1,
-            "sent": 1
+          ],
+          "group": {
+            "seq": 2,
+            "count": 4,
+            "first": 1794998200,
+            "last": 1794999970
           },
-          "total": 2,
-          "not_received": [
-            {
-              "user": "admin",
-              "device": "Firefox on Linux",
-              "platform": "Linux",
-              "status": "sent",
-              "reason": ""
-            }
-          ]
-        },
-        {
-          "id": "msg000000005",
-          "topic": "alerts",
-          "time": 1794998200,
-          "counts": {
-            "received": 1,
-            "sent": 1
-          },
-          "total": 2,
-          "not_received": [
-            {
-              "user": "admin",
-              "device": "Firefox on Linux",
-              "platform": "Linux",
-              "status": "sent",
-              "reason": ""
-            }
-          ]
+          "deliveries": {
+            "queued": 1,
+            "received": 3,
+            "sent": 3
+          }
         },
         {
           "id": "msg000000003",
@@ -2408,6 +2309,10 @@
         },
         "devices": {
           "receiving": 2
+        },
+        "grouping_24h": {
+          "repeats": 3,
+          "saved": 0
         },
         "messages_24h": 4,
         "messages_7d": 5,
@@ -2507,6 +2412,7 @@
               "counts": {
                 "busy": 0,
                 "failed": 1,
+                "grouped": 0,
                 "messages": 1,
                 "network": 1,
                 "queued": 0,
@@ -2516,7 +2422,8 @@
                 "sent": 0,
                 "skipped": 0,
                 "stopped": 0,
-                "tests": 0
+                "tests": 0,
+                "updates": 0
               },
               "link": {
                 "label": "Open the failed deliveries",
@@ -2612,6 +2519,10 @@
         },
         "devices": {
           "receiving": 1
+        },
+        "grouping_24h": {
+          "repeats": 0,
+          "saved": 0
         },
         "messages_24h": 1,
         "messages_7d": 2,
@@ -2709,6 +2620,7 @@
               "counts": {
                 "busy": 0,
                 "failed": 0,
+                "grouped": 0,
                 "messages": 0,
                 "network": 0,
                 "queued": 0,
@@ -2718,7 +2630,8 @@
                 "sent": 0,
                 "skipped": 0,
                 "stopped": 0,
-                "tests": 0
+                "tests": 0,
+                "updates": 0
               }
             },
             {
@@ -2789,6 +2702,10 @@
         },
         "devices": {
           "receiving": 1
+        },
+        "grouping_24h": {
+          "repeats": 0,
+          "saved": 0
         },
         "messages_24h": 0,
         "messages_7d": 1,

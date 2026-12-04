@@ -192,6 +192,13 @@ type Delivery struct {
 	// Answer is what the push service said when it refused it, cleaned
 	// and cut short (push.AnswerText); empty when it said nothing (T6).
 	Answer string
+	// Grouped: a repeat on a device already alerted for its group (RC7;
+	// delivery_groups): skipped with push.ReasonGrouped, or pushed
+	// quietly as an update of the notification there.
+	Grouped bool
+	// ClosedAt is when the device said the person closed this delivery's
+	// notification; 0 if not.
+	ClosedAt int64
 }
 
 // DeliveryView is a delivery with what a list of them shows about its
@@ -352,4 +359,35 @@ type DeliveryStore interface {
 	// SetSubscriptionPush sets a subscription's mute and minimum priority;
 	// ErrNotFound if the user is not subscribed.
 	SetSubscriptionPush(ctx context.Context, userID, topicID, mutedUntil int64, minPriority int) error
+
+	// Repeats groups (RC7; sqlite_group_pushes.go). CreateDeliveries
+	// writes a delivery_groups row, grouped as Delivery.Grouped says, for
+	// every delivery of a message in a group.
+
+	// GroupDeliveries lists the deliveries of a group's stored messages to
+	// the devices (every device when deviceIDs is nil), oldest first.
+	GroupDeliveries(ctx context.Context, groupSeq int64, deviceIDs []int64) ([]GroupDelivery, error)
+	// DeliveriesPushed says which of the deliveries still exist and are
+	// queued, sent or received.
+	DeliveriesPushed(ctx context.Context, ids []int64) (map[int64]bool, error)
+	// QueueGrouped turns a repeat's delivery skipped as grouped into a
+	// queued one with this receipt hash; false when it is gone or no
+	// longer skipped.
+	QueueGrouped(ctx context.Context, id int64, receiptHash string) (bool, error)
+	// CloseDelivery records that the device's notification of the
+	// delivery with this receipt hash was closed, for a delivery of a
+	// message in a group not closed before; the zero value otherwise.
+	CloseDelivery(ctx context.Context, receiptHash string, now int64) (ClosedDelivery, error)
+	// AwaitedClose says whether CloseDelivery would record anything for
+	// this receipt hash. It only reads.
+	AwaitedClose(ctx context.Context, receiptHash string) (bool, error)
+	// MessageWithGroup returns a stored message with its group as it is at
+	// now (nil for none); ErrNotFound when it is gone.
+	MessageWithGroup(ctx context.Context, seq, now int64) (*Message, error)
+	// OpenGroups lists the workspace's groups whose newest stored message
+	// is younger than its topic's quiet time at now.
+	OpenGroups(ctx context.Context, workspaceID, now int64) ([]OpenGroup, error)
+	// GroupedSince counts, by status, the workspace's deliveries created at
+	// or after since that were repeats on a device already alerted.
+	GroupedSince(ctx context.Context, workspaceID, since int64) (map[string]int, error)
 }

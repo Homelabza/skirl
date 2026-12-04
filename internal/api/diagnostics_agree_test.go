@@ -208,14 +208,20 @@ func agree(t *testing.T, r recorded) {
 		if m.Time < since {
 			continue
 		}
-		for k, n := range m.Counts {
+		// A repeats group's row stands for all its deliveries (RC7): it
+		// says how many went out, by status, besides what each device got.
+		counts := m.Counts
+		if m.Group != nil {
+			counts = m.Deliveries
+		}
+		for k, n := range counts {
 			listed[k] += n
 		}
 	}
 	tried := func(c map[string]int) int {
 		return c[store.DeliveryQueued] + c[store.DeliverySent] + c[store.DeliveryReceived] + c[store.DeliveryFailed]
 	}
-	if got, want := tried(ec)+ec["stopped"], tried(listed)+ec["tests"]; got != want {
+	if got, want := tried(ec)+ec["stopped"], tried(listed)+listed["stopped"]+ec["tests"]; got != want {
 		t.Errorf("deliveries check: %d went out, the list shows %d and %d tests", got, tried(listed), ec["tests"])
 	}
 	if ec[store.DeliverySkipped] != listed[store.DeliverySkipped] {

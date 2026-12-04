@@ -134,6 +134,10 @@ type Service struct {
 	// attempt has not finished: what Drain waits for.
 	busyMu sync.Mutex
 	busy   int
+
+	// book is what each device was pushed of the repeats groups lately
+	// (groups.go).
+	book groupBook
 }
 
 func (s *Service) addBusy(n int) {
@@ -253,6 +257,8 @@ func (s *Service) Start() error {
 	if err != nil {
 		return err
 	}
+	// What the open repeats groups were pushed, and owe (groups_trail.go).
+	s.restoreGroups(ctx, pending, s.clock.Now())
 	for _, p := range pending {
 		s.resume(ctx, p)
 	}
@@ -312,16 +318,18 @@ func (s *Service) dispatch() {
 
 // plan writes one delivery row per device of every subscriber who may read
 // the topic now (queued, or skipped with a reason), then hands the queued
-// ones to the senders.
+// ones to the senders. A repeat of a group goes to a device already
+// alerted for it as a quiet update or not at all (groups.go).
 func (s *Service) plan(ctx context.Context, j job) error {
 	gen := s.generation() // before access is read: a change meanwhile is seen
 	targets, err := s.cfg.Store.PushTargets(ctx, s.cfg.WorkspaceID, j.topic.ID)
 	if err != nil {
 		return err
 	}
-	now := s.clock.Now().Unix()
+	clock := s.clock.Now()
+	now := clock.Unix()
 	var rows []*store.Delivery
-	var tasks []*task
+	var due []*dueDevice
 	for _, t := range targets {
 		if !mayRead(t, j.topic) {
 			continue
@@ -335,14 +343,24 @@ func (s *Service) plan(ctx context.Context, j job) error {
 			status, reason := decide(t, d, j.m.Priority, now)
 			row := &store.Delivery{MessageSeq: j.m.Seq, DeviceID: d.ID, Status: status, Reason: reason, CreatedAt: now}
 			if status == store.DeliveryQueued {
-				tk := &task{device: d, user: t.User, message: j.m, topic: &j.topic, token: newToken(), delivery: row, gen: gen}
-				row.ReceiptHash = HashToken(tk.token)
-				tasks = append(tasks, tk)
+				due = append(due, &dueDevice{row: row, device: d, user: t.User})
 			}
 			rows = append(rows, row)
 		}
 	}
-	if err := s.cfg.Store.CreateDeliveries(ctx, rows); errors.Is(err, store.ErrNotFound) {
+	s.planRepeats(ctx, j, due, clock)
+	var tasks []*task
+	for _, p := range due {
+		if p.row.Status != store.DeliveryQueued {
+			continue // a repeat on a device already alerted, not pushed now
+		}
+		tk := &task{device: p.device, user: p.user, message: j.m, topic: &j.topic, token: newToken(), delivery: p.row, gen: gen, group: p.group}
+		p.row.ReceiptHash = HashToken(tk.token)
+		tasks = append(tasks, tk)
+	}
+	err = s.cfg.Store.CreateDeliveries(ctx, rows)
+	s.storedRepeats(j, due, err)
+	if errors.Is(err, store.ErrNotFound) {
 		// Deleted before its pushes were planned (a sender that deletes at
 		// once): nothing to send, and nothing failed.
 		s.log.Debug("no pushes for a message deleted at once", "message", j.m.ID)
@@ -424,7 +442,7 @@ func (s *Service) resume(ctx context.Context, p store.PendingDelivery) {
 	if err != nil {
 		return
 	}
-	tk := &task{device: p.Device, user: u, message: p.Message, token: newToken(), delivery: &p.Delivery}
+	tk := &task{device: p.Device, user: u, message: p.Message, token: newToken(), delivery: &p.Delivery, group: s.resumedGroup(p)}
 	if p.Message != nil {
 		t, err := s.cfg.Store.TopicByName(ctx, s.cfg.WorkspaceID, p.Message.Topic)
 		if err != nil {

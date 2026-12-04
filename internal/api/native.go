@@ -141,6 +141,11 @@ func (h *Handler) registerNative(mux *http.ServeMux) {
 	// A message's file, for the app: the session must still be able to
 	// read its topic (SEC3 AUTHZ7, file_access.go).
 	route("GET /api/v1/files/{file}", sessionOnly, h.nativeFile)
+	// A group of repeats (RC7, native_groups.go): its messages, and
+	// marking all of them read or unread.
+	route("GET /api/v1/messages/{id}/group", sessionOnly, h.groupMessages)
+	route("POST /api/v1/messages/{id}/group/read", sessionOnly, h.setGroupRead(true))
+	route("POST /api/v1/messages/{id}/group/unread", sessionOnly, h.setGroupRead(false))
 
 	route("GET /api/v1/events", sessionOnly, h.events)
 
@@ -170,6 +175,7 @@ func (h *Handler) registerNative(mux *http.ServeMux) {
 	}
 	selfLimited("POST /api/v1/receipts/{token}", h.receipt)
 	selfLimited("POST /api/v1/receipts/{token}/failure", h.handlerFailure)
+	selfLimited("POST /api/v1/receipts/{token}/closed", h.closedReport) // RC7, builder P (native_receipts.go)
 	// Moving a device to a replaced push key's successor: the same proof
 	// (native_push_keys.go, SEC3 DEV3).
 	route("POST /api/v1/receipts/{token}/key", public, h.moveKey)
@@ -486,12 +492,23 @@ type topicJSON struct {
 	// Senders: the templates that post to it, the most recent first
 	// (senders.go); for people signed in who may send to it.
 	Senders []senderJSON `json:"senders,omitempty"`
+	// Grouping is how it groups repeats (RC7), for those who may read it
+	// or run it. Grouping24h is what that saved in the last day, in the
+	// one topic's answer only: on every device for those who run it, on
+	// the caller's own devices for anyone else.
+	Grouping    *groupingJSON      `json:"grouping,omitempty"`
+	Grouping24h *groupingSavedJSON `json:"grouping_24h,omitempty"`
 }
 
 func toTopicJSON(t store.Topic, rights store.Grant, st store.TopicStats) topicJSON {
-	return topicJSON{Name: t.Name, DisplayName: t.DisplayName, Visibility: t.Visibility,
+	j := topicJSON{Name: t.Name, DisplayName: t.DisplayName, Visibility: t.Visibility,
 		RetentionDays: t.RetentionDays, CreatedAt: t.CreatedAt, CreatedBy: t.CreatedByName,
 		CanRead: rights.CanRead, CanPublish: rights.CanPublish,
 		Subscribed: st.Subscribed, Unread: st.Unread, UnreadUrgent: st.UnreadUrgent, LastMessageTime: st.LastMessageTime,
 		MutedUntil: st.MutedUntil, MinPriority: max(st.MinPriority, 1)}
+	if rights.CanRead {
+		g := toGroupingJSON(t.Grouping)
+		j.Grouping = &g
+	}
+	return j
 }

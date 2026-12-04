@@ -145,6 +145,13 @@ export default defineConfig({
     // The same at the incident's own rate, nine a minute for ten minutes,
     // in real time (e2e/burst-slow.spec.ts): its own CI job.
     { name: 'burst-slow', testMatch: /\/burst-slow\.spec\.ts$/, timeout: 900_000, use: { ...devices['Desktop Chrome'] } },
+    // RC7: repeats are one notification with a counter (e2e/groups.spec.ts):
+    // 375 repeats in two minutes to six devices, one of them a real Chromium
+    // service worker, with real web push to the test push service and the
+    // real rate limits, then 16 minutes of quiet in a jump (the e2e build's
+    // message clock), against a Skirl of its own; its own CI job. The new
+    // headless mode, as push: the headless shell refuses notifications.
+    { name: 'groups', testMatch: /\/groups\.spec\.ts$/, timeout: 600_000, use: { ...devices['Desktop Chrome'], channel: 'chromium' } },
   ],
   webServer: {
     command: `node e2e/serve.mjs ${port}`,

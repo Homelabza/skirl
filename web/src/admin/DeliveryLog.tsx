@@ -6,6 +6,7 @@ import { useDeliveryLog } from '../api/manage.ts'
 import { useAdminDevices } from '../api/setup.ts'
 import type { DeliveryStatus, LogFilter, LogRow } from '../api/types.ts'
 import { AnswerLine, HandlerLine } from '../components/DeliveryLines.tsx'
+import { closedNote, groupedLog } from '../components/deliveryGroups.ts'
 import { HelpEntry } from '../components/HelpEntry.tsx'
 import { StatusIcon } from '../components/StatusIcon.tsx'
 import { statusHelp } from '../help/entries.ts'
@@ -163,7 +164,10 @@ function LogFilters({ value, onChange, device }: { value: LogFilter; onChange: (
 
 /** A line of the log: exported for its test. */
 export function LogLine({ r, now, onDevice }: { r: LogRow; now: Date; onDevice: () => void }) {
-  const st = STATUS[r.status]
+  // A repeat on a device already alerted: Grouped, or a quiet update (deliveryGroups.ts).
+  const grouped = groupedLog(r)
+  const st = grouped ?? STATUS[r.status]
+  const closed = closedNote(r, now)
   // A step of Skirl's code on the device failed: never the plain tick.
   const icon = r.handler && st.icon === 'ok' ? 'warning' : st.icon
   const time = formatTime(r.created_at, now)
@@ -201,7 +205,13 @@ export function LogLine({ r, now, onDevice }: { r: LogRow; now: Date; onDevice: 
           <StatusIcon kind={icon} />
           <span className="device-status-text">
             <span className={`device-status-label status-text-${icon}`}>{st.label}</span>
-            {r.reason && <span className="muted small">{r.reason}</span>}
+            {r.reason && !grouped && <span className="muted small">{r.reason}</span>}
+            {grouped && (
+              <span className="muted small">
+                {grouped.note} <HelpEntry to={statusHelp(r.status, 'grouped')} />
+              </span>
+            )}
+            {closed && <span className="muted small">{closed}</span>}
             {r.status === 'failed' && (
               <span className="muted small">
                 {failureWhere(r.reason)} <HelpEntry to={statusHelp(r.status, r.reason)} />

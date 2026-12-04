@@ -166,6 +166,9 @@ Checked against ntfy v2.38.2 (`test/compat/sequence_test.go` runs against both):
 
 In Skirl a clear marks every subscriber's copies read, and a delete removes the sequence's messages for everyone, with their files and delivery rows. A push's `tag` is `t<topic id>:<sequence id>`, so an update replaces the notification shown, and only in its own topic. A clear or a delete takes the notification down, as ntfy's Android app cancels it on `message_clear` and `message_delete`: a push that shows nothing to the Chromium-based and Firefox devices that were sent a version, and the next pushes name it for the others ([A notification already showing](help/message-features.md#a-notification-already-showing)). The answers to clear and delete are unchanged. What the app shows: [Replacing a message](help/message-features.md#replacing-a-message).
 
+## Repeats (1.0.0-rc.7)
+Skirl's own app and its notifications show repeats (one topic, the same title, or the same text without one, at the same priority from the same sender, while they keep coming) as one notification and one list row with a counter. That is only how Skirl shows them. On every ntfy route each message is accepted, stored, answered and delivered as before: `/json`, `/sse`, `/ws`, `/raw`, `poll` and `since` give every one of them, one by one, each with its own id, and no message gains a field. `test/compat/repeats_test.go` sends 375 repeats with one title and checks a `/json`, `/sse` and `/ws` subscriber and a poll against both servers.
+
 ## Account API (M6a)
 The account calls integrations make, on ntfy's paths, authenticated like the other ntfy routes (Basic, Bearer, `?auth=`; never cookies). Shapes captured from ntfy v2.38.2 with auth on, kept in `internal/api/testdata/ntfy/` (tokens redacted); `internal/api/ntfy_account_test.go` compares Skirl's answers with them, and `test/compat/account_test.go` runs against both.
 

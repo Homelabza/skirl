@@ -17,7 +17,7 @@ docker compose up -d
 For a container started without Compose, fetch the image, remove the container (its volume, with the data, stays) and start it again with the same line you started it with, the same ports, volume and variables:
 
 ```sh
-docker pull ghcr.io/homelabza/skirl:1.0.0-rc.6
+docker pull ghcr.io/homelabza/skirl:1.0.0-rc.7
 ```
 
 ```sh
@@ -25,12 +25,12 @@ docker rm -f skirl
 ```
 
 ```sh
-docker run -d --name skirl -p 8080:8080 -v skirl-data:/data ghcr.io/homelabza/skirl:1.0.0-rc.6
+docker run -d --name skirl -p 8080:8080 -v skirl-data:/data ghcr.io/homelabza/skirl:1.0.0-rc.7
 ```
 
 The image's tag decides what an upgrade fetches. `1` (the install guide's from 1.0.0 on) is the newest 1.x, so it never jumps to 2.0.0 by itself; `latest` is the newest of all. They move to a new release only once all its checks have passed and it has been published. A full version such as `1.0.0` never changes: to upgrade, change it to the new version first. The tags: [Images and tags](../install.md#images-and-tags).
 
-An image pinned by its digest (`ghcr.io/homelabza/skirl:1.0.0-rc.6@sha256:…`) stays that image, however often it is fetched. To upgrade it, look up the new version's digest, check its attestation, and put both in `compose.yml` in place of the old ones, as the install guide shows ([Pinning the image by its digest](../install.md#pinning-the-image-by-its-digest)). Then fetch it and start Skirl on it as above.
+An image pinned by its digest (`ghcr.io/homelabza/skirl:1.0.0-rc.7@sha256:…`) stays that image, however often it is fetched. To upgrade it, look up the new version's digest, check its attestation, and put both in `compose.yml` in place of the old ones, as the install guide shows ([Pinning the image by its digest](../install.md#pinning-the-image-by-its-digest)). Then fetch it and start Skirl on it as above.
 
 Then check that it is healthy again (it says `starting` for a few seconds first):
 
@@ -44,14 +44,14 @@ healthy
 
 ## Upgrading without Docker
 
-Download the new release's archive for your machine and check it, as the install guide does ([Checking a download](../install.md#checking-a-download)). Then unpack it, put the program in place and restart the service, here for 1.0.0-rc.6:
+Download the new release's archive for your machine and check it, as the install guide does ([Checking a download](../install.md#checking-a-download)). Then unpack it, put the program in place and restart the service, here for 1.0.0-rc.7:
 
 ```sh
-tar -xzf skirl_1.0.0-rc.6_linux_amd64.tar.gz
+tar -xzf skirl_1.0.0-rc.7_linux_amd64.tar.gz
 ```
 
 ```sh
-sudo install -m 0755 skirl_1.0.0-rc.6_linux_amd64/skirl /usr/local/bin/skirl
+sudo install -m 0755 skirl_1.0.0-rc.7_linux_amd64/skirl /usr/local/bin/skirl
 ```
 
 ```sh
@@ -81,7 +81,7 @@ curl -s https://notify.example.com/v1/health
 
 On the first start of a new version:
 
-1. Skirl reads which version of the database it has. A database that a **newer** Skirl has already changed is refused, and nothing is touched: "the database has schema version 36, but this skirl carries only up to 35: a newer release of skirl has used it". Run that newer version, or one newer still.
+1. Skirl reads which version of the database it has. A database that a **newer** Skirl has already changed is refused, and nothing is touched: "the database has schema version 37, but this skirl carries only up to 36: a newer release of skirl has used it". Run that newer version, or one newer still.
 2. If the database needs changes, Skirl first writes a copy of it to `backups/skirl-before-<version>-<date and time>.db` in the data directory, and the log says where ("database copied before migrating"). It keeps the last three such copies. If the copy cannot be made, a full disk for one, it changes nothing and stops.
 3. Then it makes the changes, all of them or none: if one fails, the database is as it was, and Skirl stops with an error naming the change that failed.
 
@@ -103,23 +103,23 @@ Find the name of the copy in the log (the line "database copied before migrating
 docker logs skirl 2>&1 | grep 'copied before migrating'
 ```
 
-Stop Skirl, and restore the copy with the older image (here 1.0.0-rc.5), straight from the volume:
+Stop Skirl, and restore the copy with the older image (here 1.0.0-rc.6), straight from the volume:
 
 ```sh
 docker stop skirl
 ```
 
 ```sh
-docker run --rm --volumes-from skirl --entrypoint /skirl ghcr.io/homelabza/skirl:1.0.0-rc.5 restore --force --data-dir /data /data/backups/skirl-before-1.0.0-rc.6-20261201T090000Z.db
+docker run --rm --volumes-from skirl --entrypoint /skirl ghcr.io/homelabza/skirl:1.0.0-rc.6 restore --force --data-dir /data /data/backups/skirl-before-1.0.0-rc.7-20261201T090000Z.db
 ```
 
-Then run the older version: with Docker Compose, set `image: ghcr.io/homelabza/skirl:1.0.0-rc.5` in `compose.yml` and start it again:
+Then run the older version: with Docker Compose, set `image: ghcr.io/homelabza/skirl:1.0.0-rc.6` in `compose.yml` and start it again:
 
 ```sh
 docker compose up -d
 ```
 
-With docker run, remove the container and run the same line with `:1.0.0-rc.5` in place of its tag. Keep the older version's tag until a newer release fixes what went wrong: a tag that moves, such as `1`, would fetch the newest again.
+With docker run, remove the container and run the same line with `:1.0.0-rc.6` in place of its tag. Keep the older version's tag until a newer release fixes what went wrong: a tag that moves, such as `1`, would fetch the newest again.
 
 ### Going back without Docker
 
@@ -130,7 +130,7 @@ sudo systemctl stop skirl
 ```
 
 ```sh
-sudo install -m 0755 skirl_1.0.0-rc.5_linux_amd64/skirl /usr/local/bin/skirl
+sudo install -m 0755 skirl_1.0.0-rc.6_linux_amd64/skirl /usr/local/bin/skirl
 ```
 
 ```sh
@@ -138,7 +138,7 @@ sudo ls /var/lib/skirl/backups/
 ```
 
 ```sh
-sudo -u skirl skirl restore --force --data-dir /var/lib/skirl /var/lib/skirl/backups/skirl-before-1.0.0-rc.6-20261201T090000Z.db
+sudo -u skirl skirl restore --force --data-dir /var/lib/skirl /var/lib/skirl/backups/skirl-before-1.0.0-rc.7-20261201T090000Z.db
 ```
 
 ```sh
@@ -161,7 +161,7 @@ In Docker:
 docker exec skirl /skirl version
 ```
 
-A build made from a copy of the repository that is not exactly a version's own says so with `+` and its commit, as in `1.0.0-rc.6+97140aeda559`.
+A build made from a copy of the repository that is not exactly a version's own says so with `+` and its commit, as in `1.0.0-rc.7+97140aeda559`.
 
 ## What a version number tells you
 

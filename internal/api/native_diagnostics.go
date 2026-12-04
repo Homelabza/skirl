@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/homelabza/skirl/internal/diagnostics"
+	"github.com/homelabza/skirl/internal/push"
 	"github.com/homelabza/skirl/internal/store"
 )
 
@@ -144,6 +145,23 @@ type recentDeliveryJSON struct {
 	Counts      map[string]int    `json:"counts"`
 	Total       int               `json:"total"`
 	NotReceived []notReceivedJSON `json:"not_received"`
+	// A repeats group of two or more (RC7), summed up by device: how many
+	// messages it holds; its deliveries by status as the deliveries check
+	// counts them ("failed" without those stopped for lost access, which
+	// are "stopped"; the repeats grouped left out); the repeats grouped
+	// with a device's notification (not pushed) and the quiet updates
+	// pushed. Builder P.
+	Group      *recentGroupJSON `json:"group,omitempty"`
+	Deliveries map[string]int   `json:"deliveries,omitempty"`
+	Grouped    int              `json:"grouped,omitempty"`
+	Updates    int              `json:"updates,omitempty"`
+}
+
+type recentGroupJSON struct {
+	Seq   int64 `json:"seq"`
+	Count int   `json:"count"`
+	First int64 `json:"first"`
+	Last  int64 `json:"last"`
 }
 
 // recentDeliveries sums up the delivery log of the newest messages.
@@ -155,7 +173,12 @@ func (h *Handler) recentDeliveries(w http.ResponseWriter, r *http.Request, _ cal
 	}
 	out := make([]recentDeliveryJSON, 0, len(list))
 	for _, md := range list {
-		j := recentDeliveryJSON{ID: md.ID, Topic: md.Topic, Time: md.Time, Counts: md.Counts, NotReceived: []notReceivedJSON{}}
+		j := recentDeliveryJSON{ID: md.ID, Topic: md.Topic, Time: md.Time, Counts: md.Counts, NotReceived: []notReceivedJSON{},
+			Grouped: md.Grouped, Updates: md.Updates}
+		if g := md.Group; g != nil {
+			j.Group = &recentGroupJSON{Seq: g.Seq, Count: g.Count, First: g.First, Last: g.Last}
+			j.Deliveries = groupDeliveries(md)
+		}
 		for _, n := range md.Counts {
 			j.Total += n
 		}
@@ -165,6 +188,26 @@ func (h *Handler) recentDeliveries(w http.ResponseWriter, r *http.Request, _ cal
 		out = append(out, j)
 	}
 	writeJSON(w, http.StatusOK, out)
+}
+
+// groupDeliveries is a group's deliveries by status as the deliveries
+// check counts them: a failure Skirl stopped because the person may no
+// longer read the topic is "stopped", not "failed".
+func groupDeliveries(md store.MessageDeliveries) map[string]int {
+	out := map[string]int{}
+	for st, n := range md.Deliveries {
+		out[st] = n
+	}
+	for reason, n := range md.Failures {
+		if push.FailureKind(reason) == push.FailNoAccess {
+			out[store.DeliveryFailed] -= n
+			out["stopped"] += n
+		}
+	}
+	if out[store.DeliveryFailed] == 0 {
+		delete(out, store.DeliveryFailed)
+	}
+	return out
 }
 
 type clientSeenRequest struct {

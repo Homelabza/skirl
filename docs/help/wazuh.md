@@ -1027,6 +1027,7 @@ These are the general version, at level 7: copy yours from the app. The configur
   ```
 
 - Skirl's tests run these steps on Wazuh's manager image 4.14.11, sending to Skirl over HTTPS with a certificate only the system's store trusts.
+- A second test alert within the topic's **Quiet time** (15 minutes unless changed) of the first does not ring: it is a repeat, and the app shows the two as one row, ×2, as the first one's notification does where the device updates it ([Grouping repeats](topics.md#grouping-repeats)). The connection check does the same.
 
 ### The level
 

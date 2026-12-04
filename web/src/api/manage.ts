@@ -13,6 +13,7 @@ import type {
   AdminTopic,
   ConsoleSettings,
   Defaults,
+  Grouping,
   LogFilter,
   LogPage,
   MessageSettings,
@@ -112,7 +113,8 @@ export function useCreateTopic() {
   return useMutation({ mutationFn: (t: NewTopic) => api<Topic>('/topics', { method: 'POST', body: t }), onSuccess: changed })
 }
 
-export type TopicChange = { display_name?: string; visibility?: Visibility; retention_days?: number }
+/** grouping: RC7; sent only to a server that shows it (it refuses a field it does not know). */
+export type TopicChange = { display_name?: string; visibility?: Visibility; retention_days?: number; grouping?: Grouping }
 
 export function useUpdateTopic(name: string) {
   const changed = useTopicChanged()

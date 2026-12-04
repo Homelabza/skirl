@@ -34,6 +34,7 @@ type Store interface {
 	CaptureStore
 	SequenceStore
 	SenderStore
+	GroupStore
 	// InsertMessage stores m and sets m.Seq.
 	InsertMessage(ctx context.Context, m *Message) error
 	// PlanReplay decides which stored messages a subscription replays: for
@@ -103,6 +104,8 @@ type Topic struct {
 	// only admins do. RunByAdmin: that person is an admin. Filled on read.
 	RunBy      int64
 	RunByAdmin bool
+	// Grouping is how the topic groups repeats (RC7; topic_grouping).
+	Grouping Grouping
 }
 
 // Message is a stored notification. Times are Unix seconds.
@@ -136,6 +139,16 @@ type Message struct {
 	// Event is "" or "message" for a message, or message_clear or
 	// message_delete for a sequence's clear or delete (M6b).
 	Event string
+	// Group is the repeats group the message is in (RC7; message_groups),
+	// nil for none. InsertMessage and DeliverScheduled set it; the reads
+	// that show messages fill it.
+	Group *Group
+	// GroupSender is who sent it, as repeats tell senders apart
+	// (SenderKey): the API sets it when it accepts a publish, and
+	// InsertMessage reads it. Never stored and never sent: a scheduled
+	// message's is read back from the owner of its own sequence when it
+	// is delivered.
+	GroupSender string
 }
 
 // Events of stored rows (ntfy's names).

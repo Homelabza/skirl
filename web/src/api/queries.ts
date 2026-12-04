@@ -15,13 +15,16 @@ import {
   useQueryClient,
 } from '@tanstack/react-query'
 import { api } from './client.ts'
+import { countsAs, groupKey, groupRow, insertIntoGroup, knownNewest, readSeen, refreshGroup, rememberNewest, seedGroup, seenMessage } from './groups.ts'
 import { refetchSpaced } from './spacing.ts'
 import {
   applyCountToTopics,
+  applyRead,
   applyReadToPages,
   type CountChange,
   filterParams,
   hasMessage,
+  inSequence,
   insertMessage,
   matchesFilter,
   type MessageFilter,
@@ -97,16 +100,22 @@ export function useMessage(id: string, enabled = true) {
 
 // Cache updates shared by the event stream and the user's own actions.
 
-function messageLists(qc: QueryClient): [QueryKey, Pages | undefined][] {
-  return qc.getQueriesData<Pages>({ queryKey: ['messages'] })
+function messageLists(qc: QueryClient, prefix = 'messages'): [QueryKey, Pages | undefined][] {
+  return qc.getQueriesData<Pages>({ queryKey: [prefix] })
 }
 
+/** A message as this tab has it: in a list, a group's own list (RC7), its own page, or seen live. */
 function findCached(qc: QueryClient, id: string): Message | undefined {
-  for (const [, data] of messageLists(qc)) {
+  for (const [, data] of [...messageLists(qc), ...messageLists(qc, 'group')]) {
     const m = hasMessage(data, id)
     if (m) return m
   }
-  return qc.getQueryData<Message>(keys.message(id))
+  return qc.getQueryData<Message>(keys.message(id)) ?? seenMessage(qc, id)
+}
+
+/** Whether a list holds a message of one of these groups. */
+function holdsGroup(data: Pages | undefined, groups: Set<number>): boolean {
+  return groups.size > 0 && (data?.pages ?? []).some((p) => p.messages.some((x) => x.group !== undefined && groups.has(x.group.seq)))
 }
 
 type Op = (d: Pages | undefined) => Pages | undefined
@@ -144,9 +153,18 @@ function replaying(qc: QueryClient): Map<string, Op[]> {
 
 /** A live change to every message list it concerns, now and to the answer of a fetch under way. */
 function toLists(qc: QueryClient, opFor: (f: MessageFilter) => Op | null) {
+  toQueries(qc, 'messages', (k) => opFor((k ?? {}) as MessageFilter))
+}
+
+/** The same for the groups' own lists (RC7), by group seq. */
+function toGroups(qc: QueryClient, opFor: (seq: number) => Op | null) {
+  toQueries(qc, 'group', (k) => opFor(Number(k)))
+}
+
+function toQueries(qc: QueryClient, prefix: string, opFor: (k: unknown) => Op | null) {
   const waiting = replaying(qc)
-  for (const q of qc.getQueryCache().findAll({ queryKey: ['messages'] })) {
-    const op = opFor((q.queryKey[1] ?? {}) as MessageFilter)
+  for (const q of qc.getQueryCache().findAll({ queryKey: [prefix] })) {
+    const op = opFor(q.queryKey[1])
     if (!op) continue
     qc.setQueryData<Pages>(q.queryKey, op)
     if (q.state.fetchStatus !== 'idle') waiting.set(q.queryHash, [...(waiting.get(q.queryHash) ?? []), op])
@@ -171,30 +189,63 @@ function refetchCounts(qc: QueryClient) {
 /**
  * A new message: into every list it belongs to, and into the counts. An
  * update of a sequence replaces the version shown, and unread follows the
- * newest: the one it replaces no longer counts.
+ * newest: the one it replaces no longer counts. A repeat (RC7) does the
+ * same to its group's row: the list shows the newest, with the group's
+ * count, and the group counts once, as its newest. Nothing is asked for:
+ * a burst of repeats costs what one message does (api/burst.test.ts).
  */
 export function ingestMessage(qc: QueryClient, m: Message) {
   const known = counted.has(m.id) || findCached(qc, m.id) !== undefined
   let prev: Message | undefined
   for (const [, data] of messageLists(qc)) prev ??= otherVersion(data, m)
-  toLists(qc, (f) => (matchesFilter(m, f) ? (d) => insertMessage(d, m) : null))
+  const g = m.group
+  // A repeat: its group's newest before it, as this tab knows it.
+  const before = g && g.count >= 2 ? knownNewest(qc, g.seq, m.id) : undefined
+  seedGroup(qc, m, before)
+  // A list that holds the group's row takes m in its place; search results
+  // of the group say its count.
+  toLists(qc, (f) => {
+    if (f.q) return g ? (d) => refreshGroup(d, g) : null
+    if (matchesFilter(m, f)) return (d) => insertMessage(d, m)
+    return g ? (d) => (groupRow(d, m) ? insertMessage(d, m) : d) : null
+  })
+  if (g) {
+    toGroups(qc, (seq) => (seq === g.seq ? (d) => insertIntoGroup(d, m) : null))
+    qc.setQueriesData<Message>({ queryKey: ['message'] }, (x) => (x?.group && x.group.seq === g.seq && x.group.last <= g.last ? { ...x, group: g } : x))
+    rememberNewest(qc, m)
+  }
   if (known) return
   counted.add(m.id)
   if (counted.size > 2000) counted.clear()
   const add = newMessageCountChange(m)
+  prev ??= before
   if (prev && prev.seq < m.seq) {
     const gone = readCountChange(prev, true)
     bumpCounts(qc, m.topic, { unread: add.unread + gone.unread, urgent: add.urgent + gone.urgent, time: add.time })
-  } else if (m.sequence_id !== m.id) {
-    refetchCounts(qc) // an update of a version not loaded here: the server knows
+  } else if (prev) {
+    // An older one arriving late: the newest counts, as before.
+  } else if (m.sequence_id !== m.id || (g && g.count >= 2)) {
+    refetchCounts(qc) // an update of a version, or a repeat of a group, not known here: the server knows
   } else {
     bumpCounts(qc, m.topic, add)
   }
 }
 
-/** A sequence deleted: gone from every list, the counts asked again. */
+/**
+ * A sequence deleted: gone from every list, the counts asked again. A
+ * message of a group (RC7): the lists that hold its group and the group's
+ * own list are asked for again, for the count and the next newest.
+ */
 export function ingestDelete(qc: QueryClient, ev: SequenceEvent) {
+  const groups = new Set<number>()
+  for (const [, data] of [...messageLists(qc), ...messageLists(qc, 'group')]) {
+    for (const p of data?.pages ?? []) for (const x of p.messages) if (x.group && inSequence(x, ev.topic, ev.sequence_id)) groups.add(x.group.seq)
+  }
+  const holding = qc.getQueryCache().findAll({ queryKey: ['messages'], predicate: (q) => holdsGroup(q.state.data as Pages | undefined, groups) })
   toLists(qc, () => (d) => removeSequence(d, ev.topic, ev.sequence_id))
+  toGroups(qc, () => (d) => removeSequence(d, ev.topic, ev.sequence_id))
+  for (const q of holding) refetchSpaced(qc, { queryKey: q.queryKey, exact: true })
+  for (const seq of groups) refetchSpaced(qc, { queryKey: groupKey(seq) })
   // A message page open on one of them finds it gone.
   refetchSpaced(qc, {
     queryKey: ['message'],
@@ -221,17 +272,27 @@ export function useVersions(m: Message, enabled: boolean) {
  * A read-state change. For one message the counts change here, once,
  * when the cached state differs; for a mark-all (or a message not in any
  * cache) the counts are refetched (spaced) unless counts is false (the
- * caller refetches once the server has applied it).
+ * caller refetches once the server has applied it). A group (RC7) counts
+ * as its newest message: reading the group changes the counts by that
+ * one's change, and reading an older one of it changes nothing.
  */
 export function ingestRead(qc: QueryClient, ev: ReadEvent, counts = true) {
-  let refetch = ev.id === undefined
-  if (ev.id !== undefined) {
-    const m = findCached(qc, ev.id)
-    if (m) bumpCounts(qc, m.topic, readCountChange(m, ev.read))
+  let refetch = ev.id === undefined && ev.group === undefined
+  if (ev.group !== undefined) {
+    const n = knownNewest(qc, ev.group)
+    if (n) bumpCounts(qc, n.topic, readCountChange(n, ev.read))
     else refetch = true
+    qc.setQueriesData<Message>({ queryKey: ['message'] }, (old) => (old ? applyRead(old, ev) : old))
+  } else if (ev.id !== undefined) {
+    const m = findCached(qc, ev.id)
+    const as = m ? countsAs(qc, m) : 'unknown'
+    if (m && as === 'yes') bumpCounts(qc, m.topic, readCountChange(m, ev.read))
+    else if (as === 'unknown') refetch = true
     qc.setQueryData<Message>(keys.message(ev.id), (old) => (old && old.read !== ev.read ? { ...old, read: ev.read } : old))
   }
+  readSeen(qc, (m) => applyRead(m, ev))
   toLists(qc, () => (d) => applyReadToPages(d, ev))
+  toGroups(qc, () => (d) => applyReadToPages(d, ev))
   if (refetch && counts) refetchCounts(qc)
 }
 
@@ -255,12 +316,12 @@ export function refetchIfStale(qc: QueryClient) {
  * list is asked again.
  */
 export function refetchMessages(qc: QueryClient) {
-  for (const k of [['topics'], ['topic'], ['messages']]) refetchSpaced(qc, { queryKey: k }, 'soon')
+  for (const k of [['topics'], ['topic'], ['messages'], ['group']]) refetchSpaced(qc, { queryKey: k }, 'soon')
 }
 
 /** Everything that lists server data, soon (spacing.ts): after a reconnect, or a topics event. */
 export function refetchLists(qc: QueryClient) {
-  for (const k of [['topics'], ['topic'], ['messages'], ['message'], ['devices'], ['deliveries'], ['admin']]) refetchSpaced(qc, { queryKey: k }, 'soon')
+  for (const k of [['topics'], ['topic'], ['messages'], ['group'], ['message'], ['devices'], ['deliveries'], ['admin']]) refetchSpaced(qc, { queryKey: k }, 'soon')
 }
 
 // Mutations.

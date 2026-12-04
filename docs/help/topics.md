@@ -6,7 +6,7 @@ The **Topics** page lists every topic you can use, subscribed or not, with **Sub
 
 ## A topic's page
 
-The top of a topic's page says what it is: its name, its **Name shown**, who can see it without signing in, how many devices are subscribed to it (every device of everyone who has it in their inbox and may read it, whatever priority each is notified from), how long it keeps messages, **Send only** if you may send but not read, and for admins **Run by** and the member who made and runs it, whom an admin's tokens do not send to unless chosen ([Who can see a topic](#who-can-see-a-topic)). Next to that are **Subscribe** or **Unsubscribe** and, once you subscribe, **Mute** and **Notify me from priority**.
+The top of a topic's page says what it is: its name, its **Name shown**, who can see it without signing in, how many devices are subscribed to it (every device of everyone who has it in their inbox and may read it, whatever priority each is notified from), how long it keeps messages, what [grouping repeats](#grouping-repeats) did in the last 24 hours once it grouped any, **Send only** if you may send but not read, and for admins **Run by** and the member who made and runs it, whom an admin's tokens do not send to unless chosen ([Who can see a topic](#who-can-see-a-topic)). Next to that are **Subscribe** or **Unsubscribe** and, once you subscribe, **Mute** and **Notify me from priority**.
 
 Below are tabs, each for the people who may use it:
 
@@ -69,8 +69,23 @@ Admins and the person who made the topic have this tab and **Settings**. The per
 - **Name shown**: shown next to the topic's name in lists. Optional, one line of up to 128 bytes, without control characters.
 - **Keep messages**: 1 to 3650 days. It applies to messages sent from now on; those already there keep the time they were given ([How long messages are kept](#how-long-messages-are-kept)).
 - **Without signing in**: the same choice as on the **Access** tab.
+- **Group repeats** and **Quiet time**: whether a message that repeats one sent just before joins its notification instead of alerting again, and for how long after the last one ([Grouping repeats](#grouping-repeats)). **Quiet time** is greyed out while **Group repeats** is off.
 
 Press **Save**: the form says "Saved." **Delete topic** is below: [Deleting a topic](#deleting-a-topic).
+
+## Grouping repeats
+
+When the same notification keeps arriving, Skirl alerts once, and the app (and the notification, where the device can update it) counts the rest. A message repeats another when the same sender sends it to the same topic at the same priority with the same title (or, without a title, the same text), whatever the text under the title says. A repeat that arrives within the **Quiet time** of the one before (15 minutes unless changed; 5 to 60) joins its group; after that long without one, or 4 hours after the group began, the next one alerts afresh and counts from 1 again.
+
+For example, one Wazuh rule firing 375 times in 42 minutes, each "Integrity checksum changed." naming another file, is one alert on each device instead of 375, and one row in the inbox marked ×375 with all 375 messages under it ([A group of repeats](inbox.md#a-group-of-repeats)).
+
+- Nothing is lost: every message is stored, listed, found by search and sent to apps and scripts that subscribe the ntfy way, as before. Only the alerts on your devices are fewer; muting, quiet hours and **Notify me from priority** apply as they do to any message. What each phone and browser shows: [Phones and browsers](phones.md).
+- A different priority is a different group: the same title at priority 5 after a run at priority 3 alerts.
+- Repeats group only from the same sender: the same person, or the same token (everyone sending without signing in counts as one sender). Someone else sending the same title cannot keep your alerts from ringing.
+- A problem that comes back within the quiet time after it recovered joins its first alert's group and does not ring again: a monitor that is down, up and down again five minutes later has its second "Down" counted with its first, ×2, and not alerted. On such a topic, shorten **Quiet time** or turn **Group repeats** off.
+- A message sent with a sequence ID replaces the one before it instead, and is never grouped ([Replacing a message](message-features.md#replacing-a-message)).
+
+Every topic groups repeats, with 15 minutes, unless someone changed it on its **Settings** tab; an admin sets what new topics get in **Admin → Settings → New topics and people** ([Admin settings](admin-settings.md#group-repeats)). The topic's header says what grouping did in the last 24 hours: "374 repeats grouped in the last 24 hours, 1496 fewer alerts", counting every device for whoever runs the topic, and only your own devices for anyone else.
 
 ## Subscribing
 

@@ -64,12 +64,31 @@ A browser or app that was told no remembers it and does not ask again, so **Allo
 
 ## What a notification shows
 
-- The title, with the emoji of its tags in front ([Emoji tags](message-features.md#emoji-tags)); without a title, the topic's name.
+- The title, with the emoji of its tags in front ([Emoji tags](message-features.md#emoji-tags)); without a title, the topic's name. For something that keeps repeating, how many times first, such as "×12 Integrity checksum changed." ([When something repeats](#when-something-repeats)).
 - The text, as it was sent, cut short with "…" if it is very long.
 - <!-- device: docs/testing/devices.md#pictures-in-notifications -->A picture sent with it, on browsers that show pictures in notifications. An iPhone or iPad shows none.
 - <!-- device: docs/testing/devices.md#buttons-on-notifications -->Up to two of its buttons, where the browser shows buttons ([Action buttons](message-features.md#action-buttons)). Safari, iPhones and iPads show none. A button that sends a request to an address the sender chose sends it at once only if you allowed that topic and address on this device; otherwise it opens the message in Skirl and asks first, because that address can be a device on your own network ([Buttons on notifications](message-features.md#buttons-on-notifications)).
 
 Tapping it opens the message in Skirl. A newer version of the same message replaces the notification of the one before ([Replacing a message](message-features.md#replacing-a-message)).
+
+## When something repeats
+
+When the same notification keeps arriving (the same topic, the same priority and the same title, or the same text when there is no title), each device is alerted once, with its sound and banner as usual. The repeats after that do not alert again: they are added to the notification already there, whose title then starts with how many there were, such as "×12 Integrity checksum changed.", and which shows the newest text. Tapping it opens the newest. Each one is still a message of its own in Skirl, and the inbox shows them together as one row.
+
+When the repeats stop for a while (15 minutes, unless the topic's Settings say otherwise), the next one is a new notification that alerts again, counting from 1. So is one after 4 hours of repeats without a pause, so that something firing all day still alerts now and then.
+
+What each device does with them:
+
+| Device | What you see |
+|---|---|
+| Chrome and Edge, on a computer or on Android | <!-- device: docs/testing/devices.md#repeats-on-android-chrome -->The notification changes in place: no sound, no vibration, no new banner. At most every 15 seconds, and always ending with the last count within 15 seconds of the last repeat. |
+| Firefox on a computer | <!-- device: docs/testing/devices.md#repeats-on-desktop-firefox -->The notification is replaced, and Firefox shows its banner again, without a sound: at most once a minute, ending with the last count. |
+| Firefox on Android | The notification changes, without a sound, at most once a minute. If you swiped it away, it comes back, quietly, with the next count: Firefox on Android does not tell Skirl it was swiped away. |
+| iPhone and iPad (the Home Screen app), Safari on a Mac | <!-- device: docs/testing/devices.md#repeats-on-the-iphone -->Nothing more after the first: it stays as it was, and the count is in Skirl. These show every notification as a new one, with its banner and the screen lighting up, even one meant to replace another, so Skirl sends them none for repeats. |
+
+Closing the notification (swiping it away, clearing it, or tapping it) stops it for that device: Skirl sends nothing more of those repeats there until they stop, and the next time after a quiet spell is a new notification. <!-- device: docs/testing/devices.md#repeats-on-desktop-chrome -->Chrome on a computer may tell Skirl only some minutes later; a count that arrives in the meantime finds the notification gone, tells Skirl, and shows nothing (Firefox on a computer shows it once more, quietly, when no other notification of Skirl is showing). The message's line for that device then says **Closed on the device** ([Repeats](delivery.md#repeats)).
+
+Messages with another title or another priority are not repeats of each other, and each alerts. Neither is a message sent with a sequence id: it replaces its own notification instead ([Replacing a message](message-features.md#replacing-a-message)). A topic whose Settings turn grouping off alerts for every message, as before.
 
 ## What “received” means
 
@@ -119,8 +138,8 @@ A device that had notifications on before this version of Skirl is tied to its s
 
 ## Sound and badges
 
-Skirl never sends a silent notification. <!-- device: docs/testing/devices.md#notification-settings -->How it sounds, whether it vibrates, and whether it shows on the lock screen is up to the device: set it in the device's notification settings for Skirl, or for the browser (on an iPhone: Settings → Notifications → Skirl).
+Skirl's notifications are never silent, except when they update one already on the device for something that repeats: those change it without a sound ([When something repeats](#when-something-repeats)). <!-- device: docs/testing/devices.md#notification-settings -->How it sounds, whether it vibrates, and whether it shows on the lock screen is up to the device: set it in the device's notification settings for Skirl, or for the browser (on an iPhone: Settings → Notifications → Skirl).
 
 <!-- device: docs/testing/devices.md#badges -->The app icon shows the number of your unread messages, where the system lets web apps show one: an app installed from the browser, such as Skirl on an iPhone's Home Screen (Firefox has none). The number is updated when a notification arrives and while Skirl is open.
 
-Skirl also tells the push service how urgent each notification is, from the message's priority: `high` for 4 and 5, `low` for 1 and 2. A phone that is saving its battery may deliver the low ones later.
+Skirl also tells the push service how urgent each notification is, from the message's priority: `high` for 4 and 5, `low` for 1 and 2. An update of a repeated notification is `low` whatever its priority: it alerts nobody. A phone that is saving its battery may deliver the low ones later.

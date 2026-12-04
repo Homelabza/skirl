@@ -57,6 +57,7 @@ Below it, the figures:
 - **Devices**: how many, and how many are receiving, waiting or not receiving: the devices of [the devices list](#the-devices-list).
 - **Messages**: how many arrived today (the last 24 hours) and in 7 days.
 - **Deliveries**: how many notifications today, test notifications included, how many were received and how many were not sent or failed, and how many in 7 days ([Delivery and the delivery log](delivery.md)).
+- **Grouping**: what grouping repeats saved in the last 24 hours: how many alerts devices did not make ("1496 fewer alerts in the last 24 hours") and how many repeats joined a notification already showing ([Grouping repeats](topics.md#grouping-repeats)).
 - **Busiest topics**: the topics with the most messages in the last 7 days.
 
 ## The server checks
@@ -157,6 +158,8 @@ A device that is off, asleep or has its browser closed is never among them: its 
 - "It was given up: Skirl was stopped for over an hour while sending.": counted, but on its own it does not warn.
 
 A notification Skirl stopped sending because the person may no longer read the topic is not a failure: it is left out, and the check says "1 notification was stopped because the person may no longer read the topic."
+
+Repeats of a notification already on a device ([Repeats](delivery.md#repeats)) are neither skips nor failures, and the check says what they came to, after the rest: "373 repeats were grouped with the notification already on their device instead of alerting again: as it should be." for those not sent, and "12 of them were quiet updates: the count of a repeated message, on the notification already on the device." for those sent among the notifications counted. A quiet update that was not confirmed counts as any notification sent and not confirmed yet; one never sent counts nowhere, so a device is never shown as waiting, or the check as warning, because of repeats.
 
 **What to do** then has **Open the failed deliveries**: **Admin → Delivery log** with **Status** set to **Failed**, and with only that device when it is one, showing what the push service answered for each: [Failed](delivery.md#failed). A device whose registration is gone fails once and is then skipped ([device failing](delivery.md#device-failing)): this check warns for a day, and [Every person has a device receiving](#every-person-has-a-device-receiving) until it is fixed.
 
@@ -272,7 +275,7 @@ A device that is not receiving, or has a reason to test, has **Send a test**, wh
 
 ## Recent deliveries
 
-The last 20 messages that went to devices, each in one sentence, such as "Reached 2 of 4 devices. sam's iPhone skipped (muted), priya's Firefox waiting." "waiting" means sent and not confirmed yet. What each word and reason means: [Delivery and the delivery log](delivery.md). Test notifications are not messages, so they are not listed: the **Deliveries** card counts them and says how many ("2 of them tests"), and **Admin → Delivery log** lists them.
+The last 20 messages that went to devices, each in one sentence, such as "Reached 2 of 4 devices. sam's iPhone skipped (muted), priya's Firefox waiting." "waiting" means sent and not confirmed yet. Repeats of one notification are one line, by their newest message ([Repeats](delivery.md#repeats)): first how many notifications they took and what became of them, counted as the **Deliveries** card counts them, then what each device got, then what the repeats came to: "Repeated ×375: 36 notifications to 4 devices, 35 received, 1 waiting. Reached 3 of 4 devices. sam's iPhone waiting. 1120 repeats were added to the notification already on a device instead of alerting again; 32 quiet updates carried the count." A device counts as reached when it confirmed the group's notification or one of its updates; "stopped" counts those Skirl stopped because the person may no longer read the topic. A message that was not repeated reads as any other, even in a topic that groups. What each word and reason means: [Delivery and the delivery log](delivery.md). Test notifications are not messages, so they are not listed: the **Deliveries** card counts them and says how many ("2 of them tests"), and **Admin → Delivery log** lists them.
 
 ## The setup wizard
 

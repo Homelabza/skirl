@@ -37,6 +37,16 @@ export function Overview() {
       title: `${sum(sent24)} today`,
       sub: `${sent24.received ?? 0} received, ${failed24} not sent or failed · ${sum(d.deliveries_7d)} in 7 days`,
     },
+    // What grouping repeats saved (RC7): the alerts devices did not make, and the repeats that joined a notification.
+    ...(d.grouping_24h
+      ? [
+          {
+            label: 'Grouping',
+            title: `${plural(d.grouping_24h.saved, 'fewer alert', 'fewer alerts')} in the last 24 hours`,
+            sub: `${plural(d.grouping_24h.repeats, 'repeat', 'repeats')} grouped with the notification already showing`,
+          },
+        ]
+      : []),
   ]
   return (
     <AdminPage title="Overview" sub={`${version} · up ${approxDuration(d.uptime_seconds * SECOND_MS)} · database ${bytes(d.database_bytes)}`}>

@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"net/url"
+	"strconv"
 	"strings"
 	"unicode/utf8"
 
@@ -44,6 +45,9 @@ type Payload struct {
 	WebPush      int          `json:"web_push"`
 	Mutable      bool         `json:"mutable"`
 	Notification Notification `json:"notification"`
+	// keep is how many characters at the start of the title Fit never
+	// cuts: a group's counter (withGroup).
+	keep int
 }
 
 // Notification is the declarative part. Navigate is required by it.
@@ -92,6 +96,45 @@ type Data struct {
 	// (rotate.go). It carries no key: a push forged with the old one could
 	// not hand the worker a key of its own.
 	Move bool `json:"move,omitempty"`
+	// Group is the repeats group of the message (RC7; groups.go), absent
+	// for a message in none.
+	Group *GroupData `json:"group,omitempty"`
+}
+
+// GroupData is data.skirl.group: the group's name (the seq of its first
+// message), how many of its messages are stored, and whether this push is
+// a quiet update of the device's notification of it rather than an alert.
+type GroupData struct {
+	Seq    int64 `json:"seq"`
+	Count  int   `json:"count"`
+	Update bool  `json:"update"`
+}
+
+// Counter is what a group's title starts with from its second message on:
+// "×12 ". At the start, because every platform cuts a long title at its
+// end (and Fit does too), and before a tag's emoji, so it is in the same
+// place on every notification and is where the eye lands: it is the one
+// part that changes from one update to the next.
+func Counter(count int) string {
+	if count < 2 {
+		return ""
+	}
+	return "×" + strconv.Itoa(count) + " "
+}
+
+// withGroup makes p the push of a message in a group: data.skirl.group,
+// the counter in front of the title, and for an update the tag of the
+// device's alert, which it replaces, and no sound.
+func withGroup(p *Payload, g *groupPush) {
+	p.Notification.Data.Skirl.Group = &GroupData{Seq: g.seq, Count: g.count, Update: g.update}
+	if c := Counter(g.count); c != "" {
+		p.Notification.Title = c + p.Notification.Title
+		p.keep = utf8.RuneCountInString(c)
+	}
+	if g.update {
+		p.Notification.Tag = g.tag
+		p.Notification.Silent = true
+	}
 }
 
 // Action is a notification button: a view action's label and URL to open,
@@ -120,8 +163,8 @@ func encode(p *Payload) []byte {
 // Fit encodes p, shortening it until it fits MaxPlaintext: first without
 // the withdrawn sequences, the oldest first; then the body (on a character
 // boundary, ending with …); if that is not enough, without the actions
-// (and as much body as then fits); then the title. It changes p to what is
-// sent.
+// (and as much body as then fits); then the title, from its end, never into
+// a group's counter at its start. It changes p to what is sent.
 func Fit(p *Payload) ([]byte, error) {
 	w := &p.Notification.Data.Skirl.Withdrawn
 	for {
@@ -134,7 +177,7 @@ func Fit(p *Payload) ([]byte, error) {
 		*w = (*w)[:len(*w)-1]
 	}
 	body := p.Notification.Body
-	if shorten(p, &p.Notification.Body) {
+	if shorten(p, &p.Notification.Body, 0) {
 		return encode(p), nil
 	}
 	p.Notification.Data.Skirl.Actions = nil
@@ -142,37 +185,38 @@ func Fit(p *Payload) ([]byte, error) {
 	if b := encode(p); len(b) <= MaxPlaintext {
 		return b, nil
 	}
-	if shorten(p, &p.Notification.Body) {
+	if shorten(p, &p.Notification.Body, 0) {
 		return encode(p), nil
 	}
-	if shorten(p, &p.Notification.Title) {
+	if shorten(p, &p.Notification.Title, p.keep) {
 		return encode(p), nil
 	}
 	return nil, ErrTooLarge
 }
 
 // shorten cuts *field to the most characters (then …) with which the
-// payload fits, and reports whether any length does. If none does, the
-// field is left empty for the next step.
-func shorten(p *Payload, field *string) bool {
+// payload fits, never fewer than keep, and reports whether any length
+// does. If none does, the field is left as its first keep characters for
+// the next step.
+func shorten(p *Payload, field *string, keep int) bool {
 	runes := []rune(*field)
+	keep = min(keep, len(runes))
 	set := func(n int) {
-		if n == 0 {
-			*field = ""
-		} else {
-			*field = string(runes[:n]) + ellipsis
+		*field = string(runes[:n])
+		if n > keep {
+			*field += ellipsis // the counter alone, or nothing, needs none
 		}
 	}
 	fits := func(n int) bool {
 		set(n)
 		return len(encode(p)) <= MaxPlaintext
 	}
-	if len(runes) == 0 || !fits(0) {
-		*field = ""
+	if len(runes) == 0 || !fits(keep) {
+		set(keep)
 		return false
 	}
 	// The full length did not fit; find the longest prefix that does.
-	lo, hi := 0, len(runes)-1
+	lo, hi := keep, len(runes)-1
 	for lo < hi {
 		mid := (lo + hi + 1) / 2
 		if fits(mid) {

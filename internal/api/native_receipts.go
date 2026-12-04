@@ -15,8 +15,9 @@ import (
 
 // What a device's service worker sends this server (docs/specs/M4.md,
 // docs/specs/T5.md, section 2): the receipt, which may name the worker's
-// build, and its report of a step of its push handler that failed. Neither
-// has a cookie: the receipt token (128 random bits, only ever inside the
+// build, its report of a step of its push handler that failed, and that
+// the person closed a repeats group's notification (RC7). None has a
+// cookie: the receipt token (128 random bits, only ever inside the
 // encrypted push) is the proof, and every token, unknown or malformed,
 // gets the same 204. Both have the request limit of every /api/v1 route,
 // against the device's address, except for what Skirl waits to hear
@@ -44,6 +45,26 @@ func (h *Handler) receipt(w http.ResponseWriter, r *http.Request, c caller) {
 		Build string `json:"build"`
 	}](w, r, maxReceiptBody)
 	if err := h.push.Receipt(r.Context(), r.PathValue("token"), in.Build); err != nil {
+		h.fail(w, r, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+// closedReport is the worker's report that the person closed (or tapped)
+// the notification of a repeats group the push with this token showed:
+// nothing more of the group is pushed to that device until it ends
+// (push.Service.Closed). The body is not read. The first report on such a
+// delivery is not counted against the request limit (owed); a report sent
+// again, one for a delivery of a message in no group and an unknown token
+// are, and every token gets the same 204.
+func (h *Handler) closedReport(w http.ResponseWriter, r *http.Request, c caller) {
+	release, owed := h.claimed(r, "/closed", func() bool { return h.push.AwaitedClose(r.Context(), r.PathValue("token")) })
+	defer release()
+	if !owed && !h.allowRequest(w, r, c) {
+		return
+	}
+	if err := h.push.Closed(r.Context(), r.PathValue("token")); err != nil {
 		h.fail(w, r, err)
 		return
 	}
@@ -108,15 +129,22 @@ func (h *Handler) handlerFailure(w http.ResponseWriter, r *http.Request, c calle
 //
 // release must be called when the request is answered.
 func (h *Handler) owed(r *http.Request, report bool) (release func(), owed bool) {
-	key := r.PathValue("token")
+	suffix := ""
 	if report {
-		key += "/failure"
+		suffix = "/failure"
 	}
-	release, claimed := h.receipts.claim(key)
+	return h.claimed(r, suffix, func() bool { return h.push.Awaited(r.Context(), r.PathValue("token"), report) })
+}
+
+// claimed is owed for any of the token's routes (suffix tells them apart):
+// owed when nobody else is answering the same request now and awaited
+// says Skirl waits to hear it.
+func (h *Handler) claimed(r *http.Request, suffix string, awaited func() bool) (release func(), owed bool) {
+	release, claimed := h.receipts.claim(r.PathValue("token") + suffix)
 	if !claimed {
 		return release, false
 	}
-	return release, h.push.Awaited(r.Context(), r.PathValue("token"), report)
+	return release, awaited()
 }
 
 // receiptClaims are the receipt tokens being answered as owed right now.

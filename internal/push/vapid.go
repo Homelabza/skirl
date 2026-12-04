@@ -106,8 +106,10 @@ func (c *vapidTokens) authorization(ep *url.URL, subject string, keys *webpush.V
 // send POSTs one push: encrypted by the push library (RFC 8291), with the
 // headers its SendNotification sets, and the token in use for the push
 // service (authorization) instead of one the library would sign for this
-// push alone. An empty urgency sends none.
-func (s *Service) send(ctx context.Context, ep *url.URL, keys webpush.Keys, vapid *webpush.VAPIDKeys, subject string, plain []byte, ttl int, u webpush.Urgency) (*http.Response, error) {
+// push alone. An empty urgency sends none, and an empty topic none (RFC
+// 8030, section 5.4: a push service keeps only the newest pending push of
+// a topic; groups.go, updateTopic).
+func (s *Service) send(ctx context.Context, ep *url.URL, keys webpush.Keys, vapid *webpush.VAPIDKeys, subject string, plain []byte, ttl int, u webpush.Urgency, topic string) (*http.Response, error) {
 	body, err := webpush.EncryptNotification(plain, keys, 0)
 	if err != nil {
 		return nil, err
@@ -126,6 +128,9 @@ func (s *Service) send(ctx context.Context, ep *url.URL, keys webpush.Keys, vapi
 	switch u {
 	case webpush.UrgencyVeryLow, webpush.UrgencyLow, webpush.UrgencyNormal, webpush.UrgencyHigh:
 		req.Header.Set("Urgency", string(u))
+	}
+	if topic != "" {
+		req.Header.Set("Topic", topic)
 	}
 	req.Header.Set("Authorization", auth)
 	return s.client.Do(req)

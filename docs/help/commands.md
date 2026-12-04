@@ -77,11 +77,11 @@ skirl version
 ```
 
 ```text
-skirl 1.0.0-rc.6
+skirl 1.0.0-rc.7
 commit 3f3abf3b2e13
 built  2026-12-01T09:00:00Z
 go     go1.27.4
-schema 35
+schema 36
 ```
 
 The version and what it means: [Where the version shows](upgrading.md#where-the-version-shows).

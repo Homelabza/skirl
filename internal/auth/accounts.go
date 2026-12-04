@@ -330,15 +330,16 @@ func (s *Service) PublishTarget(ctx context.Context, id Identity, name string) (
 	return store.Topic{}, false, ErrForbidden
 }
 
-// CreateTopic creates a topic by publishing: private, and the caller (the
-// token's owner, for a token) gets read and publish on it.
+// CreateTopic creates a topic by publishing, with the admin's defaults
+// for new topics (retention, visibility, grouping of repeats); the caller
+// (the token's owner, for a token) gets read and publish on it.
 func (s *Service) CreateTopic(ctx context.Context, id Identity, name string) (store.Topic, error) {
 	if !id.Actor().MayCreate() {
 		return store.Topic{}, ErrForbidden
 	}
 	retention, visibility := s.topicDefaults()
 	t, created, err := s.store.CreateTopic(ctx, store.Topic{WorkspaceID: s.ws, Name: name, CreatedAt: s.now().Unix(),
-		RetentionDays: retention, Visibility: visibility}, id.UserID())
+		RetentionDays: retention, Visibility: visibility, Grouping: s.topicGrouping()}, id.UserID())
 	if err != nil || created {
 		return t, err
 	}

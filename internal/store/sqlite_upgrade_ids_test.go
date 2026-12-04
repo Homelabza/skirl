@@ -155,7 +155,8 @@ func TestUpgradeTo14KeepsEveryIDAndGivesNoneAgain(t *testing.T) {
 		"access_epoch":     true, // 0034
 		"delivery_answers": true, // 0035 (T6)
 		"device_histories": true, "device_links": true, "device_events": true, "device_push_keys": true}
-	later["topics_taken_over"], later["attachment_topics"] = true, true // 0032 (SEC3)
+	later["topics_taken_over"], later["attachment_topics"] = true, true                           // 0032 (SEC3)
+	later["message_groups"], later["topic_grouping"], later["delivery_groups"] = true, true, true // 0036 (RC7)
 	for table := range after {
 		if _, ok := before[table]; !ok && !later[table] {
 			t.Errorf("table %s appeared", table)

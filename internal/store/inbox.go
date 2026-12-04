@@ -23,7 +23,8 @@ type SubscribedTopic struct {
 	ReadThroughSeq int64
 }
 
-// TopicStats is what a user's topic list shows about one topic.
+// TopicStats is what a user's topic list shows about one topic. A group
+// of repeats counts once, as its newest message (RC7).
 type TopicStats struct {
 	Subscribed bool
 	// Unread and UnreadUrgent are 0 when not subscribed.
@@ -69,6 +70,10 @@ type InboxQuery struct {
 	// defaults, DefaultSearchRows and DefaultSearchTime.
 	SearchRows int
 	SearchTime time.Duration
+	// Group, when not 0, lists the messages of that group (its Seq) in
+	// the one topic given instead, newest first, each its own row, with
+	// Before and Limit (RC7); the other filters do not apply.
+	Group int64
 }
 
 // The bounds of one search. Each match costs a few microseconds (its row,
@@ -115,7 +120,9 @@ type InboxStore interface {
 	// counts.
 	TopicStats(ctx context.Context, userID int64, topicIDs []int64, now int64) (map[int64]TopicStats, error)
 	// ListInboxPage returns the newest messages matching q, newest first,
-	// at most q.Limit, and whether a search was cut short.
+	// at most q.Limit, and whether a search was cut short. A list shows
+	// each group of repeats once, as its newest message; a search shows
+	// every match (RC7). Each message has its group.
 	ListInboxPage(ctx context.Context, q InboxQuery) (InboxPage, error)
 	// MessageByID returns an unexpired stored message; ErrNotFound if
 	// there is none.
@@ -128,4 +135,7 @@ type InboxStore interface {
 	// read in the given topics: it raises their high-water marks and drops
 	// the read marks they now cover. Newer messages are not touched.
 	MarkAllRead(ctx context.Context, userID int64, topicIDs []int64, through int64) error
+	// SetGroupRead marks every message still in a group of a topic read
+	// or unread for the user (RC7).
+	SetGroupRead(ctx context.Context, userID, topicID, groupSeq int64, read bool, now int64) error
 }

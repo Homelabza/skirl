@@ -183,7 +183,7 @@ describe('a command is always alone in its own copy box', () => {
 
 /** What copies without CopyButton, and why it is drawn otherwise. */
 const COPIES_OTHERWISE: Record<string, string> = {
-  'web/src/components/MessageRow.tsx': 'Copy link to message, an item of the message’s menu, drawn as its other items',
+  'web/src/components/MessageDetails.tsx': 'Copy link to message, an item of the message’s menu, drawn as its other items',
   'web/src/components/MessageActions.tsx': 'a sender’s own copy button on a message, labelled and drawn as the sender’s other buttons',
   'web/src/help/HelpMarkdown.tsx': 'the # beside a heading, which copies the link to it',
 }

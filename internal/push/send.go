@@ -63,6 +63,10 @@ type task struct {
 	// answer is what the push service said when it last refused this push
 	// (AnswerText), kept with the delivery when it fails (T6).
 	answer string
+	// group: the push is of a message in a repeats group (groups.go), an
+	// alert or an update. gaveUp: it ended failed.
+	group  *groupPush
+	gaveUp bool
 }
 
 // outcome of one attempt.
@@ -103,9 +107,11 @@ func (s *Service) run(t *task) {
 	defer s.firstDone(t)
 	defer t.settled()
 	defer s.changed(t.user.ID) // after the outcome's write: the pages read it
+	defer s.groupSettled(t)
 	ctx := s.ctx
 	for {
 		if (t.recheck || t.delivery.Attempts > 0) && t.topic != nil && !s.stillAllowed(ctx, t) {
+			t.gaveUp = true
 			if err := s.cfg.Store.DeliveryFailed(ctx, t.delivery.ID, t.delivery.Attempts, ReasonNoAccess); err != nil && ctx.Err() == nil {
 				s.log.Warn("could not record a push", "delivery", t.delivery.ID, "err", err)
 			}
@@ -150,6 +156,7 @@ func (s *Service) run(t *task) {
 // that it asks for a fresh confirmation until its next one. The line is
 // written last: what it stands on is in place once it says failed.
 func (s *Service) failed(ctx context.Context, t *task, attempts int, reason string) {
+	t.gaveUp = true
 	// What the push service said, before the line says failed: a page that
 	// reads it then shows why (T6).
 	if t.answer != "" {
@@ -296,8 +303,12 @@ type pushAnswer struct {
 // a service refuses never costs the notification (T6: FCM refuses
 // "very-low", which RFC 8030 and Apple allow).
 func (s *Service) post(ctx context.Context, t *task, ep *url.URL, keys webpush.Keys, vapid *webpush.VAPIDKeys, plain []byte, ttl int, u webpush.Urgency) (pushAnswer, error) {
+	topic := ""
+	if t.group != nil && t.group.update {
+		topic = updateTopic(t.device, t.group.seq)
+	}
 	for {
-		resp, err := s.send(ctx, ep, keys, vapid, t.device.Origin, plain, ttl, u)
+		resp, err := s.send(ctx, ep, keys, vapid, t.device.Origin, plain, ttl, u, topic)
 		if err != nil {
 			return pushAnswer{}, err
 		}
@@ -441,6 +452,9 @@ func (s *Service) ttl(t *task, now time.Time) int {
 		return int(testTTL / time.Second)
 	}
 	left := time.Duration(t.message.Expires-now.Unix()) * time.Second
+	if t.group != nil && t.group.update {
+		left = min(left, updateTTL) // a group's count is old news after its longest life
+	}
 	return int(max(time.Second, min(left, maxTTL)) / time.Second)
 }
 
@@ -454,7 +468,14 @@ func (s *Service) ttl(t *task, now time.Time) int {
 // documents none. "low" is the one value below normal every service takes;
 // a service that refuses even that is sent the push again without one
 // (post).
+//
+// An update of a group's notification is low whatever the priority: it
+// alerts nobody, and a device saving its battery may take it later (the
+// group's alert went with the priority's urgency).
 func urgency(t *task) webpush.Urgency {
+	if t.group != nil && t.group.update {
+		return webpush.UrgencyLow
+	}
 	p := 3
 	if t.message != nil {
 		p = effectivePriority(t.message.Priority)
@@ -475,6 +496,9 @@ func (s *Service) payload(t *task) ([]byte, error) {
 		p = TestPayload(t.device.Origin, t.token, t.unread, s.clock.Now().Unix())
 	} else {
 		p = MessagePayload(t.message, t.device.Origin, t.token, t.unread)
+		if t.group != nil {
+			withGroup(&p, t.group)
+		}
 		if p.Notification.Image != "" && s.cfg.ImagePath != nil {
 			// As long as the push may wait for the device, and a little.
 			now := s.clock.Now()

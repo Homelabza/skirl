@@ -30,8 +30,9 @@ const (
 
 // inboxJSON is ntfy's message object plus the inbox's seq and read state,
 // the message's sequence (always: its id when it names none), how many
-// earlier versions of it there are, and its tags that are emoji short codes
-// with their emoji (M6b; tags stays complete).
+// earlier versions of it there are, its tags that are emoji short codes
+// with their emoji (M6b; tags stays complete), and its group of repeats
+// (RC7; absent when it is in none). Only the app's routes send it.
 type inboxJSON struct {
 	*wireMessage
 	SequenceID string      `json:"sequence_id"`
@@ -41,7 +42,8 @@ type inboxJSON struct {
 	Emoji      []emoji.Tag `json:"emoji"`
 	// CanDelete: whether the caller may delete it (one message) or cancel
 	// it (the scheduled list); absent elsewhere (sequence_owner.go).
-	CanDelete *bool `json:"can_delete,omitempty"`
+	CanDelete *bool      `json:"can_delete,omitempty"`
+	Group     *groupJSON `json:"group,omitempty"`
 }
 
 func toInboxJSON(m *store.Message, read bool) inboxJSON {
@@ -51,7 +53,7 @@ func toInboxJSON(m *store.Message, read bool) inboxJSON {
 	if a := m.Attachment; a != nil && a.FileID != "" && w.Attachment != nil {
 		w.Attachment.URL = nativeFilePath(a)
 	}
-	return inboxJSON{wireMessage: w, SequenceID: m.Sequence(), Seq: m.Seq, Read: read, Emoji: emoji.Tags(m.Tags)}
+	return inboxJSON{wireMessage: w, SequenceID: m.Sequence(), Seq: m.Seq, Read: read, Emoji: emoji.Tags(m.Tags), Group: toGroupJSON(m.Group)}
 }
 
 // sequenceEventJSON is the data of a message_clear or message_delete event.
@@ -70,12 +72,14 @@ type messagePage struct {
 	CutShort bool `json:"cut_short,omitempty"`
 }
 
-// readEvent is the data of a "read" event: one message, or a mark-all.
+// readEvent is the data of a "read" event: one message, a group of
+// repeats (its seq), or a mark-all.
 type readEvent struct {
 	ID      string `json:"id,omitempty"`
 	Read    *bool  `json:"read,omitempty"`
 	Topic   string `json:"topic,omitempty"`
 	Through int64  `json:"through,omitempty"`
+	Group   int64  `json:"group,omitempty"`
 }
 
 // notifyTopics tells these users' streams that their topics changed.

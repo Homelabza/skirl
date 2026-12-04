@@ -74,7 +74,10 @@ for (const theme of THEMES) {
   test(`inbox and topic at 1440×960, ${theme}`, async ({ browser }) => {
     const { ctx, page, problems } = await themed(browser, theme, 1440, 960)
     await expect(row(page, 'Mail server: SMTP port 25 not responding')).toBeVisible()
-    await expect(page.locator('article.row')).toHaveCount(8)
+    // Eight messages, seven rows: the two "Nightly backup finished" from one
+    // sender are repeats, one row marked ×2 (docs/specs/RC7.md).
+    await expect(page.locator('article.row')).toHaveCount(7)
+    await expect(row(page, 'Nightly backup finished').getByRole('button', { name: /^2 times: Nightly backup finished/ })).toBeVisible()
     await page.screenshot({ path: `${SHOTS}/inbox-1440-${theme}.png` })
     // Open the urgent one for the accessibility pass: actions and the row menu.
     await row(page, 'Mail server').getByRole('button', { name: /Mail server/ }).click()

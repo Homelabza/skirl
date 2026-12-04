@@ -63,6 +63,8 @@ const HELP = readdirSync(new URL('../../docs/help', import.meta.url))
 
 let skirl: { stop: () => void }
 let messageId = ''
+/** The server under test groups repeats (RC7: a topic says how it groups). */
+let serverGroups = false
 
 /** Every route of web/src/router.tsx, signed in as the admin; the first for /m/:id is filled in once a message exists. */
 function routes(): string[] {
@@ -157,6 +159,9 @@ test.beforeAll(async () => {
   }
   const sent = await admin.post('/api/v1/messages', { data: { topic: 'alerts-uptime', title: 'Mail server: SMTP port 25 not responding', message: '3 failed checks.', priority: 5 } })
   expect(sent.status()).toBe(200)
+  // A repeat of it (RC7): a server that groups shows the two as one row, ×2.
+  expect((await admin.post('/api/v1/messages', { data: { topic: 'alerts-uptime', title: 'Mail server: SMTP port 25 not responding', message: '5 failed checks.', priority: 5 } })).status()).toBe(200)
+  serverGroups = 'grouping' in ((await (await admin.get('/api/v1/topics/alerts-uptime')).json()) as object)
   await admin.post('/api/v1/messages', { data: { topic: 'nas', title: 'Disk 3: reallocated sectors rising', message: 'SMART attribute 5 went from 8 to 24.', priority: 4 } })
   // Tagged heavy_check_mark, an emoji the emoji fonts draw black (emojiChecks.ts).
   await admin.post('/api/v1/messages', { data: { topic: 'backups', title: 'Nightly backup finished', message: 'pve-01 → offsite. 14 VMs, no errors.', tags: ['heavy_check_mark'] } })
@@ -283,6 +288,14 @@ for (const theme of THEMES) {
         found.push(...(await saveProblems(page, path)))
         if (path === '/inbox') await unreadLineAgrees(page, size.desktop)
         if (path === '/inbox') await bannersShown(page)
+        // RC7: the repeat sent above, one row ×2 on a server that groups, opened.
+        if (path === '/inbox' && serverGroups) {
+          const row = page.locator('article.row.is-group')
+          await expect(row.locator('.row-count')).toHaveText('×2')
+          await row.locator('.row-hit').click()
+          await expect(row.locator('.group-item')).toHaveCount(1)
+          found.push(...(await check(page, `${path}, a group of 2 opened`, size.desktop)))
+        }
         // The connection test's spinners, held running; then step 5, which
         // has no QR code here: this server has no public address saved (e2e/phoneLinkChecks.ts).
         if (path === '/setup') {
@@ -412,6 +425,112 @@ for (const theme of THEMES) {
       await ctx.close()
       expect(problems).toEqual([])
     }
+  })
+}
+
+// RC7: a repeats group's row, the group opened and one of its messages
+// opened, a search result of a group, the grouping settings and the
+// Overview's figure, at 1440 and at a phone's width, both themes, under
+// every check above. The server under test answers in the shapes the app's
+// own tests use (src/api/fixtures/groups.json), its times moved to today,
+// so the pages are measured whatever that server groups.
+const GROUPS = JSON.parse(readFileSync(new URL('../src/api/fixtures/groups.json', import.meta.url), 'utf8')) as {
+  group: { last: number }
+  list: { messages: Record<string, unknown>[] }
+  groupPage: { messages: Record<string, unknown>[] }
+  search: { messages: Record<string, unknown>[] }
+}
+
+/** The fixture's pages with every time moved by `by` seconds. */
+function movedGroups(by: number): typeof GROUPS {
+  const move = (m: Record<string, unknown>) => {
+    const g = m.group as { first: number; last: number } | undefined
+    return { ...m, time: (m.time as number) + by, ...(g ? { group: { ...g, first: g.first + by, last: g.last + by } } : {}) }
+  }
+  const page = (p: { messages: Record<string, unknown>[] }) => ({ ...p, messages: p.messages.map(move) })
+  return { ...GROUPS, list: page(GROUPS.list), groupPage: page(GROUPS.groupPage), search: page(GROUPS.search) }
+}
+
+/** Answers in the round's shapes: the lists, a group, one message, deliveries, and grouping added to what the server says of a topic, the settings and Overview. */
+async function answerGroups(page: Page) {
+  const g = movedGroups(Math.floor(Date.now() / 1000) - 600 - GROUPS.group.last)
+  const json = (body: unknown, status = 200) => ({ status, contentType: 'application/json', body: JSON.stringify(body) })
+  await page.route(/\/api\/v1\/messages\?/, (r) => r.fulfill(json(new URL(r.request().url()).searchParams.has('q') ? { ...g.search, next: '' } : g.list)))
+  await page.route(/\/api\/v1\/messages\/[^/?]+\/group\?/, (r) => r.fulfill(json(g.groupPage)))
+  await page.route(/\/api\/v1\/messages\/[^/?]+\/group\/(read|unread)$/, (r) => r.fulfill({ status: 204 }))
+  await page.route(/\/api\/v1\/messages\/[^/?]+\/deliveries$/, (r) => r.fulfill(json([])))
+  await page.route(/\/api\/v1\/messages\/fim[^/?]+$/, (r) => {
+    const id = new URL(r.request().url()).pathname.split('/').pop()
+    const m = [...g.list.messages, ...g.groupPage.messages, ...g.search.messages].find((x) => x.id === id)
+    return r.fulfill(json({ ...m, can_delete: true }))
+  })
+  const add = (path: RegExp, more: (body: Record<string, unknown>) => Record<string, unknown>) =>
+    page.route(path, async (r) => {
+      if (r.request().method() !== 'GET') return r.fallback()
+      const res = await r.fetch()
+      return r.fulfill({ response: res, json: more((await res.json()) as Record<string, unknown>) })
+    })
+  await add(/\/api\/v1\/topics\/alerts-uptime$/, (t) => ({ ...t, grouping: { repeats: true, quiet_minutes: 15 }, grouping_24h: { repeats: 374, saved: 1496 } }))
+  await add(/\/api\/v1\/admin\/settings$/, (s) => ({ ...s, defaults: { ...(s.defaults as object), grouping: { repeats: true, quiet_minutes: 15 } } }))
+  await add(/\/api\/v1\/admin\/overview$/, (o) => ({ ...o, grouping_24h: { repeats: 374, saved: 1496 } }))
+}
+
+for (const theme of THEMES) {
+  test(`repeats groups, the row, opened, searched and set, ${theme}`, async ({ browser }) => {
+    test.setTimeout(90_000)
+    const found: string[] = []
+    const all: string[] = []
+    for (const size of [WIDTHS[1], WIDTHS[3]]) {
+      const { ctx, page, problems } = await themed(browser, theme, size, ADMIN)
+      await answerGroups(page)
+      const checked = async (where: string) => found.push(...(await check(page, `${where}, ${size.width} px`, size.desktop)))
+      await open(page, '/inbox')
+      const row = page.locator('article.row.is-group')
+      await expect(row.locator('.row-count')).toHaveText('×375')
+      await expect(row.locator('.row-group')).toHaveText(/^First seen \d\d:\d\d · last seen \d\d:\d\d$/)
+      await checked('/inbox, a group of 375')
+      // The counter and the subject on one line at both widths: a glance reads them together.
+      const [count, title] = await Promise.all([row.locator('.row-count').boundingBox(), row.locator('.row-title').boundingBox()])
+      expect(count!.y - title!.y, 'the counter starts the title line').toBeLessThan(8)
+      await row.locator('.row-hit').click()
+      await expect(row.locator('.group-item')).toHaveCount(2)
+      await checked('/inbox, the group opened')
+      await row.locator('.group-item-hit').first().click()
+      await expect(row.locator('.group-item.is-open .row-details')).toBeVisible()
+      await checked('/inbox, one of the group opened')
+      // A phone's finger: every button of the group at least 44 px high.
+      if (!size.desktop) for (const b of await row.locator('.group-list button').all()) expect((await b.boundingBox())!.height, await b.innerText()).toBeGreaterThanOrEqual(44)
+      if (size.desktop) await axe(page, `rc7 a group opened (${theme})`)
+      if (size.width === 1440 || !size.desktop) await page.screenshot({ path: `${SHOTS}/rc7-group-${size.width}-${theme}.png`, fullPage: true })
+      await open(page, '/search?q=passwd')
+      await expect(page.locator('article.row .row-group').first()).toHaveText('One of 375 in its group')
+      await checked('/search, results of a group')
+      for (const path of ['/topics/alerts-uptime?tab=settings', '/admin/settings/topics-and-people']) {
+        await open(page, path)
+        await expect(page.getByLabel('Group repeats')).toBeChecked()
+        await expect(page.getByLabel('Quiet time')).toHaveValue('15')
+        await checked(path)
+        found.push(...(await saveProblems(page, path)))
+        await page.getByLabel('Group repeats').uncheck()
+        await expect(page.getByLabel('Quiet time')).toBeDisabled()
+        await expect(page.getByRole('button', { name: 'Save' })).toBeEnabled()
+        await checked(`${path}, grouping turned off`)
+        if (size.desktop) await axe(page, `rc7 ${path} (${theme})`)
+        // As it was: nothing to ask about on leaving.
+        await page.getByLabel('Group repeats').check()
+        await expect(page.getByRole('button', { name: 'Save' })).toBeDisabled()
+      }
+      await open(page, '/topics/alerts-uptime')
+      await expect(page.getByRole('list', { name: 'About this topic' })).toContainText('374 repeats grouped in the last 24 hours, 1496 fewer alerts')
+      await checked('/topics/alerts-uptime, what grouping saved')
+      await open(page, '/admin/overview')
+      await expect(page.locator('.diag-card', { hasText: 'Grouping' })).toContainText('1496 fewer alerts in the last 24 hours')
+      await checked('/admin/overview, what grouping saved')
+      all.push(...problems)
+      await ctx.close()
+    }
+    expect(found).toEqual([])
+    expect(all).toEqual([])
   })
 }
 

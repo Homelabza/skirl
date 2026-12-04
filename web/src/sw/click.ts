@@ -26,6 +26,7 @@ import {
   type RunResult,
   withAllowance,
 } from './actions.ts'
+import { onClose } from './group.ts'
 import { ICON, BADGE } from './handle.ts'
 import { reporter } from './report.ts'
 
@@ -53,12 +54,14 @@ export async function onClick(n: Clicked, action: string, env: Env): Promise<voi
   } catch (err) {
     report.fail('click', err)
   }
+  // Tapped is seen: a group's notification is closed for good (group.ts).
+  const closed = onClose(n, env)
   try {
     await (action ? button(n, action, data, env) : open(data, env))
   } catch (err) {
     report.fail('click', err)
   }
-  await report.settled()
+  await Promise.all([report.settled(), closed])
 }
 
 /** The app's page for a message, asking about one of its http actions (routes/MessageLink.tsx). */
