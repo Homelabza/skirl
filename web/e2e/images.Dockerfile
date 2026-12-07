@@ -17,7 +17,7 @@ FROM grafana/grafana:13.3.2@sha256:81556409ba48b2b922e0adb69a2511337d8ba7578f119
 # an older version: Dependabot moves every tag to the newest of its own kind,
 # so two versions of one build become the same image and the update changes
 # nothing (#25); two builds stay two images (web/tools/e2eImages.test.ts).
-FROM docker:29.10.1-dind@sha256:fbbc96e0af32cdc190aff92ba97a1281a115351a723afe21af78879cc55126b0 AS dind
+FROM docker:29.10.1-dind@sha256:788c403e819858c41171119a6fa32ac79431d3ea5b50596a9712a5a7db5a1679 AS dind
 FROM busybox:1.38@sha256:a46257e06c82ad85242d0d38077d0a52d9896389ca60a1a59d3463db586e5fa4 AS busybox
 FROM busybox:1.38-musl@sha256:80e38f9a1b39188b8bdb28879178edb322a4402b081a9aedda1924609decd6f6 AS busybox-before
 # The Wazuh manager wazuh.spec.ts installs Skirl's integration in.
