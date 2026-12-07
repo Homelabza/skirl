@@ -17,7 +17,7 @@ services:
     networks:
       - proxy
   cloudflared:
-    image: cloudflare/cloudflared:2026.11.2
+    image: cloudflare/cloudflared:2026.12.0
     container_name: cloudflared
     restart: unless-stopped
     command: tunnel --no-autoupdate run
