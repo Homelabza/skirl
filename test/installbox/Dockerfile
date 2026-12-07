@@ -4,7 +4,7 @@
 # permanent VMs, so the guide's apt installs, /etc/hosts lines, test CA,
 # systemd units and ports happen in here, and the box is deleted after.
 # test/installbox/run.sh starts it (privileged: systemd and Docker need it).
-FROM ubuntu:26.04@sha256:d66b366dac61b575bee2aef07e9c26e8070096fbe84a3d4d3eb0da069b5d76db
+FROM ubuntu:26.04@sha256:a8417def3fc37c2d8cf513fe69ef871d415a45a27847779fae461c5047710edd
 ENV DEBIAN_FRONTEND=noninteractive
 # Mirrors that do not answer fail the build in under three minutes, with
 # apt's own lines in the log (run.sh builds with --progress=plain), not
